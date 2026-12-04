@@ -116,7 +116,8 @@ pub const Exporter = struct {
 
     pub fn init(allocator: Allocator, io: std.Io, sink: Sink, config: Config) !Exporter {
         if (config.spans_max == 0 or config.span_bytes_max < 256 or config.value_bytes_max == 0) return error.InvalidOtelConfig;
-        if (config.batch_bytes_max < config.span_bytes_max + 64) return error.InvalidOtelConfig;
+        // A batch must hold the largest encoded span (the span buffer).
+        if (config.batch_bytes_max < config.span_bytes_max + 128) return error.InvalidOtelConfig;
         const slots = try allocator.alloc(Slot, config.spans_max);
         errdefer allocator.free(slots);
         const attribute_bytes = try std.math.mul(usize, config.spans_max, config.span_bytes_max);
