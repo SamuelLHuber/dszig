@@ -36,6 +36,8 @@ const builtin = @import("builtin");
 const embedding = @import("embedder.zig");
 const ranking = @import("knn.zig");
 const Allocator = std.mem.Allocator;
+const assert = std.debug.assert;
+const Workspace = @import("workspace.zig").Workspace;
 const Matrix = embedding.Matrix;
 const native_endian = builtin.cpu.arch.endian();
 
@@ -44,6 +46,12 @@ pub const Options = struct {
     cache: bool = false,
     brute_force_threshold: isize = 20_000,
     normalize: bool = true,
+    /// Per-call query embedding and ranking scratch, reserved at init.
+    scratch_bytes_max: usize = 8 * 1024 * 1024,
+    /// Corpus passages loaded from a saved config, reserved at init.
+    corpus_bytes_max: usize = 1024 * 1024,
+    /// Corpus embedding values, reserved at init.
+    vector_bytes_max: usize = 16 * 1024 * 1024,
 };
 
 pub const Prediction = struct {
@@ -68,12 +76,13 @@ fn QueryBatcher(comptime RetrieverType: type) type {
     return struct {
         const Self = @This();
         const Io = std.Io;
-        const assert = std.debug.assert;
         const batch_size_max = 32;
 
         pub const Options = struct {
             batch_size: u8 = batch_size_max,
             wait_ms: u32 = 100,
+            /// Worker scratch for one batch, reserved at init and reset per batch.
+            scratch_bytes_max: usize = 8 * 1024 * 1024,
         };
 
         const Request = struct {
@@ -86,6 +95,7 @@ fn QueryBatcher(comptime RetrieverType: type) type {
         retriever: *RetrieverType,
         config: Self.Options,
         worker: std.Thread,
+        scratch: []u8,
         mutex: Io.Mutex = .init,
         changed: Io.Condition = .init,
         queued: [batch_size_max]*Request = undefined,
@@ -99,11 +109,14 @@ fn QueryBatcher(comptime RetrieverType: type) type {
         pub fn init(self: *Self, io: Io, retriever: *RetrieverType, config: Self.Options) !void {
             if (config.batch_size == 0 or config.batch_size > batch_size_max)
                 return error.InvalidBatchSize;
+            const scratch = try retriever.allocator.alloc(u8, config.scratch_bytes_max);
+            errdefer retriever.allocator.free(scratch);
             self.* = .{
                 .io = io,
                 .retriever = retriever,
                 .config = config,
                 .worker = undefined,
+                .scratch = scratch,
             };
             self.worker = try std.Thread.spawn(.{}, run, .{self});
         }
@@ -117,6 +130,7 @@ fn QueryBatcher(comptime RetrieverType: type) type {
             self.changed.signal(self.io);
             self.mutex.unlock(self.io);
             self.worker.join();
+            self.retriever.allocator.free(self.scratch);
         }
 
         /// Caller memory is only used on the calling thread. Once admitted,
@@ -157,8 +171,9 @@ fn QueryBatcher(comptime RetrieverType: type) type {
         }
 
         fn run(self: *Self) void {
-            var memory: std.heap.ArenaAllocator = .init(self.retriever.allocator);
-            defer memory.deinit();
+            var workspace: Workspace = .init(self.scratch);
+            var memory = workspace.open();
+            defer memory.close();
             self.mutex.lockUncancelable(self.io);
             defer self.mutex.unlock(self.io);
             while (true) {
@@ -168,7 +183,7 @@ fn QueryBatcher(comptime RetrieverType: type) type {
                 self.collect();
                 if (self.closing) break;
                 self.execute(memory.allocator());
-                _ = memory.reset(.free_all);
+                memory.reset();
             }
             for (self.queued[0..self.queued_count]) |request| {
                 request.result = error.BatcherClosed;
@@ -224,8 +239,7 @@ fn Retriever(comptime with_scores: bool) type {
         pub const Batcher = QueryBatcher(Self);
 
         allocator: Allocator,
-        configuration_memory: std.heap.ArenaAllocator,
-        vector_memory: std.heap.ArenaAllocator,
+        storage: Storage,
         embedder: *embedding.Embedder,
         k: isize,
         normalize: bool,
@@ -238,10 +252,15 @@ fn Retriever(comptime with_scores: bool) type {
 
         pub fn init(allocator: Allocator, corpus: []const []const u8, embedder: *embedding.Embedder, options: Options) anyerror!Self {
             if (options.cache) return error.UnsupportedCache;
-            var vectors: std.heap.ArenaAllocator = .init(allocator);
-            errdefer vectors.deinit();
-            const matrix = try embedder.embed(vectors.allocator(), corpus, .{});
-            try validateMatrix(matrix);
+            var storage: Storage = try .reserve(allocator, options);
+            errdefer storage.free(allocator);
+            const matrix = matrix: {
+                var scratch = storage.workspace.open();
+                defer scratch.close();
+                const embedded = try embedder.embed(scratch.allocator(), corpus, .{});
+                try validateMatrix(embedded);
+                break :matrix try storage.storeVectors(embedded);
+            };
             if (options.normalize) {
                 if (matrix.rows == 0) return error.InvalidEmbeddingShape;
                 normalizeRows(matrix);
@@ -252,8 +271,7 @@ fn Retriever(comptime with_scores: bool) type {
             }
             return .{
                 .allocator = allocator,
-                .configuration_memory = .init(allocator),
-                .vector_memory = vectors,
+                .storage = storage,
                 .embedder = embedder,
                 .k = options.k,
                 .normalize = options.normalize,
@@ -264,8 +282,7 @@ fn Retriever(comptime with_scores: bool) type {
         }
 
         pub fn deinit(self: *Self) void {
-            self.configuration_memory.deinit();
-            self.vector_memory.deinit();
+            self.storage.free(self.allocator);
             self.* = undefined;
         }
 
@@ -280,8 +297,8 @@ fn Retriever(comptime with_scores: bool) type {
         /// than inputs. Retain that behavior; only selected corpus indices must
         /// be in bounds. Zero/negative k uses [:k], not KNN's [-k:][::-1].
         pub fn batchForward(self: *Self, out: Allocator, queries: []const []const u8) anyerror![]const BatchPrediction {
-            var memory: std.heap.ArenaAllocator = .init(self.allocator);
-            defer memory.deinit();
+            var memory = self.storage.workspace.open();
+            defer memory.close();
             const scratch = memory.allocator();
             const query = try self.embedder.embed(scratch, queries, .{});
             try validateMatrix(query);
@@ -344,22 +361,19 @@ fn Retriever(comptime with_scores: bool) type {
             defer directory.close(io);
             try directory.access(io, "config.json", .{});
             try directory.access(io, "corpus_embeddings.npy", .{});
-            var configuration: std.heap.ArenaAllocator = .init(self.allocator);
-            defer configuration.deinit();
-            const config_bytes = try directory.readFileAlloc(io, "config.json", configuration.allocator(), .unlimited);
-            const config = try parseConfig(configuration.allocator(), config_bytes);
-            std.mem.swap(std.heap.ArenaAllocator, &self.configuration_memory, &configuration);
+            var memory = self.storage.workspace.open();
+            defer memory.close();
+            const scratch = memory.allocator();
+            const config_bytes = try directory.readFileAlloc(io, "config.json", scratch, .unlimited);
+            const config = try parseConfig(scratch, config_bytes);
+            self.corpus = try self.storage.storeCorpus(config.corpus);
             self.k = config.k;
             self.normalize = config.normalize;
-            self.corpus = config.corpus;
             self.embedder = embedder;
 
-            var vectors: std.heap.ArenaAllocator = .init(self.allocator);
-            defer vectors.deinit();
-            const bytes = try directory.readFileAllocOptions(io, "corpus_embeddings.npy", vectors.allocator(), .unlimited, .of(f32), null);
-            const array = try readNpy(vectors.allocator(), bytes);
-            std.mem.swap(std.heap.ArenaAllocator, &self.vector_memory, &vectors);
-            self.corpus_embeddings = array.matrix;
+            const bytes = try directory.readFileAllocOptions(io, "corpus_embeddings.npy", scratch, .unlimited, .of(f32), null);
+            const array = try readNpy(scratch, bytes);
+            self.corpus_embeddings = try self.storage.storeVectors(array.matrix);
             self.corpus_rank = array.rank;
             self.corpus_byte_order = array.byte_order;
             self.corpus_fortran_order = array.fortran_order;
@@ -368,11 +382,10 @@ fn Retriever(comptime with_scores: bool) type {
         }
 
         /// Unlike init followed by load, this never embeds an unnecessary corpus.
-        pub fn fromSaved(allocator: Allocator, io: std.Io, path: []const u8, embedder: *embedding.Embedder) anyerror!Self {
+        pub fn fromSaved(allocator: Allocator, io: std.Io, path: []const u8, embedder: *embedding.Embedder, options: Options) anyerror!Self {
             var self: Self = .{
                 .allocator = allocator,
-                .configuration_memory = .init(allocator),
-                .vector_memory = .init(allocator),
+                .storage = try .reserve(allocator, options),
                 .embedder = embedder,
                 .k = 5,
                 .normalize = true,
@@ -385,6 +398,54 @@ fn Retriever(comptime with_scores: bool) type {
         }
     };
 }
+
+/// Retained retriever memory, reserved once. Store operations check capacity
+/// before replacing the previous contents, so a failed load keeps them.
+const Storage = struct {
+    memory: []u8,
+    workspace: Workspace,
+    corpus: std.heap.FixedBufferAllocator,
+    vectors: std.heap.FixedBufferAllocator,
+
+    fn reserve(allocator: Allocator, options: Options) !Storage {
+        const fixed = std.math.add(usize, options.corpus_bytes_max, options.vector_bytes_max) catch return error.OutOfMemory;
+        const total = std.math.add(usize, options.scratch_bytes_max, fixed) catch return error.OutOfMemory;
+        const memory = try allocator.alloc(u8, total);
+        const scratch_end = options.scratch_bytes_max;
+        const corpus_end = scratch_end + options.corpus_bytes_max;
+        return .{
+            .memory = memory,
+            .workspace = .init(memory[0..scratch_end]),
+            .corpus = .init(memory[scratch_end..corpus_end]),
+            .vectors = .init(memory[corpus_end..]),
+        };
+    }
+
+    fn free(storage: *Storage, allocator: Allocator) void {
+        assert(storage.workspace.depth == 0);
+        allocator.free(storage.memory);
+        storage.* = undefined;
+    }
+
+    fn storeCorpus(storage: *Storage, passages: []const []const u8) ![]const []const u8 {
+        var needed: usize = @alignOf([]const u8) + passages.len * @sizeOf([]const u8);
+        for (passages) |passage| needed = std.math.add(usize, needed, passage.len) catch return error.OutOfMemory;
+        if (needed > storage.corpus.buffer.len) return error.OutOfMemory;
+        storage.corpus.reset();
+        const memory = storage.corpus.allocator();
+        const stored = memory.alloc([]const u8, passages.len) catch unreachable;
+        for (stored, passages) |*slot, passage| slot.* = memory.dupe(u8, passage) catch unreachable;
+        return stored;
+    }
+
+    fn storeVectors(storage: *Storage, matrix: Matrix) !Matrix {
+        const bytes = std.math.mul(usize, matrix.values.len, @sizeOf(f32)) catch return error.OutOfMemory;
+        if (bytes + @alignOf(f32) > storage.vectors.buffer.len) return error.OutOfMemory;
+        storage.vectors.reset();
+        const values = storage.vectors.allocator().dupe(f32, matrix.values) catch unreachable;
+        return .{ .values = values, .rows = matrix.rows, .columns = matrix.columns };
+    }
+};
 
 fn validateMatrix(matrix: Matrix) error{InvalidEmbeddingShape}!void {
     const count = std.math.mul(usize, matrix.rows, matrix.columns) catch return error.InvalidEmbeddingShape;
@@ -1253,7 +1314,7 @@ test "Embeddings saves degenerate NumPy Fortran headers canonically" {
         defer retriever.deinit();
         try retriever.save(testing.io, path);
         try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = input });
-        var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &model);
+        var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &model, .{});
         defer loaded.deinit();
         try testing.expectEqualSlices(f32, &values, loaded.corpus_embeddings.values);
         try loaded.save(testing.io, path);
@@ -1283,7 +1344,7 @@ test "Embeddings loads genuine NumPy versions and endian Fortran arrays without 
         _ = try std.fmt.hexToBytes(&bytes, hex);
         try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = &bytes });
         const before = backend.calls.items.len;
-        var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &model);
+        var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &model, .{});
         defer loaded.deinit();
         try testing.expectEqual(before, backend.calls.items.len);
         try testing.expectEqualSlices(f32, &.{ 1, 2, 3, 4, 5, 6 }, loaded.corpus_embeddings.values);
@@ -1318,9 +1379,9 @@ test "Embeddings load replaces an existing retriever and fromSaved retains norma
         .query = backend.query,
         .first_is_corpus = false,
     };
-    var new_model = new_backend.model();
+    var new_model = try new_backend.model();
     defer new_model.deinit();
-    var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &new_model);
+    var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &new_model, .{});
     defer loaded.deinit();
     try testing.expectEqual(@as(usize, 0), new_backend.calls.items.len);
     const result = try loaded.forward(arena, "query");
@@ -1400,19 +1461,19 @@ test "Embeddings rejects unsupported saved dtype index and truncated payload wit
     var bytes: [152]u8 = undefined;
     _ = try std.fmt.hexToBytes(&bytes, numpy_npy1_hex);
     try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = bytes[0..151] });
-    try testing.expectError(error.TruncatedNpyData, Embeddings.fromSaved(testing.allocator, testing.io, path, &model));
+    try testing.expectError(error.TruncatedNpyData, Embeddings.fromSaved(testing.allocator, testing.io, path, &model, .{}));
     // The descriptor byte comes from the independent NumPy header, not native encoding.
     const dtype = std.mem.indexOf(u8, &bytes, "<f4").?;
     bytes[dtype + 2] = '8';
     try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = &bytes });
-    try testing.expectError(error.UnsupportedNpyDtype, Embeddings.fromSaved(testing.allocator, testing.io, path, &model));
+    try testing.expectError(error.UnsupportedNpyDtype, Embeddings.fromSaved(testing.allocator, testing.io, path, &model, .{}));
     bytes[dtype + 2] = '4';
     try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = &bytes });
     try temporary.dir.writeFile(testing.io, .{
         .sub_path = "config.json",
         .data = "{\"k\":5,\"normalize\":false,\"corpus\":[\"first\",\"second\"],\"has_faiss_index\":true}",
     });
-    try testing.expectError(error.UnsupportedFaiss, Embeddings.fromSaved(testing.allocator, testing.io, path, &model));
+    try testing.expectError(error.UnsupportedFaiss, Embeddings.fromSaved(testing.allocator, testing.io, path, &model, .{}));
     try testing.expectEqual(@as(usize, 0), backend.calls.items.len);
 }
 
@@ -1456,7 +1517,7 @@ test "Embeddings preserves NumPy empty vector empty matrix and scalar persistenc
         const bytes = try std.fmt.hexToBytes(&buffer, case.hex);
         try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = bytes });
         const before = backend.calls.items.len;
-        var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &model);
+        var loaded = try EmbeddingsWithScores.fromSaved(testing.allocator, testing.io, path, &model, .{});
         defer loaded.deinit();
         try testing.expectEqual(before, backend.calls.items.len);
         try testing.expectEqual(case.rank, loaded.corpus_rank);
@@ -1496,11 +1557,11 @@ test "Embeddings rejects oversized or unsupported NPY headers as data" {
     _ = try std.fmt.hexToBytes(&bytes, numpy_npy1_hex);
     bytes[6] = 4;
     try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = &bytes });
-    try testing.expectError(error.UnsupportedNpyVersion, Embeddings.fromSaved(testing.allocator, testing.io, path, &model));
+    try testing.expectError(error.UnsupportedNpyVersion, Embeddings.fromSaved(testing.allocator, testing.io, path, &model, .{}));
     bytes[6] = 1;
     std.mem.writeInt(u16, bytes[8..10], 10_001, .little);
     try temporary.dir.writeFile(testing.io, .{ .sub_path = "corpus_embeddings.npy", .data = &bytes });
-    try testing.expectError(error.NpyHeaderTooLarge, Embeddings.fromSaved(testing.allocator, testing.io, path, &model));
+    try testing.expectError(error.NpyHeaderTooLarge, Embeddings.fromSaved(testing.allocator, testing.io, path, &model, .{}));
     const expression = "{'descr': '<f4', 'fortran_order': False, 'shape': (1 + 1, 3), }\n";
     var prefix = [_]u8{ 0x93, 'N', 'U', 'M', 'P', 'Y', 1, 0, 0, 0 };
     std.mem.writeInt(u16, prefix[8..10], expression.len, .little);
@@ -1510,6 +1571,6 @@ test "Embeddings rejects oversized or unsupported NPY headers as data" {
         try file.writeStreamingAll(testing.io, &prefix);
         try file.writeStreamingAll(testing.io, expression);
     }
-    try testing.expectError(error.InvalidNpyHeader, Embeddings.fromSaved(testing.allocator, testing.io, path, &model));
+    try testing.expectError(error.InvalidNpyHeader, Embeddings.fromSaved(testing.allocator, testing.io, path, &model, .{}));
     try testing.expectEqual(@as(usize, 0), backend.calls.items.len);
 }
