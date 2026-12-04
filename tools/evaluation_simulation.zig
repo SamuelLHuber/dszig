@@ -201,6 +201,8 @@ const input_keys = [_][]const u8{ "value", "program_fault" };
 pub const Harness = struct {
     setup_buffer: [64 * 1024]u8 align(16),
     execution_buffer: [64 * 1024]u8 align(16),
+    workspace_buffer: [256 * 1024]u8 align(16),
+    workspace: dszig.Workspace,
     setup: std.heap.FixedBufferAllocator,
     execution: std.heap.FixedBufferAllocator,
     examples: [rows_max]dszig.Example,
@@ -212,6 +214,7 @@ pub const Harness = struct {
     pub fn init(self: *Harness) !void {
         self.setup = .init(&self.setup_buffer);
         self.execution = .init(&self.execution_buffer);
+        self.workspace = .init(&self.workspace_buffer);
         self.program_calls = 0;
         self.lm_calls = 0;
         for (&self.examples, &self.original_records) |*example, *original| {
@@ -238,7 +241,7 @@ pub const Harness = struct {
         const program: Program = .{ .calls = &self.program_calls, .mode = mode };
         const context: dszig.Context = .{
             .arena = self.execution.allocator(),
-            .workspace = dszig.workspace.forTests(),
+            .workspace = &self.workspace,
             .lm = .{ .ptr = &self.lm_calls, .vtable = &.{ .complete = unexpected_complete } },
         };
         const actual = dszig.optimize.evaluate(
