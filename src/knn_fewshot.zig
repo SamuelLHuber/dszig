@@ -280,7 +280,7 @@ test "KNNFewShot uses original captures, real bootstrap demos, teacher settings,
     var teacher_lm: TestLM = .{ .label = "teacher", .events = &events };
     var student_lm: TestLM = .{ .label = "student", .events = &events };
     var unused_lm: lm_mod.ScriptedLM = .{ .responses = &.{} };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
     defer model.deinit();
     const Optimizer = KNNFewShot(TestProgram);
     const optimizer = try Optimizer.init(arena, 1, try testTrainset(arena), &model, .{
@@ -395,7 +395,7 @@ test "KNNFewShot transparent discovery keeps direct Predict self and nested orig
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     var events: TestEvents = .{ .arena = arena };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
     defer model.deinit();
     var unused_lm: lm_mod.ScriptedLM = .{ .responses = &.{} };
     const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = unused_lm.lm() };
@@ -441,7 +441,7 @@ test "KNNFewShot propagates source bootstrap failure for an empty negative-k nei
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     var events: TestEvents = .{ .arena = arena };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
     defer model.deinit();
     var unused_lm: lm_mod.ScriptedLM = .{ .responses = &.{} };
     const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = unused_lm.lm() };
@@ -464,7 +464,7 @@ test "KNNFewShot observes live optimizer options and retrieval state after compi
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     var events: TestEvents = .{ .arena = arena };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
     defer model.deinit();
     var student_lm: TestLM = .{ .label = "student", .events = &events };
     const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = student_lm.lm() };
@@ -493,7 +493,7 @@ test "KNNFewShot validates live teacher metadata before empty-neighborhood boots
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     var events: TestEvents = .{ .arena = arena };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &events, .embed = TestEvents.embed }, .{ .caching = false });
     defer model.deinit();
     var unused_lm: lm_mod.ScriptedLM = .{ .responses = &.{} };
     const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = unused_lm.lm() };

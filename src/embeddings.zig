@@ -747,8 +747,8 @@ const TestBackend = struct {
         return .{ .float32 = if (first) self.corpus else self.query };
     }
 
-    fn model(self: *TestBackend) embedding.Embedder {
-        return embedding.Embedder.initCustom(testing.allocator, .{ .context = self, .embed = embed }, .{ .caching = false });
+    fn model(self: *TestBackend) !embedding.Embedder {
+        return try embedding.Embedder.initCustom(testing.allocator, .{ .context = self, .embed = embed }, .{ .caching = false });
     }
 };
 
@@ -780,7 +780,7 @@ test "Embeddings embeds its corpus once and batches query text together" {
         .corpus = .{ .values = &.{ 3, 0, 0, 4, 0, 0, -3, 0 }, .rows = 4, .columns = 2 },
         .query = .{ .values = &.{ 3, 4, 0, 0 }, .rows = 2, .columns = 2 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try Embeddings.init(testing.allocator, &.{ "east", "north", "zero", "west" }, &model, .{});
     defer retriever.deinit();
@@ -808,7 +808,7 @@ test "Embeddings batcher releases worker storage when a caller cannot allocate o
         .corpus = .{ .values = &.{ 1, 0, 0, 1 }, .rows = 2, .columns = 2 },
         .query = .{ .values = &.{ 0, 2 }, .rows = 1, .columns = 2 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(
         testing.allocator,
@@ -841,7 +841,7 @@ test "EmbeddingsWithScores observes runtime k normalization corpus and vector ch
         .query = .{ .values = &.{ 3, 4 }, .rows = 1, .columns = 2 },
     };
     var corpus = [_][]const u8{ "east", "north" };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &corpus, &model, .{ .k = 1 });
     defer retriever.deinit();
@@ -881,7 +881,7 @@ test "Embeddings ranks the Embedder float32 conversion rather than original floa
         }
     };
     var backend: Backend = .{};
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = Backend.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = Backend.embed }, .{ .caching = false });
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{ "rounded", "one" }, &model, .{ .normalize = false });
     defer retriever.deinit();
@@ -900,7 +900,7 @@ test "Embeddings uses signed Python stop slicing including zero and minimum sign
         .corpus = .{ .values = &.{ 3, 0, 0, 4, 0, 0, -3, 0 }, .rows = 4, .columns = 2 },
         .query = .{ .values = &.{ 3, 4 }, .rows = 1, .columns = 2 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{ "east", "north", "zero", "west" }, &model, .{ .normalize = false });
     defer retriever.deinit();
@@ -923,7 +923,7 @@ test "Embeddings preserves unstable ties rather than reversing KNN order" {
         .corpus = .{ .values = &values, .rows = 17, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &corpus, &model, .{ .k = 17, .normalize = false });
     defer retriever.deinit();
@@ -944,7 +944,7 @@ test "Embeddings puts NaNs after finite scores with NumPy unstable tie order" {
         .corpus = .{ .values = &values, .rows = 33, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &corpus, &model, .{ .k = 33, .normalize = false });
     defer retriever.deinit();
@@ -970,7 +970,7 @@ test "Embeddings normalization keeps zero sign tiny rows and nonfinite propagati
         },
         .query = .{ .values = &.{ 1, 0 }, .rows = 1, .columns = 2 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{ "zero", "inf", "nan", "tiny", "overflow" }, &model, .{});
     defer retriever.deinit();
@@ -998,7 +998,7 @@ test "Embeddings float32 pairwise normalization matches actual NumPy 17-componen
         .corpus = .{ .values = &input, .rows = 1, .columns = 17 },
         .query = .{ .values = &input, .rows = 1, .columns = 17 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try Embeddings.init(testing.allocator, &.{"random-vector"}, &model, .{});
     defer retriever.deinit();
@@ -1018,7 +1018,7 @@ test "Embeddings einsum cancellation changes a real neighbor relative to serial 
         .corpus = .{ .values = &.{ 1e8, 1, -1e8, 1, 0.25, 0, 0, 0 }, .rows = 2, .columns = 4 },
         .query = .{ .values = &.{ 1, 1, 1, 1 }, .rows = 1, .columns = 4 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{ "cancelled", "quarter" }, &model, .{ .normalize = false });
     defer retriever.deinit();
@@ -1052,7 +1052,7 @@ test "Embeddings fused einsum products match independent NumPy bits across batch
         .corpus = .{ .values = &corpus, .rows = 1, .columns = 33 },
         .query = .{ .values = &query, .rows = 1, .columns = 33 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{"random"}, &model, .{ .normalize = false });
     defer retriever.deinit();
@@ -1080,7 +1080,7 @@ test "Embeddings contracted dimensions broadcast only when one width is one" {
         .corpus = .{ .values = &.{ 1, 2 }, .rows = 1, .columns = 2 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{"two"}, &model, .{});
     defer retriever.deinit();
@@ -1110,7 +1110,7 @@ test "Embeddings retains backend row counts and only bounds-checks selected pass
         .corpus = .{ .values = &.{ 1, 3 }, .rows = 2, .columns = 1 },
         .query = .{ .values = &.{ 1, 2 }, .rows = 2, .columns = 1 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{"only"}, &model, .{ .normalize = false });
     defer retriever.deinit();
@@ -1140,7 +1140,7 @@ test "Embeddings rejects caching before embedding and FAISS only after corpus em
         .corpus = .{ .values = &.{1}, .rows = 1, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     try testing.expectError(error.UnsupportedCache, Embeddings.init(testing.allocator, &.{"one"}, &model, .{ .cache = true }));
     try testing.expectEqual(@as(usize, 0), backend.calls.items.len);
@@ -1158,7 +1158,7 @@ test "Embeddings distinguishes empty rank-one arrays from zero-width matrix rows
         .query = .{ .values = &.{}, .rows = 1, .columns = 0 },
         .first_is_corpus = false,
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     try testing.expectError(error.InvalidEmbeddingShape, Embeddings.init(testing.allocator, &.{}, &model, .{}));
     try testing.expectEqual(@as(usize, 0), backend.calls.items.len);
@@ -1195,7 +1195,7 @@ test "Embeddings save writes independently produced NumPy NPY bytes" {
         .corpus = .{ .values = &.{ 1, 2, 3, 4, 5, 6 }, .rows = 2, .columns = 3 },
         .query = .{ .values = &.{ 1, 1, 1 }, .rows = 1, .columns = 3 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try EmbeddingsWithScores.init(testing.allocator, &.{ "first", "second" }, &model, .{ .normalize = false, .k = -1 });
     defer retriever.deinit();
@@ -1247,7 +1247,7 @@ test "Embeddings saves degenerate NumPy Fortran headers canonically" {
             .corpus = .{ .values = &values, .rows = case.rows, .columns = case.columns },
             .query = .{ .values = &.{ 1, 1, 1 }, .rows = 1, .columns = 3 },
         };
-        var model = backend.model();
+        var model = try backend.model();
         defer model.deinit();
         var retriever = try EmbeddingsWithScores.init(testing.allocator, case.names, &model, .{ .normalize = false, .k = -1 });
         defer retriever.deinit();
@@ -1276,7 +1276,7 @@ test "Embeddings loads genuine NumPy versions and endian Fortran arrays without 
         .query = .{ .values = &.{ 1, 1, 1 }, .rows = 1, .columns = 3 },
         .first_is_corpus = false,
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     for ([_][]const u8{ numpy_npy1_hex, numpy_npy2_fortran_big_hex, numpy_npy3_hex }) |hex| {
         var bytes: [152]u8 = undefined;
@@ -1307,7 +1307,7 @@ test "Embeddings load replaces an existing retriever and fromSaved retains norma
         .corpus = .{ .values = &.{ 3, 0, 0, 4, 0, 0 }, .rows = 3, .columns = 2 },
         .query = .{ .values = &.{ 3, 4 }, .rows = 1, .columns = 2 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var original = try Embeddings.init(testing.allocator, &.{ "east", "north", "zero" }, &model, .{ .k = -1 });
     defer original.deinit();
@@ -1349,7 +1349,7 @@ test "Embeddings missing files and invalid config retain prior fields while corr
         .corpus = .{ .values = &.{1}, .rows = 1, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var retriever = try Embeddings.init(testing.allocator, &.{"old"}, &model, .{ .k = 3 });
     defer retriever.deinit();
@@ -1393,7 +1393,7 @@ test "Embeddings rejects unsupported saved dtype index and truncated payload wit
         .corpus = .{ .values = &.{1}, .rows = 1, .columns = 1 },
         .query = .{ .values = &.{ 1, 1, 1 }, .rows = 1, .columns = 3 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     const config = "{\"k\":5,\"normalize\":false,\"corpus\":[\"first\",\"second\"],\"has_faiss_index\":false}";
     try temporary.dir.writeFile(testing.io, .{ .sub_path = "config.json", .data = config });
@@ -1433,7 +1433,7 @@ test "Embeddings preserves NumPy empty vector empty matrix and scalar persistenc
         .query = .{ .values = &.{ 3, 4 }, .rows = 1, .columns = 2 },
         .first_is_corpus = false,
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     const Case = struct { rank: ArrayRank, hex: []const u8 };
     // Actual np.save(np.zeros(shape, np.float32)) bytes from the pinned oracle.
@@ -1490,7 +1490,7 @@ test "Embeddings rejects oversized or unsupported NPY headers as data" {
         .corpus = .{ .values = &.{1}, .rows = 1, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = backend.model();
+    var model = try backend.model();
     defer model.deinit();
     var bytes: [152]u8 = undefined;
     _ = try std.fmt.hexToBytes(&bytes, numpy_npy1_hex);

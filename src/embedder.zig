@@ -20,7 +20,7 @@
 //!     }
 //! };
 //! var context: u8 = 0;
-//! var local = embedding.Embedder.initCustom(gpa,
+//! var local = try embedding.Embedder.initCustom(gpa,
 //!     .{ .context = &context, .embed = Local.run }, .{});
 //! defer local.deinit();
 //! const vectors = try local.embed(arena, &.{ "hello", "world" }, .{});
@@ -60,6 +60,7 @@ const value = @import("value.zig");
 const pyjson = @import("pyjson.zig");
 const python_base64 = @import("python_base64.zig");
 const Allocator = std.mem.Allocator;
+const assert = std.debug.assert;
 const Value = @import("runtime_value.zig").Value;
 const Record = value.Record;
 const Sha256 = std.crypto.hash.sha2.Sha256;
@@ -101,7 +102,11 @@ pub const Options = struct {
     caching: bool = true,
     kwargs: Record = .empty,
     /// LRU batch entries; zero disables storage without changing callback kwargs.
-    cache_capacity: usize = 1_000_000,
+    /// Slots are reserved once at init: cache_capacity * cache_entry_bytes_max.
+    cache_capacity: usize = 16,
+    /// A batch whose clone exceeds one slot is returned but not cached.
+    /// Must be a multiple of slot_alignment.
+    cache_entry_bytes_max: usize = 4 * 1024 * 1024,
 };
 
 pub const EnvironmentEntry = struct { name: []const u8, value: []const u8 };
@@ -125,38 +130,60 @@ pub const HostedOptions = struct {
 
 const HostedModel = struct { azure: bool, name: []const u8 };
 const Backend = union(enum) { custom: Custom, hosted: HostedOptions };
-const CacheEntry = struct { memory: std.heap.ArenaAllocator, batch: Batch };
+const CacheEntry = struct { slot: u32, batch: Batch };
+const slot_alignment = 16;
 
 pub const Embedder = struct {
     allocator: Allocator,
     backend: Backend,
     options: Options,
     entries: std.AutoArrayHashMapUnmanaged(Key, CacheEntry) = .empty,
+    slot_memory: []align(slot_alignment) u8 = &.{},
+    free_slots: []u32 = &.{},
+    free_count: usize = 0,
     hits: usize = 0,
     misses: usize = 0,
+    oversize: usize = 0,
 
-    pub fn initCustom(allocator: Allocator, backend: Custom, options: Options) Embedder {
-        return .{ .allocator = allocator, .backend = .{ .custom = backend }, .options = options };
+    pub fn initCustom(allocator: Allocator, backend: Custom, options: Options) !Embedder {
+        return init(allocator, .{ .custom = backend }, options);
     }
 
     pub fn initHosted(allocator: Allocator, hosted: HostedOptions, options: Options) !Embedder {
         const model = try hostedModel(hosted.model);
         if (!model.azure and hosted.azure_ad_token_provider != null) return error.InvalidClientOption;
-        return .{ .allocator = allocator, .backend = .{ .hosted = hosted }, .options = options };
+        return init(allocator, .{ .hosted = hosted }, options);
+    }
+
+    fn init(allocator: Allocator, backend: Backend, options: Options) !Embedder {
+        var self: Embedder = .{ .allocator = allocator, .backend = backend, .options = options };
+        const capacity = options.cache_capacity;
+        if (capacity == 0) return self;
+        if (capacity > std.math.maxInt(u32)) return error.InvalidCacheCapacity;
+        if (options.cache_entry_bytes_max == 0 or options.cache_entry_bytes_max % slot_alignment != 0)
+            return error.InvalidCacheEntryBytes;
+        const bytes = std.math.mul(usize, capacity, options.cache_entry_bytes_max) catch return error.InvalidCacheCapacity;
+        self.slot_memory = try allocator.alignedAlloc(u8, .fromByteUnits(slot_alignment), bytes);
+        errdefer allocator.free(self.slot_memory);
+        self.free_slots = try allocator.alloc(u32, capacity);
+        errdefer allocator.free(self.free_slots);
+        try self.entries.ensureTotalCapacity(allocator, capacity);
+        for (self.free_slots, 0..) |*slot, index| slot.* = @intCast(capacity - 1 - index);
+        self.free_count = capacity;
+        return self;
     }
 
     pub fn deinit(self: *Embedder) void {
-        for (self.entries.values()) |*entry| entry.memory.deinit();
         self.entries.deinit(self.allocator);
+        self.allocator.free(self.slot_memory);
+        self.allocator.free(self.free_slots);
         self.* = undefined;
     }
 
     pub fn embed(self: *Embedder, arena: Allocator, inputs: []const []const u8, options: CallOptions) anyerror!Matrix {
         // The native Matrix contract makes the Python empty (0,) array explicit.
         if (inputs.len == 0) return empty_matrix;
-        var memory: std.heap.ArenaAllocator = .init(self.allocator);
-        defer memory.deinit();
-        const scratch = memory.allocator();
+        const scratch = arena;
         const kwargs = try self.mergedKwargs(scratch, options.kwargs);
         const requested = options.batch_size orelse 0;
         const batch_size = if (requested == 0) self.options.batch_size else requested;
@@ -167,8 +194,6 @@ pub const Embedder = struct {
         const count = inputs.len / size + @intFromBool(inputs.len % size != 0);
         const batches = try scratch.alloc(Batch, count);
         const caching = (options.caching orelse self.options.caching) and self.options.cache_capacity != 0;
-        var retired: std.ArrayList(std.heap.ArenaAllocator) = .empty;
-        defer for (retired.items) |*entry| entry.deinit();
         var start: usize = 0;
         for (batches) |*batch| {
             const end = start + @min(size, inputs.len - start);
@@ -188,7 +213,8 @@ pub const Embedder = struct {
                 if (self.entries.fetchOrderedRemove(k)) |hit| {
                     self.entries.putAssumeCapacity(k, hit.value);
                     self.hits += 1;
-                    batch.* = hit.value.batch;
+                    // Slots are reused on eviction; the call keeps its own copy.
+                    batch.* = try cloneBatch(scratch, hit.value.batch);
                     start = end;
                     continue;
                 }
@@ -203,7 +229,7 @@ pub const Embedder = struct {
                 .hosted => |hosted| try computeHosted(scratch, hosted, kwargs, texts),
             };
             // A later backend or postprocessing failure must retain this batch.
-            if (key) |k| try self.insert(scratch, &retired, k, batch.*);
+            if (key) |k| self.insert(k, batch.*);
             start = end;
         }
         return postprocess(arena, batches);
@@ -281,18 +307,24 @@ pub const Embedder = struct {
         return hash;
     }
 
-    fn insert(self: *Embedder, scratch: Allocator, retired: *std.ArrayList(std.heap.ArenaAllocator), key: Key, batch: Batch) !void {
-        var owned: std.heap.ArenaAllocator = .init(self.allocator);
-        errdefer owned.deinit();
-        const copy = try cloneBatch(owned.allocator(), batch);
-        try self.entries.ensureUnusedCapacity(self.allocator, 1);
-        if (self.entries.count() >= self.options.cache_capacity) {
-            // An earlier hit in this call may still borrow the evicted batch.
-            // Retire its owner until postprocessing rather than copying values.
-            try retired.append(scratch, self.entries.values()[0].memory);
+    fn insert(self: *Embedder, key: Key, batch: Batch) void {
+        const capacity = self.options.cache_capacity;
+        assert(self.entries.count() + self.free_count == capacity);
+        assert(!self.entries.contains(key));
+        if (self.free_count == 0) {
+            self.free_slots[0] = self.entries.values()[0].slot;
+            self.free_count = 1;
             self.entries.orderedRemoveAt(0);
         }
-        self.entries.putAssumeCapacity(key, .{ .memory = owned, .batch = copy });
+        const slot = self.free_slots[self.free_count - 1];
+        const size = self.options.cache_entry_bytes_max;
+        var memory: std.heap.FixedBufferAllocator = .init(self.slot_memory[@as(usize, slot) * size ..][0..size]);
+        const copy = cloneBatch(memory.allocator(), batch) catch {
+            self.oversize += 1;
+            return;
+        };
+        self.free_count -= 1;
+        self.entries.putAssumeCapacity(key, .{ .slot = slot, .batch = copy });
     }
 };
 
@@ -933,7 +965,7 @@ test "Embedder batches 200 by default and postprocesses custom float64 to float3
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
     defer model.deinit();
     const inputs: [401][]const u8 = @splat("hello");
     const output = try model.embed(arena, &inputs, .{});
@@ -951,7 +983,7 @@ test "Embedder call batch zero falls back while negative batches and empty input
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 2, .caching = false });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 2, .caching = false });
     defer model.deinit();
     _ = try model.embed(arena, &.{ "a", "bb", "ccc" }, .{ .batch_size = 0 });
     try testing.expectEqualSlices(usize, &.{ 2, 1 }, state.sizes[0..2]);
@@ -972,7 +1004,7 @@ test "Embedder permits custom row count changes and zero columns but rejects inv
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .mode = .wrong_rows };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
     defer model.deinit();
     const different = try model.embed(arena, &.{"one input"}, .{});
     try testing.expectEqual(@as(usize, 2), different.rows);
@@ -1000,7 +1032,7 @@ test "Embedder cache merges kwargs canonically ignores named credentials and res
     const arena = memory.allocator();
     var state: TestCustom = .{};
     const defaults = try testRecord(arena, "{\"nested\":{\"z\":2,\"a\":1},\"user\":\"default\"}");
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .kwargs = defaults });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .kwargs = defaults });
     defer model.deinit();
     const first = try model.embed(arena, &.{"same"}, .{ .kwargs = try testRecord(arena, "{\"api_key\":\"one\",\"azure_ad_token\":\"one\",\"user\":\"call\"}") });
     const repeat = try model.embed(arena, &.{"same"}, .{ .kwargs = try testRecord(arena, "{\"nested\":{\"a\":1,\"z\":2},\"azure_ad_token\":\"two\",\"api_key\":\"two\",\"user\":\"call\"}") });
@@ -1030,7 +1062,7 @@ test "Embedder key encoding failure bypasses lookup and storage, not inference" 
     try kwargs.put(arena, "schema", nested);
 
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
     defer model.deinit();
     _ = try model.embedOne(arena, "text", .{});
     for (0..2) |_| {
@@ -1047,7 +1079,7 @@ test "Embedder successful batches remain cached when a later batch fails" {
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .fail_second_once = true };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1 });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1 });
     defer model.deinit();
     try testing.expectError(error.LaterBatchFailed, model.embed(arena, &.{ "first", "second" }, .{}));
     const output = try model.embed(arena, &.{ "first", "second" }, .{});
@@ -1061,7 +1093,7 @@ test "Embedder caches successful raw batches before rectangular postprocessing e
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .mode = .ragged };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
     defer model.deinit();
     try testing.expectError(error.InvalidEmbeddingShape, model.embed(arena, &.{"ragged"}, .{}));
     try testing.expectError(error.InvalidEmbeddingShape, model.embed(arena, &.{"ragged"}, .{}));
@@ -1071,7 +1103,7 @@ test "Embedder caches successful raw batches before rectangular postprocessing e
 test "Embedder cache owns results and retains current-call hits through LRU eviction" {
     var first_memory: std.heap.ArenaAllocator = .init(testing.allocator);
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1, .cache_capacity = 1 });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1, .cache_capacity = 1 });
     defer model.deinit();
     _ = try model.embed(first_memory.allocator(), &.{"a"}, .{});
     first_memory.deinit();
@@ -1088,7 +1120,7 @@ test "Embedder callback top-level kwargs mutations do not poison another batch" 
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .mode = .mutate };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{
         .batch_size = 1,
         .kwargs = try testRecord(arena, "{\"mutable\":1}"),
     });
@@ -1121,7 +1153,7 @@ test "Embedder snapshots nested mutable kwargs separately for each cached batch"
     const settings = try testRecord(arena, "{\"n\":0}");
     var defaults: Record = .empty;
     try defaults.put(arena, "settings", .{ .object = settings });
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = Mutable.run }, .{
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = Mutable.run }, .{
         .batch_size = 1,
         .kwargs = defaults,
     });
