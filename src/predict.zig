@@ -25,6 +25,7 @@ pub const Prediction = prediction_mod.Prediction;
 const Adapter = adapter_mod.Adapter;
 const stream = @import("predict_stream.zig");
 const status = @import("stream_status.zig");
+const callback = @import("callback.zig");
 const Field = signature.Field;
 const Record = value.Record;
 
@@ -147,6 +148,11 @@ pub const Context = struct {
     stream_session: ?*stream.Session = null,
     /// Synchronous status observer for module, adapter LM, and tool calls.
     status_sink: ?status.Sink = null,
+    /// Settings-level callbacks (`dspy.configure(callbacks=...)`), borrowed
+    /// for the call and invoked synchronously before any instance callbacks.
+    callbacks: []const callback.Callback = &.{},
+    /// DSPy ACTIVE_CALL_ID: the enclosing call while callbacks are active.
+    active_call: ?callback.CallId = null,
     /// ChatAdapter and XMLAdapter retry once with JSONAdapter on parse failure.
     json_fallback: bool = true,
     /// DSPy settings-level error budget, inherited by BootstrapFewShot.
@@ -257,6 +263,8 @@ pub const TwoStepAdapter = struct {
             .lm = self.extraction_model,
             .adapter = .chat,
             .lm_options = self.extraction_options,
+            .callbacks = base.callbacks,
+            .active_call = base.active_call,
             .usage_tracker = base.usage_tracker,
             .usage_failure = base.usage_failure,
             .track_usage = base.track_usage,
@@ -405,6 +413,9 @@ pub const PredictState = struct {
     lm: ?lm_mod.LM = null,
     /// Persisted Predict.fields overrides, distinct from signature metadata.
     decision_fields: @import("runtime_value.zig").Value = .{ .object = .empty },
+    /// Instance callbacks of this predictor's Module calls (`Predict(callbacks=...)`),
+    /// borrowed; program copies share them. Never seen by its adapter or LM calls.
+    callbacks: []const callback.Callback = &.{},
 
     pub fn hasDecisionFields(state: *const PredictState) error{ParseValue}!bool {
         return switch (state.decision_fields) {
@@ -494,9 +505,18 @@ pub const PredictState = struct {
         state.signature_class = identity;
     }
 
-    /// Run one LM call: format, complete, parse (with JSON fallback), trace.
+    /// One Module call (`predictor(**inputs)`): format, complete, parse (with
+    /// JSON fallback), trace.
     pub fn call(state: *const PredictState, ctx_in: Context, inputs: *const Record) Error!Record {
-        return (try state.callConfigured(ctx_in, inputs, null)).records[0];
+        const started = state.startCall(ctx_in, inputs) orelse return (try state.callConfigured(ctx_in, inputs, null)).records[0];
+        var ctx = ctx_in;
+        ctx.active_call = started.id;
+        const record = (state.callConfigured(ctx, inputs, null) catch |failure| {
+            started.end(.{ .module = .{ .failure = failure } });
+            return failure;
+        }).records[0];
+        started.end(.{ .module = .{ .output = status.View.borrow(Record, &record) } });
+        return record;
     }
 
     /// `Predict(..., n=n)`: one LM call for `n` completions, all parsed with
@@ -504,7 +524,23 @@ pub const PredictState = struct {
     /// DSPy, a temperature that is unset or at most 0.15 becomes 0.7.
     pub fn callMany(state: *const PredictState, ctx_in: Context, inputs: *const Record, n: u32) Error![]const Record {
         assert(n >= 1);
-        return (try state.callConfigured(ctx_in, inputs, n)).records;
+        const started = state.startCall(ctx_in, inputs) orelse return (try state.callConfigured(ctx_in, inputs, n)).records;
+        var ctx = ctx_in;
+        ctx.active_call = started.id;
+        const records = (state.callConfigured(ctx, inputs, n) catch |failure| {
+            started.end(.{ .module = .{ .failure = failure } });
+            return failure;
+        }).records;
+        started.end(.{ .module = .{ .output = status.View.borrow([]const Record, &records) } });
+        return records;
+    }
+
+    fn startCall(state: *const PredictState, ctx: Context, inputs: *const Record) ?callback.Call {
+        return callback.start(ctx.callbacks, state.callbacks, ctx.active_call, .{ .module = .{
+            .instance = status.View.borrow(PredictState, state),
+            .inputs = status.View.borrow(Record, inputs),
+            .name = @typeName(PredictState),
+        } });
     }
 
     pub fn configuredOptions(state: *const PredictState, ctx: Context) lm_mod.Options {
@@ -874,7 +910,7 @@ fn runSystemOne(ctx: Context, prepared: PreparedCall, demos: []const Record, sna
     try response_schema.put(ctx.arena, "type", .{ .string = "object" });
     try response_schema.put(ctx.arena, "properties", .{ .object = properties });
     // SystemOne has its own generation configuration and adaptation policy.
-    const completions = try ctx.lm.completeResponses(ctx.arena, .{
+    const completions = try completeWithCallbacks(ctx, .{
         .messages = &.{},
         .options = .{ .cache = options.cache, .service_tier = options.service_tier },
         .usage_tracker = ctx.usage_tracker,
@@ -928,10 +964,26 @@ fn adapterCompletions(
     return result;
 }
 
-fn completeWithStatus(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
-    const sink = ctx.status_sink orelse return ctx.lm.completeResponses(ctx.arena, request);
-    sink.notify(.{ .lm_start = .{ .instance = ctx.lm, .request = &request } });
+/// One `lm(...)` call: settings callbacks, then the LM's own.
+fn completeWithCallbacks(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
+    const started = callback.start(ctx.callbacks, ctx.lm.callbacks, ctx.active_call, .{ .lm = .{
+        .instance = ctx.lm,
+        .request = &request,
+    } }) orelse return ctx.lm.completeResponses(ctx.arena, request);
     const result = ctx.lm.completeResponses(ctx.arena, request);
+    if (result) |output| {
+        started.end(.{ .lm = .{ .output = output } });
+    } else |failure| {
+        started.end(.{ .lm = .{ .failure = failure } });
+    }
+    return result;
+}
+
+/// The LM call's callbacks run between its status messages.
+fn completeWithStatus(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
+    const sink = ctx.status_sink orelse return completeWithCallbacks(ctx, request);
+    sink.notify(.{ .lm_start = .{ .instance = ctx.lm, .request = &request } });
+    const result = completeWithCallbacks(ctx, request);
     if (result) |output| {
         sink.notify(.{ .lm_end = .{ .output = output } });
     } else |failure| {
@@ -1051,7 +1103,7 @@ fn runAdapterMany(ctx: Context, predictor: ?*const PredictState, signature_class
     }
     // Explicit-null intent has now been resolved into the effective signature.
     options.reasoning_effort_present = false;
-    const messages = try adapter.formatWithHistoryRenames(ctx.arena, processed, processed_demos, inputs, history_renames.items);
+    const messages = try formatWithCallbacks(ctx, adapter, &processed, processed_demos, inputs, history_renames.items);
     const completions = try adapterCompletions(
         ctx,
         predictor,
@@ -1125,7 +1177,41 @@ fn runAdapterMany(ctx: Context, predictor: ?*const PredictState, signature_class
     return .{ .records = outputs, .responses = completions };
 }
 
+/// `adapter.format(...)`.
+fn formatWithCallbacks(ctx: Context, adapter: Adapter, view_: *const adapter_mod.View, demos: []const Record, inputs: *const Record, renames: []const Adapter.HistoryRename) adapter_mod.Error![]adapter_mod.Message {
+    const started = callback.start(ctx.callbacks, &.{}, ctx.active_call, .{ .adapter_format = .{
+        .adapter = adapter,
+        .signature = view_,
+        .demos = demos,
+        .inputs = inputs,
+    } }) orelse return adapter.formatWithHistoryRenames(ctx.arena, view_.*, demos, inputs, renames);
+    const messages = adapter.formatWithHistoryRenames(ctx.arena, view_.*, demos, inputs, renames) catch |failure| {
+        started.end(.{ .adapter_format = .{ .failure = failure } });
+        return failure;
+    };
+    started.end(.{ .adapter_format = .{ .output = messages } });
+    return messages;
+}
+
+/// `adapter.parse(signature, completion)`. TwoStepAdapter's extraction calls
+/// are children of the parse call.
 fn parseCompletion(ctx: Context, adapter: Adapter, view_: adapter_mod.View, text: []const u8, failure: ?*adapter_mod.ParseFailure) Error!Record {
+    const started = callback.start(ctx.callbacks, &.{}, ctx.active_call, .{ .adapter_parse = .{
+        .adapter = adapter,
+        .signature = &view_,
+        .completion = text,
+    } }) orelse return parseCompletionCore(ctx, adapter, view_, text, failure);
+    var inner = ctx;
+    inner.active_call = started.id;
+    const record = parseCompletionCore(inner, adapter, view_, text, failure) catch |err| {
+        started.end(.{ .adapter_parse = .{ .failure = err } });
+        return err;
+    };
+    started.end(.{ .adapter_parse = .{ .output = &record } });
+    return record;
+}
+
+fn parseCompletionCore(ctx: Context, adapter: Adapter, view_: adapter_mod.View, text: []const u8, failure: ?*adapter_mod.ParseFailure) Error!Record {
     if (adapter != .two_step) return adapter.parseWithFailure(ctx.arena, view_, text, failure);
     // DSPy rewraps an extraction parse error around the main completion,
     // without the extractor's partial result.
@@ -1245,9 +1331,10 @@ pub fn Predict(comptime Sig: type) type {
             try self.state.setCriteria(arena, name, criteria);
         }
 
+        /// Source `forward`: not a Module call, so no module callbacks.
         pub fn forward(self: *const Self, ctx: Context, input: Input) Error!Output {
             const inputs = try value.toRecord(ctx.arena, Input, input);
-            const outputs = try self.state.call(ctx, &inputs);
+            const outputs = (try self.state.callConfigured(ctx, &inputs, null)).records[0];
             return value.fromRecord(ctx.arena, Output, &outputs);
         }
 
@@ -1357,6 +1444,8 @@ pub fn ChainOfThoughtWithOptions(comptime Sig: type, comptime options: ChainOfTh
 
         predict: Predict(Extended) = .{},
         compiled: bool = false,
+        /// Instance callbacks of this module's own Module calls only.
+        callbacks: []const callback.Callback = &.{},
 
         pub fn forward(self: *const Self, ctx: Context, input: Input) Error!Output {
             return self.predict.forward(ctx, input);
@@ -1531,6 +1620,36 @@ fn attach(comptime T: type, arena: Allocator, target: T, usage: Graph.Value) All
 /// Prediction (or a tuple's first) after success. Any active tracker, however
 /// it was configured, suppresses both the scope and the attachment.
 pub fn callProgram(
+    program: anytype,
+    ctx: Context,
+    input: InputOf(@TypeOf(program)),
+) (Failure(Forwarded(@TypeOf(program), true)) || usage_mod.Error)!CallResult(Payload(Forwarded(@TypeOf(program), true))) {
+    const P = ProgramOf(@TypeOf(program));
+    const started = callback.start(ctx.callbacks, instanceCallbacks(P, program), ctx.active_call, .{ .module = .{
+        .instance = status.View.borrow(P, program),
+        .inputs = status.View.borrow(@TypeOf(input), &input),
+        .name = @typeName(P),
+    } }) orelse return callProgramStatus(program, ctx, input);
+    var inner = ctx;
+    inner.active_call = started.id;
+    const result = callProgramStatus(program, inner, input);
+    if (result) |output| {
+        started.end(.{ .module = .{ .output = status.View.borrow(@TypeOf(output), &output) } });
+    } else |failure| {
+        started.end(.{ .module = .{ .failure = failure } });
+    }
+    return result;
+}
+
+/// A program's own `callbacks` (DSPy `Module(callbacks=...)`); Predict keeps
+/// them in its state so every predictor Module call sees them.
+fn instanceCallbacks(comptime P: type, program: *const P) []const callback.Callback {
+    if (comptime @hasDecl(P, "is_dszig_predict") and @hasField(P, "state")) return program.state.callbacks;
+    if (comptime @typeInfo(P) == .@"struct" and @hasField(P, "callbacks") and @FieldType(P, "callbacks") == []const callback.Callback) return program.callbacks;
+    return &.{};
+}
+
+fn callProgramStatus(
     program: anytype,
     ctx: Context,
     input: InputOf(@TypeOf(program)),

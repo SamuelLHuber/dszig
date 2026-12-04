@@ -18,6 +18,7 @@ const signature = @import("signature.zig");
 const value = @import("value.zig");
 const types = @import("types.zig");
 const tool_protocol = @import("tool.zig");
+const callback = @import("callback.zig");
 const Context = predict.Context;
 const Field = signature.Field;
 const Record = value.Record;
@@ -66,9 +67,28 @@ pub const Tool = struct {
     args: []const Arg = &.{},
     func: *const fn (ctx: Context, args: *const Record) ToolError!Value,
     has_kwargs: bool = false,
+    /// Instance callbacks after the settings callbacks; comptime-known storage.
+    callbacks: []const callback.Callback = &.{},
 
     /// Shared native invocation, including typed argument normalization.
+    /// Status messages run inside the tool call's callbacks.
     pub fn call(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+        const started = callback.start(ctx.callbacks, self.callbacks, ctx.active_call, .{ .tool = .{
+            .name = self.name,
+            .input = input,
+        } }) orelse return self.callStatus(ctx, input);
+        var inner = ctx;
+        inner.active_call = started.id;
+        const result = self.callStatus(inner, input);
+        if (result) |output| {
+            started.end(.{ .tool = .{ .output = output } });
+        } else |failure| {
+            started.end(.{ .tool = .{ .failure = failure } });
+        }
+        return result;
+    }
+
+    fn callStatus(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const sink = ctx.status_sink orelse return self.callCore(ctx, input);
         sink.notify(.{ .tool_start = .{ .name = self.name, .input = input } });
         const result = self.callCore(ctx, input);

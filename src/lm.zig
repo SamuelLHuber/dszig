@@ -970,6 +970,9 @@ pub const LM = struct {
     pricing: ?Pricing = null,
     /// Client output mode, independently of the provider's HTTP wire dialect.
     model_type: @import("call_result.zig").ModelType = .auto,
+    /// Instance callbacks (`dspy.LM(callbacks=...)`), borrowed, after the
+    /// settings callbacks of every adapter LM call through this handle.
+    callbacks: []const @import("callback.zig").Callback = &.{},
 
     /// Startup-owned pricing resources. Advisory storage must be disjoint from
     /// generation storage and outlive every call using this handle.

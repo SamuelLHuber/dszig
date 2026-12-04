@@ -21,15 +21,14 @@ const parallel = @import("parallel.zig");
 const predict = @import("predict.zig");
 const value = @import("value.zig");
 const Context = predict.Context;
+const callback = @import("callback.zig");
+const status = @import("stream_status.zig");
 const Example = optimize.Example;
 const PredictState = predict.PredictState;
 const Record = value.Record;
 const CompletionLogprobs = @import("prediction.zig").CompletionLogprobs;
 
 const log = std.log.scoped(.dspy_bootstrap_trace);
-
-/// Process-local source of `call_id`, drawn only when callbacks are present.
-var next_call_id: std.atomic.Value(u64) = .init(1);
 
 /// `FailedPrediction`. A parse failure carries the adapter's completion text
 /// and a format reward. A captured crash carries the native error name (Source:
@@ -100,22 +99,7 @@ pub const ScratchReset = struct {
     reset: *const fn (ptr: *anyopaque, attempt_index: u32) void,
 };
 
-/// `Evaluate.__call__` inputs seen by `on_evaluate_start`.
-pub const EvaluateStart = struct {
-    /// Process-unique and nonzero; repeated in the matching `EvaluateEnd`.
-    /// Source uses a UUID string.
-    call_id: u64,
-    /// The borrowed `*const P` passed to the helper.
-    program: *const anyopaque,
-    dataset: []const Example,
-    metric: ?optimize.Metric,
-    /// Whether a pool runs the examples (Source `num_threads`).
-    concurrent: bool,
-    failure_score: f64,
-    callback_metadata: ?*const Record,
-};
-
-/// Source `EvaluationResult`. Borrowed for the duration of the callback.
+/// Source `EvaluationResult`: the `evaluate` end output of `bootstrapTraceData`.
 pub const EvaluateResult = struct {
     /// `errors` counts fallback rows, which add `failure_score` to `sum`. Other
     /// rows add the metric score (1 without a metric) or the failed
@@ -124,23 +108,6 @@ pub const EvaluateResult = struct {
     /// Captured rows in dataset order; fallback rows are absent.
     rows: []const TraceData,
     first_unhandled: ?Unhandled,
-};
-
-/// `on_evaluate_end(outputs, exception)`: exactly one of the fields is set.
-pub const EvaluateEnd = struct {
-    call_id: u64,
-    result: ?EvaluateResult,
-    err: ?anyerror,
-};
-
-/// Borrowed native counterpart of a `BaseCallback` handling Evaluate. Both
-/// handlers run on the calling thread: start before any example, end after
-/// every attempt has joined. As in Source, a handler error is logged as a
-/// warning and otherwise ignored.
-pub const Callback = struct {
-    ptr: *anyopaque,
-    on_evaluate_start: *const fn (ptr: *anyopaque, start: EvaluateStart) anyerror!void,
-    on_evaluate_end: *const fn (ptr: *anyopaque, end: EvaluateEnd) anyerror!void,
 };
 
 /// One attempt's result. Children borrow the attempt scratch arena, so a pool
@@ -182,12 +149,8 @@ pub const Options = struct {
     capture_crashes: bool = false,
     /// Warn for every captured parse failure.
     log_format_failures: bool = false,
-    /// Notified in order around the evaluation. A fallback row does not fail
-    /// the evaluation: `UnpackPredictionAndTrace` is returned after the end
-    /// handlers ran with a result. `EmptyDataset`, `OutOfMemory` and `Canceled`
-    /// reach them as `err`.
-    callbacks: []const Callback = &.{},
-    /// Passed to `on_evaluate_start`; a non-empty record is also debug-logged.
+    /// The `evaluate` start event's metadata; a non-empty record is also
+    /// debug-logged.
     callback_metadata: ?*const Record = null,
     rollouts: ?Rollouts = null,
     scratch_reset: ?ScratchReset = null,
@@ -215,32 +178,28 @@ pub fn bootstrapTraceData(
     options: Options,
 ) ![]TraceData {
     if (options.unhandled) |slot| slot.* = null;
-    const call_id: u64 = if (options.callbacks.len > 0) next_call_id.fetchAdd(1, .monotonic) else 0;
-    // An identifier is never reused: exhaustion must precede wraparound.
-    assert(call_id != std.math.maxInt(u64));
-    notifyStart(&options, .{
-        .call_id = call_id,
-        .program = program,
-        .dataset = dataset,
-        .metric = options.metric,
-        .concurrent = options.rollouts != null,
-        .failure_score = options.failure_score,
-        .callback_metadata = options.callback_metadata,
-    });
-    const collector = evaluate(P, out, ctx, program, dataset, &options) catch |err| {
-        notifyEnd(&options, .{ .call_id = call_id, .result = null, .err = err });
+    // Source wraps an `Evaluate` built without instance callbacks. A fallback
+    // row does not fail the evaluation: `UnpackPredictionAndTrace` is returned
+    // after the end event carried a result.
+    const started = callback.start(ctx.callbacks, &.{}, ctx.active_call, .{ .evaluate = .{
+        .instance = status.View.borrow(P, program),
+        .metadata = options.callback_metadata,
+    } });
+    var inner = ctx;
+    if (started) |call| inner.active_call = call.id;
+    const collector = evaluate(P, out, inner, program, dataset, &options) catch |err| {
+        if (started) |call| call.end(.{ .evaluate = .{ .failure = err } });
         return err;
     };
     const rows = collector.rows[0..collector.count];
-    if (options.callbacks.len > 0) notifyEnd(&options, .{
-        .call_id = call_id,
-        .result = .{
+    if (started) |call| {
+        const result: EvaluateResult = .{
             .evaluation = optimize.summarize(collector.sum, dataset.len, collector.unhandled_count),
             .rows = rows,
             .first_unhandled = collector.first_unhandled,
-        },
-        .err = null,
-    });
+        };
+        call.end(.{ .evaluate = .{ .output = status.View.borrow(EvaluateResult, &result) } });
+    }
     if (options.unhandled) |slot| slot.* = collector.first_unhandled;
     // Source unpacks rows after Evaluate returned: one warning per fallback
     // row reached, and raising stops at the first.
@@ -248,23 +207,6 @@ pub fn bootstrapTraceData(
     for (0..warnings) |_| log.warn("Failed to unpack prediction and trace. This is likely due to the LLM response not following dspy formatting.", .{});
     if (collector.first_unhandled != null and options.raise_on_error) return error.UnpackPredictionAndTrace;
     return rows;
-}
-
-fn notifyStart(options: *const Options, start: EvaluateStart) void {
-    for (options.callbacks) |callback| {
-        callback.on_evaluate_start(callback.ptr, start) catch |err| {
-            log.warn("Error when calling callback on_evaluate_start: {s}", .{@errorName(err)});
-        };
-    }
-}
-
-fn notifyEnd(options: *const Options, end: EvaluateEnd) void {
-    assert((end.result == null) != (end.err == null));
-    for (options.callbacks) |callback| {
-        callback.on_evaluate_end(callback.ptr, end) catch |err| {
-            log.warn("Error when applying callback's end handler on function __call__: {s}.", .{@errorName(err)});
-        };
-    }
 }
 
 /// The patched program under `Evaluate`: every example runs, serially or on
@@ -287,6 +229,7 @@ fn evaluate(
         .out = out,
         .rows = try out.alloc(TraceData, dataset.len),
         .options = options,
+        .observed = ctx.callbacks.len > 0,
     };
     const job: Job(P) = .{ .options = options, .predictors = predictors, .ctx = ctx, .program = program };
     if (options.rollouts) |rollouts| {
@@ -311,6 +254,8 @@ const Collector = struct {
     /// Evaluate's score sum, accumulated in dataset order.
     sum: f64 = 0,
     options: *const Options,
+    /// Whether an `evaluate` end event will see every row.
+    observed: bool,
 
     fn consume(self: *Collector, index: usize, example: *const Example, run: Run) !void {
         assert(self.count <= index);
@@ -335,7 +280,7 @@ const Collector = struct {
                 // Rows after a raising failure are never returned; only an end
                 // handler can still observe them.
                 const raising = self.first_unhandled != null and options.raise_on_error;
-                if (raising and options.callbacks.len == 0) return;
+                if (raising and !self.observed) return;
                 self.rows[self.count] = try retain(self.out, index, example, row);
                 self.count += 1;
             },

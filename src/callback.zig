@@ -1,0 +1,138 @@
+//! DSPy 3.5 `dspy.utils.callback`: start/end events around module, LM,
+//! adapter format/parse, tool and evaluate calls.
+//!
+//! The active list is the settings list (`Context.callbacks`) followed by the
+//! called instance's own list. Instance callbacks of a module never reach its
+//! inner calls. Each start is followed by exactly one end, on success and on
+//! every error path. With no active callback nothing is numbered or dispatched.
+//!
+//! Upstream (DSPy 3.5.0): dspy/utils/callback.py, dspy/utils/callback_context.py
+
+const std = @import("std");
+const assert = std.debug.assert;
+const lm = @import("lm.zig");
+const adapter = @import("adapter.zig");
+const value = @import("value.zig");
+const status = @import("stream_status.zig");
+const Value = @import("runtime_value.zig").Value;
+const Adapter = adapter.Adapter;
+const Record = value.Record;
+
+/// DSPy uses uuid4().hex; DSZig uses a nonzero process-unique counter.
+pub const CallId = u64;
+
+pub const Start = union(enum) {
+    /// `name` is the program type name.
+    module: struct { instance: status.View, inputs: status.View, name: []const u8 },
+    /// `request.messages` is the prompt.
+    lm: struct { instance: lm.LM, request: *const lm.Request },
+    adapter_format: struct { adapter: Adapter, signature: *const adapter.View, demos: []const Record, inputs: *const Record },
+    /// `completion` is the raw model text.
+    adapter_parse: struct { adapter: Adapter, signature: *const adapter.View, completion: []const u8 },
+    tool: struct { name: []const u8, input: *const value.Record },
+    /// `instance` is the evaluated program; `metadata` is `Evaluate.__call__`'s
+    /// `callback_metadata`.
+    evaluate: struct { instance: status.View, metadata: ?*const Record = null },
+};
+
+pub const End = union(enum) {
+    module: union(enum) { output: status.View, failure: anyerror },
+    /// `Completion.metadata` carries usage and finish_reason.
+    lm: union(enum) { output: []const lm.Completion, failure: lm.Error },
+    adapter_format: union(enum) { output: []const adapter.Message, failure: anyerror },
+    adapter_parse: union(enum) { output: *const Record, failure: anyerror },
+    tool: union(enum) { output: Value, failure: anyerror },
+    /// `optimize.Evaluation` from `optimize` and `parallel.Evaluator`;
+    /// `bootstrap_trace.EvaluateResult` from `bootstrapTraceData`.
+    evaluate: union(enum) { output: status.View, failure: anyerror },
+};
+
+pub const Event = struct {
+    call_id: CallId,
+    /// DSPy ACTIVE_CALL_ID at start time; null at the outermost call.
+    parent_call_id: ?CallId,
+    phase: union(enum) { start: Start, end: End },
+};
+
+/// Borrowed views are valid only during on_event. Handlers cannot fail (DSPy
+/// logs and swallows handler exceptions); they must not allocate from
+/// ctx.arena. Concurrent evaluation calls handlers from several threads.
+pub const Callback = struct {
+    context: *anyopaque,
+    on_event: *const fn (context: *anyopaque, event: *const Event) void,
+};
+
+var next_call_id: std.atomic.Value(CallId) = .init(1);
+
+/// A fresh nonzero process-unique call identifier.
+pub fn nextCallId() CallId {
+    const id = next_call_id.fetchAdd(1, .monotonic);
+    // An identifier is never reused: exhaustion must precede wraparound.
+    assert(id != 0 and id != std.math.maxInt(CallId));
+    return id;
+}
+
+/// One started call. `end` must run exactly once.
+pub const Call = struct {
+    id: CallId,
+    parent: ?CallId,
+    settings: []const Callback,
+    instance: []const Callback,
+
+    pub fn end(call: Call, outcome: End) void {
+        call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome } });
+    }
+
+    fn dispatch(call: Call, event: *const Event) void {
+        for (call.settings) |callback| callback.on_event(callback.context, event);
+        for (call.instance) |callback| callback.on_event(callback.context, event);
+    }
+};
+
+/// Number and announce a call, or return null when no callback is active.
+/// `active` is the enclosing call (`Context.active_call`).
+pub fn start(settings: []const Callback, instance: []const Callback, active: ?CallId, begin: Start) ?Call {
+    if (settings.len == 0 and instance.len == 0) return null;
+    const call: Call = .{ .id = nextCallId(), .parent = active, .settings = settings, .instance = instance };
+    assert(call.parent != call.id);
+    call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .start = begin } });
+    return call;
+}
+
+test "unset callbacks number nothing" {
+    const before = next_call_id.load(.monotonic);
+    try std.testing.expect(start(&.{}, &.{}, null, .{ .tool = .{ .name = "t", .input = &Record.empty } }) == null);
+    try std.testing.expectEqual(before, next_call_id.load(.monotonic));
+}
+
+test "settings callbacks run before instance callbacks with one id per call" {
+    const Log = struct {
+        seen: [4]struct { tag: u8, id: CallId, start: bool } = undefined,
+        len: usize = 0,
+        fn record(self: *@This(), tag: u8, event: *const Event) void {
+            self.seen[self.len] = .{ .tag = tag, .id = event.call_id, .start = event.phase == .start };
+            self.len += 1;
+        }
+        fn settings(context: *anyopaque, event: *const Event) void {
+            record(@ptrCast(@alignCast(context)), 's', event);
+        }
+        fn instance(context: *anyopaque, event: *const Event) void {
+            record(@ptrCast(@alignCast(context)), 'i', event);
+        }
+    };
+    var log: Log = .{};
+    const call = start(
+        &.{.{ .context = &log, .on_event = Log.settings }},
+        &.{.{ .context = &log, .on_event = Log.instance }},
+        7,
+        .{ .tool = .{ .name = "t", .input = &Record.empty } },
+    ).?;
+    try std.testing.expectEqual(@as(?CallId, 7), call.parent);
+    call.end(.{ .tool = .{ .failure = error.ToolFailed } });
+    try std.testing.expectEqual(@as(usize, 4), log.len);
+    for (log.seen, "sisi", [_]bool{ true, true, false, false }) |entry, tag, is_start| {
+        try std.testing.expectEqual(tag, entry.tag);
+        try std.testing.expectEqual(call.id, entry.id);
+        try std.testing.expectEqual(is_start, entry.start);
+    }
+}

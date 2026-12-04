@@ -7,6 +7,8 @@ const scheduling = @import("parallel_state.zig");
 const predict = @import("predict.zig");
 const Context = predict.Context;
 const optimize = @import("optimize.zig");
+const callback = @import("callback.zig");
+const status = @import("stream_status.zig");
 const value = @import("value.zig");
 
 pub const Limits = scheduling.Limits;
@@ -402,6 +404,9 @@ pub fn Evaluator(comptime P: type, comptime limits: Limits) type {
         bound_options: Options,
         /// DSPy Evaluate.failure_score; configure between joined evaluations.
         failure_score: f64,
+        /// The running evaluation's `evaluate` call, the parent of every
+        /// attempt's calls; otherwise the first context's active call.
+        active_call: ?callback.CallId,
 
         const Self = @This();
         const Call = struct { evaluator: *Self, example: *const optimize.Example };
@@ -416,6 +421,7 @@ pub fn Evaluator(comptime P: type, comptime limits: Limits) type {
             for (&self.scratch, backing[0..limits.attempts]) |*scratch, bytes| scratch.* = .init(bytes);
             self.out_of_memory = .init(false);
             self.failure_score = 0;
+            self.active_call = null;
             try self.pool.init(io, config);
         }
 
@@ -513,6 +519,30 @@ pub fn Evaluator(comptime P: type, comptime limits: Limits) type {
             options: Options,
             retention: Retention,
         ) !optimize.Evaluation {
+            // `Evaluate.__call__` under `@with_callbacks`; settings come from
+            // the first attempt context.
+            assert(contexts.len > 0);
+            const started = callback.start(contexts[0].callbacks, &.{}, contexts[0].active_call, .{
+                .evaluate = .{ .instance = status.View.borrow(P, program) },
+            });
+            self.active_call = if (started) |call| call.id else contexts[0].active_call;
+            const evaluation = self.scoreDevset(contexts, program, devset, metric, options, retention) catch |err| {
+                if (started) |call| call.end(.{ .evaluate = .{ .failure = err } });
+                return err;
+            };
+            if (started) |call| call.end(.{ .evaluate = .{ .output = status.View.borrow(optimize.Evaluation, &evaluation) } });
+            return evaluation;
+        }
+
+        fn scoreDevset(
+            self: *Self,
+            contexts: []const Context,
+            program: *const P,
+            devset: []const optimize.Example,
+            metric: optimize.Metric,
+            options: Options,
+            retention: Retention,
+        ) !optimize.Evaluation {
             if (devset.len == 0) return error.EmptyDevset;
             if (retention.subscores) |scores| assert(scores.len == devset.len);
             if (retention.rows) |rows| assert(rows.items.len == devset.len);
@@ -569,6 +599,7 @@ pub fn Evaluator(comptime P: type, comptime limits: Limits) type {
             var ctx = self.contexts[attempt.index];
             ctx.arena = scratch.allocator();
             ctx.trace = null;
+            ctx.active_call = self.active_call;
             // As for `Parallel.Program`: every attempt charges its own deep
             // copy of an active tracker and never the original.
             if (ctx.usage_tracker) |tracker| ctx.usage_tracker = tracker.fork() catch |err| {
