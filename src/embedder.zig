@@ -111,7 +111,10 @@ pub const Options = struct {
     cache_entry_bytes_max: usize = 4 * 1024 * 1024,
     /// Per-call scratch (requests, batches), reserved once at init and reset
     /// after each call. Only the returned Matrix uses the caller allocator.
-    scratch_bytes_max: usize = 8 * 1024 * 1024,
+    /// Null derives the bound: for hosted models, a full response plus one
+    /// boxed number per two response bytes (the densest JSON array); for
+    /// custom backends, custom_scratch_bytes.
+    scratch_bytes_max: ?usize = null,
 };
 
 pub const EnvironmentEntry = struct { name: []const u8, value: []const u8 };
@@ -152,6 +155,20 @@ pub const Embedder = struct {
     misses: usize = 0,
     oversize: usize = 0,
 
+    pub const custom_scratch_bytes = 8 * 1024 * 1024;
+    const request_scratch_bytes = 1024 * 1024;
+
+    fn scratchBytes(backend: Backend) error{OutOfMemory}!usize {
+        const response = switch (backend) {
+            .hosted => |hosted| hosted.max_response_bytes,
+            .custom => return custom_scratch_bytes,
+        };
+        const numbers = response / 2 + 1;
+        const boxed = std.math.mul(usize, numbers, @sizeOf(Value)) catch return error.OutOfMemory;
+        const total = std.math.add(usize, boxed, std.math.mul(usize, response, 2) catch return error.OutOfMemory) catch return error.OutOfMemory;
+        return std.math.add(usize, total, request_scratch_bytes) catch error.OutOfMemory;
+    }
+
     pub fn initCustom(allocator: Allocator, backend: Custom, options: Options) !Embedder {
         return init(allocator, .{ .custom = backend }, options);
     }
@@ -164,7 +181,7 @@ pub const Embedder = struct {
 
     fn init(allocator: Allocator, backend: Backend, options: Options) !Embedder {
         var self: Embedder = .{ .allocator = allocator, .backend = backend, .options = options };
-        self.scratch_memory = try allocator.alloc(u8, options.scratch_bytes_max);
+        self.scratch_memory = try allocator.alloc(u8, options.scratch_bytes_max orelse try scratchBytes(backend));
         errdefer allocator.free(self.scratch_memory);
         self.workspace = .init(self.scratch_memory);
         const capacity = options.cache_capacity;
@@ -1450,4 +1467,11 @@ test "Embedder per-call scratch stays out of the result allocator" {
     const output = try model.embed(fixed.allocator(), &.{ "a", "bb", "ccc" }, .{});
     try testing.expectEqual(output.values.len * @sizeOf(f32), fixed.end_index);
     try testing.expectEqual(@as(usize, 0), model.workspace.used());
+}
+
+test "Embedder hosted scratch covers a full default batch of 1536-dimensional embeddings" {
+    const hosted: HostedOptions = .{ .client = undefined, .model = "text-embedding-3-small" };
+    const derived = try Embedder.scratchBytes(.{ .hosted = hosted });
+    const numbers: usize = 200 * 1536;
+    try testing.expect(derived >= hosted.max_response_bytes + numbers * @sizeOf(Value));
 }
