@@ -588,7 +588,9 @@ const Accumulator = struct {
         if (needed > self.values.len) {
             const hinted = std.math.mul(usize, rows_hint, s.columns) catch needed;
             const target = @max(needed, std.math.add(usize, self.used, hinted) catch needed);
-            self.values = try arena.realloc(self.values, target);
+            // The hint is only an optimization; a backend returning fewer
+            // rows must not fail where the exact result fits.
+            self.values = arena.realloc(self.values, target) catch try arena.realloc(self.values, needed);
         }
         const output = self.values[self.used..needed];
         self.used = needed;
@@ -1533,4 +1535,14 @@ test "Embedder scratch is bounded by one batch, not by the call" {
     try testing.expectEqual(@as(usize, 64), output.rows);
     try testing.expectEqual(@as(usize, 64), state.calls);
     try testing.expect(model.workspace.peak() <= 2048);
+}
+
+test "Embedder row hint never turns an exact fit into OutOfMemory" {
+    var buffer: [8]u8 align(@alignOf(f32)) = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&buffer);
+    var state: TestCustom = .{ .mode = .wrong_rows };
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
+    defer model.deinit();
+    const output = try model.embed(fixed.allocator(), &.{ "a", "b", "c", "d" }, .{});
+    try testing.expectEqual(@as(usize, 2), output.rows);
 }
