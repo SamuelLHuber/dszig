@@ -615,5 +615,141 @@
         "exception": null
       }
     ]
+  },
+  {
+    "name": "evaluate",
+    "adapter": "xml",
+    "completions": [
+      "<answer>\n1969\n</answer>",
+      "<answer>\n1970\n</answer>"
+    ],
+    "events": [
+      {
+        "callback": "settings",
+        "handler": "on_evaluate_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 6,
+        "parent": 5,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 6,
+        "parent": 5,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 7,
+        "parent": 5,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 7,
+        "parent": 5,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 8,
+        "parent": 5,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 8,
+        "parent": 5,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_evaluate_end",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      }
+    ]
   }
 ]

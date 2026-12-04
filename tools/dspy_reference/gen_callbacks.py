@@ -93,6 +93,15 @@ def react(callbacks):
     return dspy.ReAct("question -> answer", tools=[search])(question=QUESTION)
 
 
+def evaluate(callbacks):
+    dspy.configure(callbacks=callbacks)
+    devset = [dspy.Example(question=QUESTION, answer="1969").with_inputs("question")] * 2
+    # One thread keeps the recorded order deterministic; worker threads inherit ACTIVE_CALL_ID either way.
+    evaluator = dspy.Evaluate(
+        devset=devset, metric=lambda example, pred, trace=None: example.answer == pred.answer, num_threads=1)
+    return evaluator(dspy.Predict("question -> answer"))
+
+
 def instance_callbacks(callbacks, instance):
     dspy.configure(callbacks=callbacks)
     program = dspy.ChainOfThought("question -> answer")
@@ -111,6 +120,7 @@ CASES = [
         turn("Done", [{"name": "submit", "args": {"answer": "1969"}}]),
     ]),
     ("instance_callbacks", None, instance_callbacks, [ref.xml("Apollo 11 landed in 1969.", "1969")]),
+    ("evaluate", None, evaluate, ["<answer>\n1969\n</answer>", "<answer>\n1970\n</answer>"]),
 ]
 
 

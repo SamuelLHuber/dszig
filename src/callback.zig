@@ -30,8 +30,9 @@ pub const Start = union(enum) {
     /// `completion` is the raw model text.
     adapter_parse: struct { adapter: Adapter, signature: *const adapter.View, completion: []const u8 },
     tool: struct { name: []const u8, input: *const value.Record },
-    /// `instance` is the evaluated program.
-    evaluate: struct { instance: status.View },
+    /// `instance` is the evaluated program; `metadata` is `Evaluate.__call__`'s
+    /// `callback_metadata`.
+    evaluate: struct { instance: status.View, metadata: ?*const Record = null },
 };
 
 pub const End = union(enum) {
@@ -41,6 +42,8 @@ pub const End = union(enum) {
     adapter_format: union(enum) { output: []const adapter.Message, failure: anyerror },
     adapter_parse: union(enum) { output: *const Record, failure: anyerror },
     tool: union(enum) { output: Value, failure: anyerror },
+    /// `optimize.Evaluation` from `optimize` and `parallel.Evaluator`;
+    /// `bootstrap_trace.EvaluateResult` from `bootstrapTraceData`.
     evaluate: union(enum) { output: status.View, failure: anyerror },
 };
 

@@ -88,7 +88,23 @@ fn exceptionName(err: anyerror) []const u8 {
     };
 }
 
+fn exactAnswer(
+    _: std.mem.Allocator,
+    example: *const dszig.Example,
+    prediction: ?*const dszig.optimize.RecordPrediction,
+    _: ?*const dszig.Trace,
+) dszig.value.ParseError!f64 {
+    const want = example.record.get("answer").?.string;
+    return if (std.mem.eql(u8, want, prediction.?.get("answer").?.string)) 1 else 0;
+}
+
+const Evaluation = enum { serial, concurrent };
+
 fn replay(name: []const u8) !void {
+    return replayWith(name, .serial);
+}
+
+fn replayWith(name: []const u8, evaluation: Evaluation) !void {
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
@@ -125,6 +141,24 @@ fn replay(name: []const u8) !void {
     } else if (std.mem.eql(u8, name, "react")) {
         const program = try dszig.ReAct(QA, &.{search_tool}).init(arena);
         _ = try dszig.call(&program, ctx, input);
+    } else if (std.mem.eql(u8, name, "evaluate")) {
+        const program: dszig.Predict(QA) = .{};
+        const example = try dszig.Example.fromJson(arena, "{\"question\":\"" ++ question ++ "\",\"answer\":\"1969\"}", &.{"question"});
+        const devset = [_]dszig.Example{ example, example };
+        const result = switch (evaluation) {
+            .serial => try dszig.optimize.evaluate(dszig.Predict(QA), testing.allocator, ctx, &program, &devset, exactAnswer, 10),
+            .concurrent => blk: {
+                // One worker runs the examples in devset order, as the fixture's one thread does.
+                const Evaluator = dszig.parallel.Evaluator(dszig.Predict(QA), .{ .workers = 1, .tasks = 2, .attempts = 2, .failures = 1 });
+                const evaluator = try arena.create(Evaluator);
+                const backing = [_][]u8{ try arena.alloc(u8, 1 << 20), try arena.alloc(u8, 1 << 20) };
+                try evaluator.init(testing.io, .{}, &backing);
+                defer evaluator.deinit();
+                const contexts: [2]dszig.Context = @splat(ctx);
+                break :blk try evaluator.evaluate(&contexts, &program, &devset, exactAnswer, .{ .straggler_timeout_ns = 0 });
+            },
+        };
+        try testing.expectEqual(@as(f64, 1), result.sum);
     } else return error.UnknownCase;
     try testing.expectEqual(completions.len, scripted.index);
 
@@ -170,4 +204,12 @@ test "callback order matches DSPy: ReAct with one tool call" {
 
 test "callback order matches DSPy: instance callbacks see only their module" {
     try replay("instance_callbacks");
+}
+
+test "callback order matches DSPy: Evaluate parents every example call" {
+    try replay("evaluate");
+}
+
+test "callback order matches DSPy: concurrent Evaluate parents every attempt call" {
+    try replayWith("evaluate", .concurrent);
 }
