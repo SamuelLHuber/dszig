@@ -4740,7 +4740,7 @@ Regenerate this table with
 | `dspy.enable_logging` (`utils/logging_utils.py`) | missing | – | – | – |
 | `dspy.ensure_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | – |
 | `dspy.infer_prefix` (`signatures/signature.py`) | partial | `signature.zig` | format_cases.json | – |
-| `dspy.inspect_history` (`clients/base_lm.py`) | missing | – | – | – |
+| `dspy.inspect_history` (`clients/base_lm.py`) | native | `history_log.zig`, `lm_history.zig` | DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig) | – |
 | `dspy.is_retryable_lm_error` (`utils/exceptions.py`) | partial | `http.zig` | transport retry tests | – |
 | `dspy.load` (`utils/saving.py`) | native | `state.zig` | check_artifact.py (DSPy loads and re-saves DSZig artifacts) | – |
 | `dspy.load_settings` (`dsp/utils/settings.py`) | missing | – | – | – |
@@ -4752,6 +4752,63 @@ Regenerate this table with
 | `dspy.syncify` (`utils/syncify.py`) | missing | – | – | – |
 | `dspy.track_usage` (–) | partial | `usage_tracker.zig`, `lm_usage.zig` | native unit tests in usage_tracker.zig; no committed DSPy oracle | – |
 
+
+## Observability
+
+DSZig has the same three layers DSPy 3.5.0 has, on caller-reserved memory.
+
+| Layer | DSPy 3.5.0 | DSZig | Leaves the process? | Check |
+|---|---|---|---|---|
+| History | `dspy.inspect_history()`, global list capped at 10,000 | `HistoryLog` on `Context.history`: FIFO over a fixed byte buffer and at most 10,000 entry slots; `inspect` renders, `dump`/`restore` persist JSONL | No (unless you `dump`) | Byte-exact `pretty_print_history` fixture, plain and colored |
+| Callbacks | `dspy.configure(callbacks=[...])`, `BaseCallback` | `callback.Settings` on `Context.callbacks`, `BaseCallback` with `on_module_start/end`, `on_lm_start/end`, `on_adapter_format_start/end`, `on_adapter_parse_start/end`, `on_tool_start/end` | Only through your handler | Order, nesting, failure and handler-error tests in `otel.zig` |
+| OTLP | OpenInference `DSPyInstrumentor` (Langfuse, Phoenix); MLflow autolog | `otel.Exporter`, a `BaseCallback` that sends OTLP/HTTP protobuf with OpenInference attributes | Yes | `otel_oracle.py`: same span tree, kinds, status and attribute keys as DSPyInstrumentor on DSPy 3.5.0 |
+
+Callback semantics follow `dspy/utils/callback.py`: handlers run in
+registration order, each call gets a UUID4 id and its parent's id, end hooks
+run on success and failure, and a handler error is logged and never replaces
+the result. `Module.__call__` (`dszig.call`, `Predict.call`) and each
+sub-predictor call inside a composite module (e.g. ReAct) report a module call,
+as Source does; a bare `forward` does not.
+
+```zig
+var bytes: [8 * 1024 * 1024]u8 = undefined;
+var slots: [dszig.history_log.max_entries]dszig.history_log.Span = undefined;
+var history: dszig.HistoryLog = .init(io, &bytes, &slots);
+
+var client: std.http.Client = .{ .allocator = gpa, .io = io };
+var phoenix: dszig.otel.HttpSink = .{ .client = &client, .endpoint = "http://localhost:6006/v1/traces" };
+var exporter: dszig.otel.Exporter = try .init(gpa, io, phoenix.sink(), .{ .service_name = "my-app" });
+defer exporter.deinit();
+const handlers = [_]dszig.BaseCallback{exporter.callback()};
+const callbacks: dszig.callback.Settings = .{ .handlers = &handlers, .io = io };
+
+ctx.history = &history;
+ctx.callbacks = &callbacks;
+_ = try dszig.call(&program, ctx, input);
+try history.inspect(stdout, 1, true, &scratch); // dspy.inspect_history(n=1)
+```
+
+- **Langfuse:** endpoint `https://cloud.langfuse.com/api/public/otel/v1/traces`
+  with header `Authorization: Basic base64(public_key:secret_key)`.
+- **Phoenix:** `http://<host>:6006/v1/traces`.
+- **MLflow:** an MLflow tracking server's OTLP endpoint `/v1/traces` with header
+  `x-mlflow-experiment-id`. MLflow reads OpenInference spans; DSZig does not
+  reproduce `mlflow.dspy.autolog()`'s own span layout.
+
+**Memory:** `Exporter.init` reserves everything once: `spans_max` open-span
+slots of `span_bytes_max` attribute bytes, one batch of `batch_bytes_max`
+finished spans, and one request frame. Nothing grows afterwards. A full batch is
+sent before the next span is added. Attributes that do not fit their slot are
+counted in the span's `dropped_attributes_count`, input and output values are
+cut at `value_bytes_max` on a UTF-8 boundary, and spans beyond `spans_max` are
+counted in `dropped_spans`. A failed export is counted in `export_failures` and
+logged; it never fails the traced program. `deinit` sends the last batch.
+
+**Differences from DSPyInstrumentor:** native signatures have no class name,
+so the inner Predict span is always `Predict(StringSignature).forward`.
+LM spans are named `LM.__call__`. Native ReAct sends tool turns as text, so LM
+spans carry no `message.tool_calls` attributes. Token counts are set only when
+the provider reports them.
 
 ## Native LM bindings and program state
 

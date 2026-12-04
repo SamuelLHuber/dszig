@@ -1168,9 +1168,12 @@
   },
   {
    "name": "inspect_history",
-   "status": "missing",
-   "dszig": [],
-   "checks": "",
+   "status": "native",
+   "dszig": [
+    "history_log.zig",
+    "lm_history.zig"
+   ],
+   "checks": "DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig)",
    "bench": [],
    "upstream": "clients/base_lm.py",
    "sha256": "dabe873b9a65868252bbe03b9b5dd4d08494f7214a3fbf156e5f75e4c7f968e5"

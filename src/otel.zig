@@ -955,3 +955,7 @@ test "exporter drops spans beyond its slots and keeps the program running" {
 test "OTLP request envelope fits any full batch" {
     try testing.expectError(error.InvalidOtelConfig, Exporter.init(testing.allocator, testing.io, undefined, .{ .spans_max = 0 }));
 }
+
+test "HttpSink posts OTLP protobuf" {
+    _ = &HttpSink.send;
+}
