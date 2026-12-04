@@ -18,6 +18,7 @@ const signature = @import("signature.zig");
 const value = @import("value.zig");
 const types = @import("types.zig");
 const tool_protocol = @import("tool.zig");
+const callback = @import("callback.zig");
 const Context = predict.Context;
 const Field = signature.Field;
 const Record = value.Record;
@@ -69,13 +70,18 @@ pub const Tool = struct {
 
     /// Shared native invocation, including typed argument normalization.
     pub fn call(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
-        const sink = ctx.status_sink orelse return self.callCore(ctx, input);
-        sink.notify(.{ .tool_start = .{ .name = self.name, .input = input } });
-        const result = self.callCore(ctx, input);
+        if (ctx.status_sink == null and ctx.callbacks == null) return self.callCore(ctx, input);
+        const frame = callback.begin(ctx.callbacks, ctx.active_call, .tool, self.name, .{ .name = self.name, .args = input });
+        if (ctx.status_sink) |sink| sink.notify(.{ .tool_start = .{ .name = self.name, .input = input } });
+        var nested = ctx;
+        nested.active_call = callback.active(frame, ctx.active_call);
+        const result = self.callCore(nested, input);
         if (result) |output| {
-            sink.notify(.{ .tool_end = .{ .output = output } });
+            if (ctx.status_sink) |sink| sink.notify(.{ .tool_end = .{ .output = output } });
+            callback.end(ctx.callbacks, frame, .tool, .{ .output = &output });
         } else |failure| {
-            sink.notify(.{ .tool_end = .{ .failure = failure } });
+            if (ctx.status_sink) |sink| sink.notify(.{ .tool_end = .{ .failure = failure } });
+            callback.end(ctx.callbacks, frame, .tool, .{ .failure = failure });
         }
         return result;
     }
@@ -203,6 +209,9 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
     };
 
     return struct {
+        /// Source class name for callbacks and spans.
+        pub const dspy_class_name = "ReAct";
+
         const Self = @This();
         pub const Input = Sig.Input;
         pub const Output = FinalOutput;

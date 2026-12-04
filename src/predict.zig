@@ -26,6 +26,8 @@ pub const Prediction = prediction_mod.Prediction;
 const Adapter = adapter_mod.Adapter;
 const stream = @import("predict_stream.zig");
 const status = @import("stream_status.zig");
+const callback = @import("callback.zig");
+const history_log = @import("history_log.zig");
 const Field = signature.Field;
 const Record = value.Record;
 
@@ -151,6 +153,15 @@ pub const Context = struct {
     stream_session: ?*stream.Session = null,
     /// Synchronous status observer for module, adapter LM, and tool calls.
     status_sink: ?status.Sink = null,
+    /// `dspy.configure(callbacks=...)`; borrowed for every call.
+    callbacks: ?*const callback.Settings = null,
+    /// Source `ACTIVE_CALL_ID`; set by the wrapper for nested calls.
+    active_call: ?callback.CallId = null,
+    /// The predictor whose module callbacks the caller already opened, so
+    /// `Predict.__call__` is reported once.
+    callback_module: ?*const PredictState = null,
+    /// Source `GLOBAL_HISTORY`: every successful LM call is recorded here.
+    history: ?*history_log.HistoryLog = null,
     /// ChatAdapter and XMLAdapter retry once with JSONAdapter on parse failure.
     json_fallback: bool = true,
     /// DSPy settings-level error budget, inherited by BootstrapFewShot.
@@ -518,7 +529,33 @@ pub const PredictState = struct {
         return options;
     }
 
+    /// Composite modules call their sub-predictors here; like Source
+    /// `self.predict(**kwargs)`, each such call is a `Predict` module call.
     fn callConfigured(state: *const PredictState, ctx_in: Context, inputs: *const Record, count: ?u32) Error!ParsedBatch {
+        if (ctx_in.callbacks == null or ctx_in.callback_module == state) {
+            var direct = ctx_in;
+            direct.callback_module = null;
+            return state.callConfiguredCore(direct, inputs, count);
+        }
+        const frame = callback.begin(ctx_in.callbacks, ctx_in.active_call, .module, "Predict", .{
+            .instance = status.View.borrow(PredictState, state),
+            .inputs = status.View.borrow(Record, inputs),
+            .inputs_json = recordJson(inputs),
+        });
+        var nested = ctx_in;
+        nested.active_call = callback.active(frame, ctx_in.active_call);
+        nested.callback_module = null;
+        const result = state.callConfiguredCore(nested, inputs, count);
+        if (result) |batch| {
+            callback.end(ctx_in.callbacks, frame, .module, .{ .output = .{
+                .view = status.View.borrow(Record, &batch.records[0]),
+                .json = recordJson(&batch.records[0]),
+            } });
+        } else |failure| callback.end(ctx_in.callbacks, frame, .module, .{ .failure = failure });
+        return result;
+    }
+
+    fn callConfiguredCore(state: *const PredictState, ctx_in: Context, inputs: *const Record, count: ?u32) Error!ParsedBatch {
         if (ctx_in.parse_failure) |capture| capture.* = .{};
         var ctx = try state.resolveContext(ctx_in);
         const base_temperature = ctx.lm_options.temperature orelse 0;
@@ -933,13 +970,16 @@ fn adapterCompletions(
 }
 
 fn completeWithStatus(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
-    const sink = ctx.status_sink orelse return ctx.lm.completeResponses(ctx.arena, request);
-    sink.notify(.{ .lm_start = .{ .instance = ctx.lm, .request = &request } });
+    const frame = callback.begin(ctx.callbacks, ctx.active_call, .lm, "LM", .{ .instance = ctx.lm, .request = &request });
+    if (ctx.status_sink) |sink| sink.notify(.{ .lm_start = .{ .instance = ctx.lm, .request = &request } });
     const result = ctx.lm.completeResponses(ctx.arena, request);
     if (result) |output| {
-        sink.notify(.{ .lm_end = .{ .output = output } });
+        if (ctx.history) |history| history.record(ctx.lm, &request, output);
+        if (ctx.status_sink) |sink| sink.notify(.{ .lm_end = .{ .output = output } });
+        callback.end(ctx.callbacks, frame, .lm, .{ .output = output });
     } else |failure| {
-        sink.notify(.{ .lm_end = .{ .failure = failure } });
+        if (ctx.status_sink) |sink| sink.notify(.{ .lm_end = .{ .failure = failure } });
+        callback.end(ctx.callbacks, frame, .lm, .{ .failure = failure });
     }
     return result;
 }
@@ -1055,7 +1095,18 @@ fn runAdapterMany(ctx: Context, predictor: ?*const PredictState, signature_class
     }
     // Explicit-null intent has now been resolved into the effective signature.
     options.reasoning_effort_present = false;
-    const messages = try adapter.formatWithHistoryRenames(ctx.arena, processed, processed_demos, inputs, history_renames.items);
+    const format_frame = callback.begin(ctx.callbacks, ctx.active_call, .adapter_format, adapter.className(), .{
+        .signature = &processed,
+        .demos = processed_demos,
+        .inputs = inputs,
+    });
+    const formatted = adapter.formatWithHistoryRenames(ctx.arena, processed, processed_demos, inputs, history_renames.items);
+    if (formatted) |output| {
+        callback.end(ctx.callbacks, format_frame, .adapter_format, .{ .output = output });
+    } else |failure| {
+        callback.end(ctx.callbacks, format_frame, .adapter_format, .{ .failure = failure });
+    }
+    const messages = try formatted;
     const completions = try adapterCompletions(
         ctx,
         predictor,
@@ -1130,6 +1181,22 @@ fn runAdapterMany(ctx: Context, predictor: ?*const PredictState, signature_class
 }
 
 fn parseCompletion(ctx: Context, adapter: Adapter, view_: adapter_mod.View, text: []const u8, failure: ?*adapter_mod.ParseFailure) Error!Record {
+    const frame = callback.begin(ctx.callbacks, ctx.active_call, .adapter_parse, adapter.className(), .{
+        .signature = &view_,
+        .completion = text,
+    });
+    var nested = ctx;
+    nested.active_call = callback.active(frame, ctx.active_call);
+    const result = parseCompletionCore(nested, adapter, view_, text, failure);
+    if (result) |*output| {
+        callback.end(ctx.callbacks, frame, .adapter_parse, .{ .output = output });
+    } else |err| {
+        callback.end(ctx.callbacks, frame, .adapter_parse, .{ .failure = err });
+    }
+    return result;
+}
+
+fn parseCompletionCore(ctx: Context, adapter: Adapter, view_: adapter_mod.View, text: []const u8, failure: ?*adapter_mod.ParseFailure) Error!Record {
     if (adapter != .two_step) return adapter.parseWithFailure(ctx.arena, view_, text, failure);
     // DSPy rewraps an extraction parse error around the main completion,
     // without the extractor's partial result.
@@ -1539,18 +1606,80 @@ pub fn callProgram(
     ctx: Context,
     input: InputOf(@TypeOf(program)),
 ) (Failure(Forwarded(@TypeOf(program), true)) || usage_mod.Error)!CallResult(Payload(Forwarded(@TypeOf(program), true))) {
-    const sink = ctx.status_sink orelse return callProgramCore(program, ctx, input);
-    sink.notify(.{ .module_start = .{
-        .instance = status.View.borrow(ProgramOf(@TypeOf(program)), program),
-        .input = status.View.borrow(@TypeOf(input), &input),
-    } });
-    const result = callProgramCore(program, ctx, input);
+    if (ctx.status_sink == null and ctx.callbacks == null) return callProgramCore(program, ctx, input);
+    const instance = status.View.borrow(ProgramOf(@TypeOf(program)), program);
+    const inputs = status.View.borrow(@TypeOf(input), &input);
+    const frame = callback.begin(ctx.callbacks, ctx.active_call, .module, comptime callback.shortName(ProgramOf(@TypeOf(program))), .{
+        .instance = instance,
+        .inputs = inputs,
+        .inputs_json = jsonView(@TypeOf(input), &input),
+    });
+    if (ctx.status_sink) |sink| sink.notify(.{ .module_start = .{ .instance = instance, .input = inputs } });
+    var nested = ctx;
+    nested.active_call = callback.active(frame, ctx.active_call);
+    nested.callback_module = if (frame != null) ownState(program) else null;
+    const result = callProgramCore(program, nested, input);
     if (result) |output| {
-        sink.notify(.{ .module_end = .{ .output = status.View.borrow(@TypeOf(output), &output) } });
+        const view = status.View.borrow(@TypeOf(output), &output);
+        if (ctx.status_sink) |sink| sink.notify(.{ .module_end = .{ .output = view } });
+        callback.end(ctx.callbacks, frame, .module, .{ .output = .{ .view = view, .json = jsonView(@TypeOf(output), &output) } });
     } else |failure| {
-        sink.notify(.{ .module_end = .{ .failure = failure } });
+        if (ctx.status_sink) |sink| sink.notify(.{ .module_end = .{ .failure = failure } });
+        callback.end(ctx.callbacks, frame, .module, .{ .failure = failure });
     }
     return result;
+}
+
+/// JSON for callback payloads: signature field structs, Predictions of them,
+/// and optionals of either; other program types have none.
+fn jsonView(comptime T: type, pointer: *const T) ?callback.Json {
+    if (comptime !jsonable(T)) return null;
+    const Impl = struct {
+        fn write(ptr: *const anyopaque, scratch: Allocator, json: *std.json.Stringify) anyerror!void {
+            const item: *const T = @ptrCast(@alignCast(ptr));
+            try writeJson(T, scratch, item, json);
+        }
+    };
+    return .{ .ptr = pointer, .write_fn = Impl.write };
+}
+
+fn recordJson(record: *const Record) callback.Json {
+    const Impl = struct {
+        fn write(ptr: *const anyopaque, _: Allocator, json: *std.json.Stringify) anyerror!void {
+            const item: *const Record = @ptrCast(@alignCast(ptr));
+            try json.write(@import("runtime_value.zig").Value{ .object = item.* });
+        }
+    };
+    return .{ .ptr = record, .write_fn = Impl.write };
+}
+
+/// A `Predict` program's own state, whose module call `callProgram` reports.
+fn ownState(program: anytype) ?*const PredictState {
+    const P = ProgramOf(@TypeOf(program));
+    if (comptime @typeInfo(P) == .@"struct" and @hasField(P, "state") and @FieldType(P, "state") == PredictState) return &program.state;
+    return null;
+}
+
+fn jsonable(comptime T: type) bool {
+    if (@typeInfo(T) == .optional) return jsonable(@typeInfo(T).optional.child);
+    if (prediction_mod.isPrediction(T)) return isFields(PredictionFields(T));
+    return isFields(T);
+}
+
+fn PredictionFields(comptime T: type) type {
+    return @typeInfo(@typeInfo(@TypeOf(T.fields)).@"fn".return_type.?).pointer.child;
+}
+
+fn writeJson(comptime T: type, scratch: Allocator, item: *const T, json: *std.json.Stringify) anyerror!void {
+    if (@typeInfo(T) == .optional) {
+        const present = item.* orelse return json.write(null);
+        return writeJson(@typeInfo(T).optional.child, scratch, &present, json);
+    }
+    const record = if (comptime prediction_mod.isPrediction(T))
+        try value.toRecord(scratch, PredictionFields(T), item.fields().*)
+    else
+        try value.toRecord(scratch, T, item.*);
+    try json.write(@import("runtime_value.zig").Value{ .object = record });
 }
 
 fn callProgramCore(
