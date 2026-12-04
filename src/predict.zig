@@ -275,6 +275,9 @@ pub const TwoStepAdapter = struct {
             .usage_tracker = base.usage_tracker,
             .usage_failure = base.usage_failure,
             .track_usage = base.track_usage,
+            .callbacks = base.callbacks,
+            .active_call = base.active_call,
+            .history = base.history,
         };
         // Extraction failures are reported against the outer signature and the
         // main completion by the caller, so this context captures nothing.
