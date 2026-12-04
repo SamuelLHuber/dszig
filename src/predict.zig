@@ -918,7 +918,7 @@ fn runSystemOne(ctx: Context, prepared: PreparedCall, demos: []const Record, sna
     try response_schema.put(ctx.arena, "type", .{ .string = "object" });
     try response_schema.put(ctx.arena, "properties", .{ .object = properties });
     // SystemOne has its own generation configuration and adaptation policy.
-    const completions = try ctx.lm.completeResponses(ctx.arena, .{
+    const completions = try completeWithStatus(ctx, .{
         .messages = &.{},
         .options = .{ .cache = options.cache, .service_tier = options.service_tier },
         .usage_tracker = ctx.usage_tracker,
