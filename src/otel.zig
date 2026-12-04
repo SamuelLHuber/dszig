@@ -307,18 +307,23 @@ pub const Exporter = struct {
         slot.len = out.len;
     }
 
-    /// Renders JSON into the bounded value buffer, cut at a UTF-8 boundary.
-    fn renderJson(self: *Exporter, payload: anytype) []const u8 {
+    /// Renders JSON into the bounded value buffer. A value that does not fit
+    /// is cut at a UTF-8 boundary and is no longer JSON (`complete == false`).
+    fn renderJson(self: *Exporter, payload: anytype) struct { text: []const u8, complete: bool } {
         var fixed: Writer = .fixed(self.value);
         var scratch: std.heap.FixedBufferAllocator = .init(self.scratch);
         var json: std.json.Stringify = .{ .writer = &fixed };
-        payload.write(scratch.allocator(), &json) catch {};
-        return utf8Prefix(fixed.buffered());
+        var complete = true;
+        payload.write(scratch.allocator(), &json) catch {
+            complete = false;
+        };
+        return .{ .text = utf8Prefix(fixed.buffered()), .complete = complete };
     }
 
     fn addJson(self: *Exporter, slot: *Slot, key: []const u8, mime_key: []const u8, payload: anytype) void {
-        self.addAttribute(slot, key, .{ .string = self.renderJson(payload) });
-        self.addAttribute(slot, mime_key, .{ .string = "application/json" });
+        const rendered = self.renderJson(payload);
+        self.addAttribute(slot, key, .{ .string = rendered.text });
+        self.addAttribute(slot, mime_key, .{ .string = if (rendered.complete) "application/json" else "text/plain" });
     }
 
     fn addText(self: *Exporter, slot: *Slot, key: []const u8, mime_key: []const u8, text: []const u8) void {
