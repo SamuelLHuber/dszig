@@ -259,7 +259,8 @@ fn Retriever(comptime with_scores: bool) type {
                 defer scratch.close();
                 const embedded = try embedder.embed(scratch.allocator(), corpus, .{});
                 try validateMatrix(embedded);
-                break :matrix try storage.storeVectors(embedded);
+                if (!storage.fitsVectors(embedded)) return error.OutOfMemory;
+                break :matrix storage.storeVectors(embedded);
             };
             if (options.normalize) {
                 if (matrix.rows == 0) return error.InvalidEmbeddingShape;
@@ -366,17 +367,22 @@ fn Retriever(comptime with_scores: bool) type {
             const scratch = memory.allocator();
             const config_bytes = try directory.readFileAlloc(io, "config.json", scratch, .unlimited);
             const config = try parseConfig(scratch, config_bytes);
+            // Budget failures must not pair the new corpus with old vectors, so
+            // a valid array is checked to fit before anything is replaced.
+            const array = readArray(io, directory, scratch);
+            if (array) |valid| {
+                if (!self.storage.fitsVectors(valid.matrix)) return error.OutOfMemory;
+            } else |_| {}
             self.corpus = try self.storage.storeCorpus(config.corpus);
             self.k = config.k;
             self.normalize = config.normalize;
             self.embedder = embedder;
 
-            const bytes = try directory.readFileAllocOptions(io, "corpus_embeddings.npy", scratch, .unlimited, .of(f32), null);
-            const array = try readNpy(scratch, bytes);
-            self.corpus_embeddings = try self.storage.storeVectors(array.matrix);
-            self.corpus_rank = array.rank;
-            self.corpus_byte_order = array.byte_order;
-            self.corpus_fortran_order = array.fortran_order;
+            const loaded = try array;
+            self.corpus_embeddings = self.storage.storeVectors(loaded.matrix);
+            self.corpus_rank = loaded.rank;
+            self.corpus_byte_order = loaded.byte_order;
+            self.corpus_fortran_order = loaded.fortran_order;
             if (config.has_faiss_index) return error.UnsupportedFaiss;
             return self;
         }
@@ -427,10 +433,19 @@ const Storage = struct {
         storage.* = undefined;
     }
 
+    /// Bytes from a reset FixedBufferAllocator's start, including the exact
+    /// alignment padding its first allocation needs.
+    fn fits(buffer: []const u8, alignment: usize, bytes: usize) bool {
+        const start = @intFromPtr(buffer.ptr);
+        const padding = std.mem.alignForward(usize, start, alignment) - start;
+        const needed = std.math.add(usize, padding, bytes) catch return false;
+        return needed <= buffer.len;
+    }
+
     fn storeCorpus(storage: *Storage, passages: []const []const u8) ![]const []const u8 {
-        var needed: usize = @alignOf([]const u8) + passages.len * @sizeOf([]const u8);
+        var needed: usize = std.math.mul(usize, passages.len, @sizeOf([]const u8)) catch return error.OutOfMemory;
         for (passages) |passage| needed = std.math.add(usize, needed, passage.len) catch return error.OutOfMemory;
-        if (needed > storage.corpus.buffer.len) return error.OutOfMemory;
+        if (!fits(storage.corpus.buffer, @alignOf([]const u8), needed)) return error.OutOfMemory;
         storage.corpus.reset();
         const memory = storage.corpus.allocator();
         const stored = memory.alloc([]const u8, passages.len) catch unreachable;
@@ -438,9 +453,13 @@ const Storage = struct {
         return stored;
     }
 
-    fn storeVectors(storage: *Storage, matrix: Matrix) !Matrix {
-        const bytes = std.math.mul(usize, matrix.values.len, @sizeOf(f32)) catch return error.OutOfMemory;
-        if (bytes + @alignOf(f32) > storage.vectors.buffer.len) return error.OutOfMemory;
+    fn fitsVectors(storage: *const Storage, matrix: Matrix) bool {
+        const bytes = std.math.mul(usize, matrix.values.len, @sizeOf(f32)) catch return false;
+        return fits(storage.vectors.buffer, @alignOf(f32), bytes);
+    }
+
+    fn storeVectors(storage: *Storage, matrix: Matrix) Matrix {
+        assert(storage.fitsVectors(matrix));
         storage.vectors.reset();
         const values = storage.vectors.allocator().dupe(f32, matrix.values) catch unreachable;
         return .{ .values = values, .rows = matrix.rows, .columns = matrix.columns };
@@ -698,6 +717,11 @@ const HeaderParser = struct {
         };
     }
 };
+
+fn readArray(io: std.Io, directory: std.Io.Dir, scratch: Allocator) !Npy {
+    const bytes = try directory.readFileAllocOptions(io, "corpus_embeddings.npy", scratch, .unlimited, .of(f32), null);
+    return readNpy(scratch, bytes);
+}
 
 fn readNpy(arena: Allocator, bytes: []align(@alignOf(f32)) u8) !Npy {
     if (bytes.len < 10 or !std.mem.eql(u8, bytes[0..6], "\x93NUMPY")) return error.InvalidNpyHeader;
@@ -1573,4 +1597,54 @@ test "Embeddings rejects oversized or unsupported NPY headers as data" {
     }
     try testing.expectError(error.InvalidNpyHeader, Embeddings.fromSaved(testing.allocator, testing.io, path, &model, .{}));
     try testing.expectEqual(@as(usize, 0), backend.calls.items.len);
+}
+
+test "Embeddings storage accepts exact-fit corpus and vectors" {
+    var memory: [64]u8 align(@alignOf([]const u8)) = undefined;
+    var storage: Storage = .{
+        .memory = &memory,
+        .workspace = .init(&.{}),
+        .corpus = .init(memory[0 .. @sizeOf([]const u8) + 3]),
+        .vectors = .init(memory[32..48]),
+    };
+    const corpus = try storage.storeCorpus(&.{"abc"});
+    try testing.expectEqualStrings("abc", corpus[0]);
+    const values = [_]f32{ 1, 2, 3, 4 };
+    const matrix: Matrix = .{ .values = &values, .rows = 2, .columns = 2 };
+    try testing.expect(storage.fitsVectors(matrix));
+    try testing.expectEqualSlices(f32, &values, storage.storeVectors(matrix).values);
+    try testing.expectError(error.OutOfMemory, storage.storeCorpus(&.{"abcd"}));
+    try testing.expectEqualStrings("abc", corpus[0]);
+}
+
+test "Embeddings load over the vector budget keeps the previous corpus and vectors" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var temporary = testing.tmpDir(.{});
+    defer temporary.cleanup();
+    const path = try temporary.dir.realPathFileAlloc(testing.io, ".", arena);
+    var backend: TestBackend = .{
+        .arena = arena,
+        .corpus = .{ .values = &.{ 3, 0, 0, 4, 0, 0 }, .rows = 3, .columns = 2 },
+        .query = .{ .values = &.{ 3, 4 }, .rows = 1, .columns = 2 },
+    };
+    var model = try backend.model();
+    defer model.deinit();
+    var large = try Embeddings.init(testing.allocator, &.{ "east", "north", "zero" }, &model, .{ .k = -1 });
+    defer large.deinit();
+    try large.save(testing.io, path);
+    var small_backend: TestBackend = .{
+        .arena = arena,
+        .corpus = .{ .values = &.{ 1, 0 }, .rows = 1, .columns = 2 },
+        .query = backend.query,
+    };
+    var small_model = try small_backend.model();
+    defer small_model.deinit();
+    var small = try Embeddings.init(testing.allocator, &.{"only"}, &small_model, .{ .k = 1, .vector_bytes_max = 12 });
+    defer small.deinit();
+    try testing.expectError(error.OutOfMemory, small.load(testing.io, path, &model));
+    try testing.expectEqual(@as(usize, 1), small.corpus.len);
+    try testing.expectEqualStrings("only", small.corpus[0]);
+    try testing.expectEqual(@as(usize, 1), small.corpus_embeddings.rows);
 }
