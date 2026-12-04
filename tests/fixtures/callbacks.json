@@ -1,0 +1,619 @@
+[
+  {
+    "name": "predict",
+    "adapter": "xml",
+    "completions": [
+      "<answer>\n1969\n</answer>"
+    ],
+    "events": [
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 2,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 2,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 3,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 3,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      }
+    ]
+  },
+  {
+    "name": "chain_of_thought",
+    "adapter": "xml",
+    "completions": [
+      "<plan>\nApollo 11 landed in 1969.\n</plan>\n\n<answer>\n1969\n</answer>"
+    ],
+    "events": [
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      }
+    ]
+  },
+  {
+    "name": "json_fallback",
+    "adapter": "chat",
+    "completions": [
+      "not chat",
+      "{\"answer\": \"1969\"}"
+    ],
+    "events": [
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 2,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 2,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 3,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 3,
+        "parent": 0,
+        "exception": "AdapterParseError"
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 4,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 4,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 6,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 6,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      }
+    ]
+  },
+  {
+    "name": "module_failure",
+    "adapter": "chat",
+    "completions": [
+      "not chat",
+      "not json"
+    ],
+    "events": [
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 2,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 2,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 3,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 3,
+        "parent": 0,
+        "exception": "AdapterParseError"
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 4,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 4,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 6,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 6,
+        "parent": 0,
+        "exception": "AdapterParseError"
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 0,
+        "parent": null,
+        "exception": "AdapterParseError"
+      }
+    ]
+  },
+  {
+    "name": "react",
+    "adapter": "xml",
+    "completions": [
+      "<next_thought>\nSearch first\n</next_thought>\n\n<tool_calls>\n{\"tool_calls\": [{\"name\": \"search\", \"args\": {\"query\": \"moon landing\"}}]}\n</tool_calls>",
+      "<next_thought>\nDone\n</next_thought>\n\n<tool_calls>\n{\"tool_calls\": [{\"name\": \"submit\", \"args\": {\"answer\": \"1969\"}}]}\n</tool_calls>"
+    ],
+    "events": [
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_tool_start",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_tool_end",
+        "call": 5,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 6,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 7,
+        "parent": 6,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 7,
+        "parent": 6,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 8,
+        "parent": 6,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 8,
+        "parent": 6,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 9,
+        "parent": 6,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 9,
+        "parent": 6,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 6,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_tool_start",
+        "call": 10,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_tool_end",
+        "call": 10,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      }
+    ]
+  },
+  {
+    "name": "instance_callbacks",
+    "adapter": "xml",
+    "completions": [
+      "<plan>\nApollo 11 landed in 1969.\n</plan>\n\n<answer>\n1969\n</answer>"
+    ],
+    "events": [
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "instance",
+        "handler": "on_module_start",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_start",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_start",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_format_end",
+        "call": 2,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_start",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_lm_end",
+        "call": 3,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_start",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_adapter_parse_end",
+        "call": 4,
+        "parent": 1,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 1,
+        "parent": 0,
+        "exception": null
+      },
+      {
+        "callback": "settings",
+        "handler": "on_module_end",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      },
+      {
+        "callback": "instance",
+        "handler": "on_module_end",
+        "call": 0,
+        "parent": null,
+        "exception": null
+      }
+    ]
+  }
+]

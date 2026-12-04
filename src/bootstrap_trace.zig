@@ -28,9 +28,6 @@ const CompletionLogprobs = @import("prediction.zig").CompletionLogprobs;
 
 const log = std.log.scoped(.dspy_bootstrap_trace);
 
-/// Process-local source of `call_id`, drawn only when callbacks are present.
-var next_call_id: std.atomic.Value(u64) = .init(1);
-
 /// `FailedPrediction`. A parse failure carries the adapter's completion text
 /// and a format reward. A captured crash carries the native error name (Source:
 /// `f"{type(e).__name__}: {e}"`; there is no Python class or message) and no
@@ -215,9 +212,8 @@ pub fn bootstrapTraceData(
     options: Options,
 ) ![]TraceData {
     if (options.unhandled) |slot| slot.* = null;
-    const call_id: u64 = if (options.callbacks.len > 0) next_call_id.fetchAdd(1, .monotonic) else 0;
-    // An identifier is never reused: exhaustion must precede wraparound.
-    assert(call_id != std.math.maxInt(u64));
+    // Drawn from the process-wide `dszig.callback` counter, only when needed.
+    const call_id: u64 = if (options.callbacks.len > 0) @import("callback.zig").nextCallId() else 0;
     notifyStart(&options, .{
         .call_id = call_id,
         .program = program,

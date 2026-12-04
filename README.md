@@ -17,7 +17,7 @@ Use the repository-pinned Zig 0.17.0 toolchain. From your Zig project,
 check out the release using Git credentials with access to this repository:
 
 ```sh
-git clone --depth 1 --branch 'v3.5.0+dszig.2' https://github.com/SamuelLHuber/dszig.git vendor/dszig
+git clone --depth 1 --branch 'v3.5.0+dszig.3' https://github.com/SamuelLHuber/dszig.git vendor/dszig
 ```
 
 Add `.dszig = .{ .path = "vendor/dszig" },` to `.dependencies` in
@@ -5663,6 +5663,54 @@ x86_64 Linux received semantic-only checking, not runtime qualification; Darwin
 was actually run and refused with `UnsupportedPlatform`. These results are
 finite native proof, not full DSPy parity or authenticated inference.
 
+## Callbacks
+
+`dszig.callback` mirrors DSPy 3.5's `BaseCallback`. One handler receives a
+start and an end event for every module, adapter format, adapter parse, LM
+and tool call:
+
+```zig
+const Spans = struct {
+    fn onEvent(context: *anyopaque, event: *const dszig.callback.Event) void {
+        const spans: *Spans = @ptrCast(@alignCast(context));
+        switch (event.phase) {
+            .start => |start| spans.open(event.call_id, event.parent_call_id, @tagName(start)),
+            .end => |end| spans.close(event.call_id, end),
+        }
+    }
+    // open/close copy what they keep into storage the host owns.
+};
+var spans: Spans = .{};
+const settings = [_]dszig.Callback{.{ .context = &spans, .on_event = Spans.onEvent }};
+const ctx: dszig.Context = .{ .arena = arena, .lm = model, .callbacks = &settings };
+const prediction = try dszig.call(&program, ctx, input);
+```
+
+- `Context.callbacks` is `dspy.configure(callbacks=...)`. Instance lists follow
+  it: `ChainOfThought.callbacks`, a predictor's `state.callbacks`,
+  `LM.callbacks` and `Tool.callbacks`. A module's instance callbacks do not see
+  its inner calls. Any program struct with a `callbacks: []const Callback`
+  field gets instance callbacks for `dszig.call`.
+- A start fires before the call becomes active, so `parent_call_id` is the
+  enclosing call (null at the top). Per predictor call the order is: module
+  start, adapter format start/end, LM start/end, adapter parse start/end for
+  each completion, module end. A ChatAdapter or XMLAdapter parse failure is
+  followed by a second format/LM/parse sequence for the JSON fallback under the
+  same module. TwoStepAdapter extraction calls are children of the parse call.
+  ReAct's tool calls are children of the ReAct module.
+- Every start has exactly one end, also on errors (including
+  `OutOfMemory`); the failure is the end event's `failure`.
+- Events and their views are borrowed: valid only while `on_event` runs.
+  Handlers cannot fail and must not allocate from `ctx.arena`.
+- Without callbacks a call costs one length check: no identifier, no context
+  copy, no dispatch. Dispatch itself never allocates.
+- `Predict.forward` is not a Module call and emits no module events, as in
+  DSPy. `status.Sink` messages are unchanged; LM and tool callbacks run inside
+  them.
+
+`tests/callback.zig` replays `tests/fixtures/callbacks.json`, recorded from
+DSPy 3.5.0 by `tools/dspy_reference/gen_callbacks.py`.
+
 ## Native parallel composition
 
 `Parallel(Result, limits)` runs native programs or callbacks on a persistent worker
@@ -6472,6 +6520,12 @@ provider does not count as successful inference from the configured homelab.
 ## Compatibility limits
 
 The following prevent a claim that DSZig can do everything DSPy can:
+
+DSPy's `on_compile_*` (optimizer compile) and `on_interpreter_*` (code
+interpreter) callbacks are not emitted. Adapters are an enum, so
+`Adapter(callbacks=...)` instance callbacks do not exist; settings callbacks
+see every format and parse. Evaluation reports through
+`bootstrapTraceData`'s own `Options.callbacks`, not `dszig.callback`.
 
 The locked reference gate checks native counterparts for all 15 entries in
 DSPy 3.5.0's `dspy.teleprompt.__all__` and all 12 in `dspy.predict.__all__`.
