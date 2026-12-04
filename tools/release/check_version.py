@@ -64,6 +64,9 @@ def main():
     for where, pinned in sources.items():
         if pinned != core:
             sys.exit(f"error: version core {core} differs from {where} {pinned}")
+    scope = one(r'^pub const scope_version = "([^"]+)";', read("src/otel.zig"), "otel scope_version")
+    if scope != version:
+        sys.exit(f"error: src/otel.zig scope_version {scope} differs from build.zig.zon {version}")
     install = f"--branch 'v{version}'"
     if install not in read("README.md"):
         sys.exit(f"error: README install command must use {install}")
