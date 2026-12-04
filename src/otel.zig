@@ -1,0 +1,957 @@
+//! OpenTelemetry trace export for DSPy callbacks, with OpenInference span
+//! attributes so Langfuse, Phoenix and MLflow read DSZig traces the way they
+//! read `openinference-instrumentation-dspy` (`DSPyInstrumentor`) traces.
+//! Upstream: dspy/utils/callback.py (the hook set) and
+//! https://github.com/Arize-ai/openinference (span kinds and attribute
+//! names); wire format is OTLP/HTTP protobuf
+//! (opentelemetry/proto/collector/trace/v1/trace_service.proto).
+//!
+//! `Exporter.callback()` is a `BaseCallback`: register it in
+//! `callback.Settings.handlers`. Every buffer is reserved once by `init`:
+//! `spans_max` in-flight span slots of `span_bytes_max` each, one batch of
+//! `batch_bytes_max` finished spans and one request frame. Nothing grows
+//! afterwards. A full batch is sent before the next span is added; a span
+//! whose attributes exceed its slot keeps the attributes that fit and counts
+//! the rest in `dropped_attributes_count`. Export failures are counted and
+//! logged and never fail the traced program, as Source callbacks do.
+const std = @import("std");
+const assert = std.debug.assert;
+const Allocator = std.mem.Allocator;
+const Writer = std.Io.Writer;
+const cb = @import("callback.zig");
+const lm = @import("lm.zig");
+const Value = @import("runtime_value.zig").Value;
+
+const log = std.log.scoped(.dszig_otel);
+
+/// The DSZig release this exporter ships in, reported as the scope version.
+pub const scope_version = "3.5.0+dszig.3";
+
+pub const Sink = struct {
+    ptr: *anyopaque,
+    /// Receives one encoded `ExportTraceServiceRequest`, borrowed for the call.
+    send: *const fn (*anyopaque, []const u8) anyerror!void,
+};
+
+/// OTLP/HTTP protobuf over `std.http.Client`, e.g.
+/// `http://localhost:6006/v1/traces` (Phoenix),
+/// `https://cloud.langfuse.com/api/public/otel/v1/traces` with
+/// `Authorization: Basic base64(public:secret)` (Langfuse), or an MLflow
+/// tracking server's `/v1/traces` with `x-mlflow-experiment-id`.
+pub const HttpSink = struct {
+    client: *std.http.Client,
+    endpoint: []const u8,
+    headers: []const std.http.Header = &.{},
+
+    pub fn sink(self: *HttpSink) Sink {
+        return .{ .ptr = self, .send = send };
+    }
+
+    fn send(ptr: *anyopaque, body: []const u8) anyerror!void {
+        const self: *HttpSink = @ptrCast(@alignCast(ptr));
+        var redirect: [8 * 1024]u8 = undefined;
+        var discard: Writer.Discarding = .init(&.{});
+        const result = try self.client.fetch(.{
+            .location = .{ .url = self.endpoint },
+            .method = .POST,
+            .payload = body,
+            .redirect_buffer = &redirect,
+            .response_writer = &discard.writer,
+            .headers = .{ .content_type = .{ .override = "application/x-protobuf" } },
+            .extra_headers = self.headers,
+        });
+        if (result.status.class() != .success) return error.OtlpExportRejected;
+    }
+};
+
+pub const Config = struct {
+    service_name: []const u8 = "dszig",
+    spans_max: u32 = 256,
+    span_bytes_max: usize = 64 * 1024,
+    batch_bytes_max: usize = 1024 * 1024,
+    /// Upper bound on one rendered input or output value; longer values are
+    /// cut at a UTF-8 boundary.
+    value_bytes_max: usize = 16 * 1024,
+};
+
+const Slot = struct {
+    used: bool = false,
+    call_id: cb.CallId = undefined,
+    trace_id: [16]u8 = undefined,
+    span_id: [8]u8 = undefined,
+    parent: ?[8]u8 = null,
+    /// `Predict(<signature>).forward`, the inner span OpenInference opens
+    /// inside every `Predict.forward`.
+    inner: ?[8]u8 = null,
+    /// The open `<Adapter>.__call__` span under this module, which becomes
+    /// the parent of its LM call; and, on that span, the module it belongs to.
+    adapter: ?*Slot = null,
+    owner: ?*Slot = null,
+    name: [160]u8 = undefined,
+    name_len: usize = 0,
+    start_ns: i96 = 0,
+    /// Encoded `KeyValue` attributes (field 9 records).
+    attributes: []u8 = &.{},
+    len: usize = 0,
+    dropped: u32 = 0,
+};
+
+pub const Exporter = struct {
+    allocator: Allocator,
+    io: std.Io,
+    mutex: std.Io.Mutex = .init,
+    config: Config,
+    sink: Sink,
+    memory: []u8,
+    slots: []Slot,
+    batch: []u8,
+    batch_len: usize = 0,
+    request: []u8,
+    span: []u8,
+    value: []u8,
+    scratch: []u8,
+    exported: u64 = 0,
+    dropped_spans: u64 = 0,
+    export_failures: u64 = 0,
+
+    pub fn init(allocator: Allocator, io: std.Io, sink: Sink, config: Config) !Exporter {
+        if (config.spans_max == 0 or config.span_bytes_max < 256 or config.value_bytes_max == 0) return error.InvalidOtelConfig;
+        if (config.batch_bytes_max < config.span_bytes_max + 64) return error.InvalidOtelConfig;
+        const slots = try allocator.alloc(Slot, config.spans_max);
+        errdefer allocator.free(slots);
+        const attribute_bytes = try std.math.mul(usize, config.spans_max, config.span_bytes_max);
+        const request_bytes = config.batch_bytes_max + 1024 + config.service_name.len;
+        const scratch_bytes = config.value_bytes_max * 4 + 64 * 1024;
+        var total = attribute_bytes;
+        for ([_]usize{ config.batch_bytes_max, request_bytes, config.span_bytes_max + 128, config.value_bytes_max, scratch_bytes }) |n|
+            total = try std.math.add(usize, total, n);
+        const memory = try allocator.alloc(u8, total);
+        var rest = memory;
+        for (slots) |*slot| {
+            slot.* = .{ .attributes = rest[0..config.span_bytes_max] };
+            rest = rest[config.span_bytes_max..];
+        }
+        const batch = rest[0..config.batch_bytes_max];
+        rest = rest[batch.len..];
+        const request = rest[0..request_bytes];
+        rest = rest[request.len..];
+        const span = rest[0 .. config.span_bytes_max + 128];
+        rest = rest[span.len..];
+        const value = rest[0..config.value_bytes_max];
+        rest = rest[value.len..];
+        assert(rest.len == scratch_bytes);
+        return .{
+            .allocator = allocator,
+            .io = io,
+            .config = config,
+            .sink = sink,
+            .memory = memory,
+            .slots = slots,
+            .batch = batch,
+            .request = request,
+            .span = span,
+            .value = value,
+            .scratch = rest,
+        };
+    }
+
+    /// Sends finished spans; open spans are dropped.
+    pub fn deinit(self: *Exporter) void {
+        self.flush();
+        self.allocator.free(self.memory);
+        self.allocator.free(self.slots);
+        self.* = undefined;
+    }
+
+    pub fn callback(self: *Exporter) cb.BaseCallback {
+        return .{
+            .ptr = self,
+            .name = "dszig.otel.Exporter",
+            .on_module_start = Hooks(.module).start,
+            .on_module_end = Hooks(.module).end,
+            .on_lm_start = Hooks(.lm).start,
+            .on_lm_end = Hooks(.lm).end,
+            .on_adapter_format_start = Hooks(.adapter_format).start,
+            .on_adapter_format_end = Hooks(.adapter_format).end,
+            .on_adapter_parse_start = Hooks(.adapter_parse).start,
+            .on_adapter_parse_end = Hooks(.adapter_parse).end,
+            .on_tool_start = Hooks(.tool).start,
+            .on_tool_end = Hooks(.tool).end,
+        };
+    }
+
+    /// Sends the pending batch now.
+    pub fn flush(self: *Exporter) void {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        self.flushLocked();
+    }
+
+    fn flushLocked(self: *Exporter) void {
+        if (self.batch_len == 0) return;
+        defer self.batch_len = 0;
+        const body = self.encodeRequest() catch unreachable;
+        self.sink.send(self.sink.ptr, body) catch |err| {
+            self.export_failures += 1;
+            log.warn("OTLP export failed: {s}", .{@errorName(err)});
+            return;
+        };
+        self.exported += 1;
+    }
+
+    fn encodeRequest(self: *Exporter) Proto.Error![]const u8 {
+        var out: Proto = .{ .buffer = self.request };
+        const resource_spans = try out.begin(1);
+        const resource = try out.begin(1);
+        try keyValue(&out, 1, "service.name", .{ .string = self.config.service_name });
+        try keyValue(&out, 1, "telemetry.sdk.name", .{ .string = "dszig" });
+        try keyValue(&out, 1, "telemetry.sdk.language", .{ .string = "zig" });
+        try out.end(resource);
+        const scope_spans = try out.begin(2);
+        const scope = try out.begin(1);
+        try out.string(1, "dszig");
+        try out.string(2, scope_version);
+        try out.end(scope);
+        try out.raw(self.batch[0..self.batch_len]);
+        try out.end(scope_spans);
+        try out.end(resource_spans);
+        return out.buffer[0..out.len];
+    }
+
+    fn find(self: *Exporter, id: cb.CallId) ?*Slot {
+        for (self.slots) |*slot| if (slot.used and slot.owner == null and std.mem.eql(u8, &slot.call_id, &id)) return slot;
+        return null;
+    }
+
+    /// Opens a span named `name ++ suffix`, nested the way OpenInference
+    /// nests it: under the parent call's open adapter span, else under its
+    /// inner `Predict(...)` span, else under the parent call's span.
+    fn open(self: *Exporter, call: *const cb.Call, parent_call: ?*Slot, name: []const u8, suffix: []const u8) ?*Slot {
+        const slot = for (self.slots) |*slot| {
+            if (!slot.used) break slot;
+        } else {
+            self.dropped_spans += 1;
+            return null;
+        };
+        var id: [16]u8 = undefined;
+        _ = std.fmt.hexToBytes(&id, &call.id) catch unreachable;
+        const keep = slot.attributes;
+        slot.* = .{ .used = true, .call_id = call.id, .start_ns = call.start_ns, .span_id = id[8..16].*, .attributes = keep };
+        const text = std.fmt.bufPrint(&slot.name, "{s}{s}", .{ name[0..@min(name.len, slot.name.len - suffix.len)], suffix }) catch unreachable;
+        slot.name_len = text.len;
+        if (parent_call) |parent| {
+            slot.trace_id = parent.trace_id;
+            slot.parent = if (parent.adapter) |adapter| adapter.span_id else parent.inner orelse parent.span_id;
+        } else slot.trace_id = id;
+        return slot;
+    }
+
+    fn parentOf(self: *Exporter, call: *const cb.Call) ?*Slot {
+        return self.find(call.parent orelse return null);
+    }
+
+    fn close(self: *Exporter, slot: *Slot, failure: ?anyerror) void {
+        defer slot.used = false;
+        if (slot.adapter) |adapter| self.close(adapter, failure);
+        if (slot.owner) |owner| owner.adapter = null;
+        const end_ns = @max(std.Io.Clock.real.now(self.io).nanoseconds, slot.start_ns);
+        const name = slot.name[0..slot.name_len];
+        if (slot.inner) |inner| {
+            var inner_name: [192]u8 = undefined;
+            self.append(slot, std.fmt.bufPrint(&inner_name, "Predict({s}).forward", .{dynamic_signature_name}) catch unreachable, inner, slot.span_id, end_ns, failure);
+        }
+        self.append(slot, name, slot.span_id, slot.parent, end_ns, failure);
+    }
+
+    fn append(self: *Exporter, slot: *const Slot, name: []const u8, span_id: [8]u8, parent: ?[8]u8, end_ns: i96, failure: ?anyerror) void {
+        const bytes = self.encodeSpan(slot, name, span_id, parent, end_ns, failure) catch {
+            self.dropped_spans += 1;
+            return;
+        };
+        if (self.batch_len + bytes.len > self.batch.len) self.flushLocked();
+        @memcpy(self.batch[self.batch_len..][0..bytes.len], bytes);
+        self.batch_len += bytes.len;
+    }
+
+    /// One `ScopeSpans.spans` record (field 2) holding a `Span`.
+    fn encodeSpan(self: *Exporter, slot: *const Slot, name: []const u8, span_id: [8]u8, parent: ?[8]u8, end_ns: i96, failure: ?anyerror) Proto.Error![]const u8 {
+        var out: Proto = .{ .buffer = self.span };
+        const span = try out.begin(2);
+        try out.bytes(1, &slot.trace_id);
+        try out.bytes(2, &span_id);
+        if (parent) |id| try out.bytes(4, &id);
+        try out.string(5, name);
+        try out.varint(6, 1);
+        try out.fixed64(7, @intCast(@max(slot.start_ns, 0)));
+        try out.fixed64(8, @intCast(@max(end_ns, 0)));
+        try out.raw(slot.attributes[0..slot.len]);
+        if (slot.dropped > 0) try out.varint(10, slot.dropped);
+        const status = try out.begin(15);
+        if (failure) |err| {
+            try out.string(2, @errorName(err));
+            try out.varint(3, 2);
+        } else try out.varint(3, 1);
+        try out.end(status);
+        try out.end(span);
+        return out.buffer[0..out.len];
+    }
+
+    fn addAttribute(self: *Exporter, slot: *Slot, key: []const u8, item: Attribute) void {
+        _ = self;
+        var out: Proto = .{ .buffer = slot.attributes, .len = slot.len };
+        attribute(&out, key, item) catch {
+            slot.dropped += 1;
+            return;
+        };
+        slot.len = out.len;
+    }
+
+    /// Renders JSON into the bounded value buffer, cut at a UTF-8 boundary.
+    fn renderJson(self: *Exporter, payload: anytype) []const u8 {
+        var fixed: Writer = .fixed(self.value);
+        var scratch: std.heap.FixedBufferAllocator = .init(self.scratch);
+        var json: std.json.Stringify = .{ .writer = &fixed };
+        payload.write(scratch.allocator(), &json) catch {};
+        return utf8Prefix(fixed.buffered());
+    }
+
+    fn addJson(self: *Exporter, slot: *Slot, key: []const u8, mime_key: []const u8, payload: anytype) void {
+        self.addAttribute(slot, key, .{ .string = self.renderJson(payload) });
+        self.addAttribute(slot, mime_key, .{ .string = "application/json" });
+    }
+
+    fn addText(self: *Exporter, slot: *Slot, key: []const u8, mime_key: []const u8, text: []const u8) void {
+        self.addAttribute(slot, key, .{ .string = utf8Prefix(text[0..@min(text.len, self.config.value_bytes_max)]) });
+        self.addAttribute(slot, mime_key, .{ .string = "text/plain" });
+    }
+
+    fn startAttributes(self: *Exporter, slot: *Slot, comptime kind: cb.Kind, payload: StartOf(kind)) void {
+        const span_kind = switch (kind) {
+            .lm => "LLM",
+            .tool => "TOOL",
+            .module, .adapter_format, .adapter_parse => "CHAIN",
+        };
+        self.addAttribute(slot, "openinference.span.kind", .{ .string = span_kind });
+        switch (kind) {
+            .module => if (payload.inputs_json) |inputs| self.addJson(slot, "input.value", "input.mime_type", inputs),
+            .lm => {
+                if (payload.instance.modelName()) |model| self.addAttribute(slot, "llm.model_name", .{ .string = model });
+                self.addJson(slot, "input.value", "input.mime_type", Messages{ .messages = payload.request.messages });
+                self.addJson(slot, "llm.invocation_parameters", "dszig.invocation_parameters.mime_type", Options{ .options = payload.request.options });
+                var key_buffer: [96]u8 = undefined;
+                for (payload.request.messages, 0..) |message, i| {
+                    self.addAttribute(slot, indexed(&key_buffer, "llm.input_messages", i, "message.role"), .{ .string = message.role.name() });
+                    switch (message.content) {
+                        .text => |text| self.addAttribute(slot, indexed(&key_buffer, "llm.input_messages", i, "message.content"), .{
+                            .string = utf8Prefix(text[0..@min(text.len, self.config.value_bytes_max)]),
+                        }),
+                        .parts => {},
+                    }
+                }
+            },
+            .adapter_format => self.addJson(slot, "input.value", "input.mime_type", FormatInputs{ .start = payload }),
+            .adapter_parse => self.addText(slot, "input.value", "input.mime_type", payload.completion),
+            .tool => {
+                self.addAttribute(slot, "tool.name", .{ .string = payload.name });
+                self.addJson(slot, "input.value", "input.mime_type", RecordJson{ .record = payload.args });
+            },
+        }
+    }
+
+    fn endAttributes(self: *Exporter, slot: *Slot, comptime kind: cb.Kind, output: OutputOf(kind)) void {
+        switch (kind) {
+            .module => if (output.json) |json| self.addJson(slot, "output.value", "output.mime_type", json),
+            .lm => {
+                self.addJson(slot, "output.value", "output.mime_type", Completions{ .completions = output });
+                var key_buffer: [96]u8 = undefined;
+                for (output, 0..) |completion, i| {
+                    self.addAttribute(slot, indexed(&key_buffer, "llm.output_messages", i, "message.role"), .{ .string = "assistant" });
+                    if (completion.text) |text| self.addAttribute(slot, indexed(&key_buffer, "llm.output_messages", i, "message.content"), .{
+                        .string = utf8Prefix(text[0..@min(text.len, self.config.value_bytes_max)]),
+                    });
+                }
+                if (output.len > 0) {
+                    const usage = output[0].metadata.usage;
+                    const counts = [_]struct { []const u8, Value }{
+                        .{ "llm.token_count.prompt", usage.input_tokens },
+                        .{ "llm.token_count.completion", usage.output_tokens },
+                        .{ "llm.token_count.total", usage.total_tokens },
+                    };
+                    for (counts) |count| if (count[1] == .integer) self.addAttribute(slot, count[0], .{ .int = count[1].integer });
+                }
+            },
+            .adapter_format => unreachable,
+            .adapter_parse => self.addJson(slot, "output.value", "output.mime_type", RecordJson{ .record = output }),
+            .tool => self.addJson(slot, "output.value", "output.mime_type", ValueJson{ .value = output }),
+        }
+    }
+
+    fn Hooks(comptime kind: cb.Kind) type {
+        return struct {
+            fn start(ptr: *anyopaque, call: *const cb.Call, payload: StartOf(kind)) anyerror!void {
+                const self: *Exporter = @ptrCast(@alignCast(ptr));
+                self.mutex.lockUncancelable(self.io);
+                defer self.mutex.unlock(self.io);
+                const parent = self.parentOf(call);
+                switch (kind) {
+                    // OpenInference has no parse span; the adapter span covers it.
+                    .adapter_parse => return,
+                    .adapter_format => {
+                        if (parent) |module| if (module.adapter) |stale| self.close(stale, null);
+                        const slot = self.open(call, parent, call.name, ".__call__") orelse return;
+                        if (parent) |module| {
+                            module.adapter = slot;
+                            slot.owner = module;
+                        }
+                        self.startAttributes(slot, kind, payload);
+                    },
+                    .module => {
+                        const slot = self.open(call, parent, call.name, ".forward") orelse return;
+                        if (std.mem.eql(u8, call.name, "Predict")) {
+                            var inner = slot.span_id;
+                            inner[0] ^= 0xff;
+                            slot.inner = inner;
+                        }
+                        self.startAttributes(slot, kind, payload);
+                    },
+                    .lm, .tool => {
+                        const slot = self.open(call, parent, call.name, ".__call__") orelse return;
+                        self.startAttributes(slot, kind, payload);
+                    },
+                }
+            }
+
+            fn end(ptr: *anyopaque, call: *const cb.Call, outcome: EndOf(kind)) anyerror!void {
+                const self: *Exporter = @ptrCast(@alignCast(ptr));
+                self.mutex.lockUncancelable(self.io);
+                defer self.mutex.unlock(self.io);
+                const slot = switch (kind) {
+                    .adapter_format, .adapter_parse => blk: {
+                        const module = self.parentOf(call) orelse return;
+                        const adapter = module.adapter orelse return;
+                        if (kind == .adapter_format and outcome == .output) return;
+                        break :blk adapter;
+                    },
+                    else => self.find(call.id) orelse return,
+                };
+                switch (outcome) {
+                    .output => |output| {
+                        self.endAttributes(slot, kind, output);
+                        self.close(slot, null);
+                    },
+                    .failure => |err| {
+                        self.addAttribute(slot, "exception.type", .{ .string = @errorName(err) });
+                        self.close(slot, err);
+                    },
+                }
+            }
+        };
+    }
+};
+
+const StartOf = cb.StartOf;
+const EndOf = cb.EndOf;
+
+fn OutputOf(comptime kind: cb.Kind) type {
+    return @FieldType(EndOf(kind), "output");
+}
+
+/// Source names a dynamically built signature `StringSignature`; native
+/// signatures are comptime types with no class name, so every inner Predict
+/// span uses it.
+const dynamic_signature_name = "StringSignature";
+
+fn indexed(buffer: *[96]u8, prefix: []const u8, index: usize, suffix: []const u8) []const u8 {
+    return std.fmt.bufPrint(buffer, "{s}.{d}.{s}", .{ prefix, index, suffix }) catch unreachable;
+}
+
+fn utf8Prefix(text: []const u8) []const u8 {
+    var end = text.len;
+    while (end > 0 and !std.unicode.utf8ValidateSlice(text[0..end])) end -= 1;
+    return text[0..end];
+}
+
+const Messages = struct {
+    messages: []const @import("adapter.zig").Message,
+    fn write(self: Messages, _: Allocator, json: *std.json.Stringify) anyerror!void {
+        try json.beginArray();
+        for (self.messages) |message| {
+            try json.beginObject();
+            try json.objectField("role");
+            try json.write(message.role.name());
+            try json.objectField("content");
+            switch (message.content) {
+                .text => |text| try json.write(text),
+                .parts => |parts| try json.write(parts),
+            }
+            try json.endObject();
+        }
+        try json.endArray();
+    }
+};
+
+const Options = struct {
+    options: lm.Options,
+    fn write(self: Options, _: Allocator, json: *std.json.Stringify) anyerror!void {
+        try json.write(self.options);
+    }
+};
+
+const Completions = struct {
+    completions: []const lm.Completion,
+    fn write(self: Completions, _: Allocator, json: *std.json.Stringify) anyerror!void {
+        try json.beginArray();
+        for (self.completions) |completion| try json.write(completion.text);
+        try json.endArray();
+    }
+};
+
+const FormatInputs = struct {
+    start: cb.FormatStart,
+    fn write(self: FormatInputs, _: Allocator, json: *std.json.Stringify) anyerror!void {
+        try json.beginObject();
+        try json.objectField("demos");
+        try json.beginArray();
+        for (self.start.demos) |demo| try json.write(Value{ .object = demo });
+        try json.endArray();
+        try json.objectField("inputs");
+        try json.write(Value{ .object = self.start.inputs.* });
+        try json.endObject();
+    }
+};
+
+const RecordJson = struct {
+    record: *const @import("value.zig").Record,
+    fn write(self: RecordJson, _: Allocator, json: *std.json.Stringify) anyerror!void {
+        try json.write(Value{ .object = self.record.* });
+    }
+};
+
+const ValueJson = struct {
+    value: *const Value,
+    fn write(self: ValueJson, _: Allocator, json: *std.json.Stringify) anyerror!void {
+        try json.write(self.value.*);
+    }
+};
+
+const Attribute = union(enum) { string: []const u8, int: i64 };
+
+/// `KeyValue` as `Span.attributes` (field 9) or `Resource.attributes`
+/// (field 1, written by the caller's framing).
+fn attribute(out: *Proto, key: []const u8, item: Attribute) Proto.Error!void {
+    return keyValue(out, 9, key, item);
+}
+
+fn keyValue(out: *Proto, field: u32, key: []const u8, item: Attribute) Proto.Error!void {
+    const mark = out.len;
+    errdefer out.len = mark;
+    const kv = try out.begin(field);
+    try out.string(1, key);
+    const any = try out.begin(2);
+    switch (item) {
+        .string => |text| try out.string(1, text),
+        .int => |n| try out.varint(3, @bitCast(n)),
+    }
+    try out.end(any);
+    try out.end(kv);
+}
+
+/// Minimal protobuf writer into a fixed buffer. Nested messages reserve a
+/// five-byte length and are moved down once their size is known.
+const Proto = struct {
+    buffer: []u8,
+    len: usize = 0,
+
+    const Error = error{OutOfMemory};
+    const Mark = struct { start: usize, field: u32 };
+
+    fn byte(self: *Proto, b: u8) Error!void {
+        if (self.len == self.buffer.len) return error.OutOfMemory;
+        self.buffer[self.len] = b;
+        self.len += 1;
+    }
+
+    fn rawVarint(self: *Proto, value: u64) Error!void {
+        var v = value;
+        while (v >= 0x80) : (v >>= 7) try self.byte(@as(u8, @truncate(v)) | 0x80);
+        try self.byte(@truncate(v));
+    }
+
+    fn tag(self: *Proto, field: u32, wire: u3) Error!void {
+        try self.rawVarint((@as(u64, field) << 3) | wire);
+    }
+
+    fn varint(self: *Proto, field: u32, value: u64) Error!void {
+        try self.tag(field, 0);
+        try self.rawVarint(value);
+    }
+
+    fn fixed64(self: *Proto, field: u32, value: u64) Error!void {
+        try self.tag(field, 1);
+        if (self.buffer.len - self.len < 8) return error.OutOfMemory;
+        std.mem.writeInt(u64, self.buffer[self.len..][0..8], value, .little);
+        self.len += 8;
+    }
+
+    fn bytes(self: *Proto, field: u32, data: []const u8) Error!void {
+        try self.tag(field, 2);
+        try self.rawVarint(data.len);
+        try self.raw(data);
+    }
+
+    fn string(self: *Proto, field: u32, text: []const u8) Error!void {
+        return self.bytes(field, text);
+    }
+
+    fn raw(self: *Proto, data: []const u8) Error!void {
+        if (self.buffer.len - self.len < data.len) return error.OutOfMemory;
+        @memcpy(self.buffer[self.len..][0..data.len], data);
+        self.len += data.len;
+    }
+
+    fn begin(self: *Proto, field: u32) Error!Mark {
+        try self.tag(field, 2);
+        const start = self.len;
+        if (self.buffer.len - self.len < 5) return error.OutOfMemory;
+        self.len += 5;
+        return .{ .start = start, .field = field };
+    }
+
+    fn end(self: *Proto, mark: Mark) Error!void {
+        const body_start = mark.start + 5;
+        const size = self.len - body_start;
+        var prefix: [10]u8 = undefined;
+        var n: usize = 0;
+        var v: u64 = size;
+        while (v >= 0x80) : (v >>= 7) {
+            prefix[n] = @as(u8, @truncate(v)) | 0x80;
+            n += 1;
+        }
+        prefix[n] = @truncate(v);
+        n += 1;
+        assert(n <= 5);
+        std.mem.copyForwards(u8, self.buffer[mark.start + n ..][0..size], self.buffer[body_start..][0..size]);
+        @memcpy(self.buffer[mark.start..][0..n], prefix[0..n]);
+        self.len = mark.start + n + size;
+    }
+};
+
+const testing = std.testing;
+
+const Capture = struct {
+    body: [64 * 1024]u8 = undefined,
+    len: usize = 0,
+    sends: usize = 0,
+
+    fn sink(self: *Capture) Sink {
+        return .{ .ptr = self, .send = send };
+    }
+
+    fn send(ptr: *anyopaque, body: []const u8) anyerror!void {
+        const self: *Capture = @ptrCast(@alignCast(ptr));
+        @memcpy(self.body[self.len..][0..body.len], body);
+        self.len += body.len;
+        self.sends += 1;
+    }
+};
+
+/// Records `kind:phase` events and the ids it sees; fails on every hook to
+/// prove handler errors never reach the program.
+const Recorder = struct {
+    events: [64][32]u8 = undefined,
+    lens: [64]usize = undefined,
+    calls: [64]cb.Call = undefined,
+    count: usize = 0,
+
+    fn note(self: *Recorder, call: *const cb.Call, phase: []const u8) void {
+        const text = std.fmt.bufPrint(&self.events[self.count], "{s}:{s}:{s}", .{ @tagName(call.kind), phase, call.name }) catch unreachable;
+        self.lens[self.count] = text.len;
+        self.calls[self.count] = call.*;
+        self.count += 1;
+    }
+
+    fn event(self: *const Recorder, i: usize) []const u8 {
+        return self.events[i][0..self.lens[i]];
+    }
+
+    fn handler(self: *Recorder) cb.BaseCallback {
+        return .{
+            .ptr = self,
+            .name = "Recorder",
+            .on_module_start = Hook(cb.ModuleStart, "start").f,
+            .on_module_end = Hook(cb.ModuleEnd, "end").f,
+            .on_lm_start = Hook(cb.LMStart, "start").f,
+            .on_lm_end = Hook(cb.LMEnd, "end").f,
+            .on_adapter_format_start = Hook(cb.FormatStart, "start").f,
+            .on_adapter_format_end = Hook(cb.FormatEnd, "end").f,
+            .on_adapter_parse_start = Hook(cb.ParseStart, "start").f,
+            .on_adapter_parse_end = Hook(cb.ParseEnd, "end").f,
+            .on_tool_start = Hook(cb.ToolStart, "start").f,
+            .on_tool_end = Hook(cb.ToolEnd, "end").f,
+        };
+    }
+
+    fn Hook(comptime P: type, comptime phase: []const u8) type {
+        return struct {
+            fn f(ptr: *anyopaque, call: *const cb.Call, payload: P) anyerror!void {
+                const self: *Recorder = @ptrCast(@alignCast(ptr));
+                const failed = if (comptime @hasField(P, "failure")) payload == .failure else false;
+                self.note(call, if (failed) "fail" else phase);
+                return error.HandlerBroke;
+            }
+        };
+    }
+};
+
+/// Minimal OTLP reader for tests: walks length-delimited fields.
+const Reader = struct {
+    data: []const u8,
+    pos: usize = 0,
+
+    fn varint(self: *Reader) u64 {
+        var result: u64 = 0;
+        var shift: u6 = 0;
+        while (true) : (shift += 7) {
+            const b = self.data[self.pos];
+            self.pos += 1;
+            result |= @as(u64, b & 0x7f) << shift;
+            if (b < 0x80) return result;
+        }
+    }
+
+    const Field = struct { number: u64, wire: u3, bytes: []const u8 = &.{}, int: u64 = 0 };
+
+    fn next(self: *Reader) ?Field {
+        if (self.pos >= self.data.len) return null;
+        const key = self.varint();
+        const wire: u3 = @truncate(key);
+        var field: Field = .{ .number = key >> 3, .wire = wire };
+        switch (wire) {
+            0 => field.int = self.varint(),
+            1 => {
+                field.int = std.mem.readInt(u64, self.data[self.pos..][0..8], .little);
+                self.pos += 8;
+            },
+            2 => {
+                const n = self.varint();
+                field.bytes = self.data[self.pos..][0..n];
+                self.pos += n;
+            },
+            else => unreachable,
+        }
+        return field;
+    }
+
+    fn get(data: []const u8, number: u64) ?Field {
+        var reader: Reader = .{ .data = data };
+        while (reader.next()) |field| if (field.number == number) return field;
+        return null;
+    }
+};
+
+const TestSpan = struct { name: []const u8, span_id: []const u8, parent: []const u8, trace_id: []const u8, kind: []const u8, status: u64 };
+
+fn decodeSpans(body: []const u8, out: []TestSpan) usize {
+    var count: usize = 0;
+    const resource_spans = Reader.get(body, 1).?.bytes;
+    const service = Reader.get(Reader.get(Reader.get(resource_spans, 1).?.bytes, 1).?.bytes, 2).?.bytes;
+    std.debug.assert(std.mem.eql(u8, Reader.get(service, 1).?.bytes, "dszig-test"));
+    var scopes: Reader = .{ .data = resource_spans };
+    while (scopes.next()) |scope| {
+        if (scope.number != 2) continue;
+        var spans: Reader = .{ .data = scope.bytes };
+        while (spans.next()) |span| {
+            if (span.number != 2) continue;
+            var item: TestSpan = .{
+                .name = Reader.get(span.bytes, 5).?.bytes,
+                .span_id = Reader.get(span.bytes, 2).?.bytes,
+                .trace_id = Reader.get(span.bytes, 1).?.bytes,
+                .parent = if (Reader.get(span.bytes, 4)) |p| p.bytes else &.{},
+                .kind = "",
+                .status = Reader.get(Reader.get(span.bytes, 15).?.bytes, 3).?.int,
+            };
+            var attributes: Reader = .{ .data = span.bytes };
+            while (attributes.next()) |kv| {
+                if (kv.number != 9) continue;
+                if (std.mem.eql(u8, Reader.get(kv.bytes, 1).?.bytes, "openinference.span.kind"))
+                    item.kind = Reader.get(Reader.get(kv.bytes, 2).?.bytes, 1).?.bytes;
+            }
+            out[count] = item;
+            count += 1;
+        }
+    }
+    return count;
+}
+
+test "callbacks and OTLP spans follow DSPy nesting for a ReAct tool call" {
+    const react = @import("react.zig");
+    const predict = @import("predict.zig");
+    const signature = @import("signature.zig");
+    const Sig = signature.Signature(struct {
+        pub const Input = struct { question: []const u8 };
+        pub const Output = struct { answer: []const u8 };
+    });
+    const Tools = struct {
+        fn lookup(_: @import("predict.zig").Context, _: *const @import("value.zig").Record) react.ToolError!Value {
+            return .{ .string = "Paris" };
+        }
+    };
+    const lookup: react.Tool = comptime .{
+        .name = "lookup",
+        .args = &.{.{ .name = "city", .schema_type = "string" }},
+        .func = Tools.lookup,
+    };
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var script: lm.ScriptedLM = .{ .responses = &.{
+        "{\"next_thought\":\"Look up.\",\"tool_calls\":{\"tool_calls\":[{\"name\":\"lookup\",\"args\":{\"city\":\"France\"}}]}}",
+        "{\"next_thought\":\"Done.\",\"tool_calls\":{\"tool_calls\":[{\"name\":\"submit\",\"args\":{\"answer\":\"Paris\"}}]}}",
+    } };
+    var capture: Capture = .{};
+    var exporter: Exporter = try .init(testing.allocator, testing.io, capture.sink(), .{
+        .service_name = "dszig-test",
+        .spans_max = 16,
+        .span_bytes_max = 4096,
+        .batch_bytes_max = 32 * 1024,
+        .value_bytes_max = 512,
+    });
+    defer exporter.deinit();
+    var recorder: Recorder = .{};
+    const handlers = [_]cb.BaseCallback{ recorder.handler(), exporter.callback() };
+    const settings: cb.Settings = .{ .handlers = &handlers, .io = testing.io };
+    const agent = try react.ReActIters(Sig, &.{lookup}, 2).init(arena);
+    const output = try predict.callProgram(&agent, .{
+        .workspace = @import("workspace.zig").forTests(),
+        .arena = arena,
+        .lm = script.lm(),
+        .adapter = .json,
+        .json_fallback = false,
+        .callbacks = &settings,
+    }, .{ .question = "Capital of France?" });
+    try testing.expectEqualStrings("Paris", output.fields().answer);
+
+    var tool_index: ?usize = null;
+    var lm_starts: usize = 0;
+    for (0..recorder.count) |i| {
+        const call = recorder.calls[i];
+        if (call.kind == .tool and tool_index == null) tool_index = i;
+        if (std.mem.startsWith(u8, recorder.event(i), "lm:start")) lm_starts += 1;
+        const root = std.mem.eql(u8, &call.id, &recorder.calls[0].id);
+        try testing.expectEqual(root, call.parent == null);
+        if (std.mem.endsWith(u8, recorder.event(i), ":end") or std.mem.indexOf(u8, recorder.event(i), ":end:") != null) {
+            const start = for (0..i) |j| {
+                if (std.mem.eql(u8, &recorder.calls[j].id, &call.id)) break j;
+            } else return error.EndWithoutStart;
+            try testing.expect(std.mem.indexOf(u8, recorder.event(start), ":start:") != null);
+        }
+    }
+    try testing.expectEqualStrings("module:start:ReAct", recorder.event(0));
+    try testing.expectEqualStrings("module:end:ReAct", recorder.event(recorder.count - 1));
+    try testing.expect(recorder.calls[0].parent == null);
+    try testing.expectEqualStrings("tool:start:lookup", recorder.event(tool_index.?));
+    try testing.expectEqualStrings("module:start:Predict", recorder.event(1));
+    var predict_modules: usize = 0;
+    for (0..recorder.count) |i| predict_modules += @intFromBool(std.mem.eql(u8, recorder.event(i), "module:start:Predict"));
+    try testing.expectEqual(lm_starts, predict_modules);
+    try testing.expect(lm_starts >= 2);
+
+    exporter.flush();
+    try testing.expectEqual(@as(usize, 1), capture.sends);
+    var spans: [64]TestSpan = undefined;
+    const n = decodeSpans(capture.body[0..capture.len], &spans);
+    try testing.expectEqual(recorder.count / 2, n);
+    var root: ?TestSpan = null;
+    for (spans[0..n]) |span| {
+        try testing.expectEqual(@as(u64, 1), span.status);
+        if (span.parent.len == 0) {
+            try testing.expect(root == null);
+            root = span;
+        } else {
+            const parent = for (spans[0..n]) |other| {
+                if (std.mem.eql(u8, other.span_id, span.parent)) break other;
+            } else return error.MissingParentSpan;
+            try testing.expectEqualSlices(u8, parent.trace_id, span.trace_id);
+        }
+        const tool = std.mem.eql(u8, span.name, "lookup.__call__") or std.mem.eql(u8, span.name, "submit.__call__");
+        const expected: []const u8 = if (std.mem.endsWith(u8, span.name, "LM.__call__")) "LLM" else if (tool) "TOOL" else "CHAIN";
+        try testing.expectEqualStrings(expected, span.kind);
+    }
+    try testing.expectEqualStrings("ReAct.forward", root.?.name);
+}
+
+test "LM failures end callbacks and spans with the original error" {
+    const predict = @import("predict.zig");
+    const signature = @import("signature.zig");
+    const Sig = signature.Signature(struct {
+        pub const Input = struct { question: []const u8 };
+        pub const Output = struct { answer: []const u8 };
+    });
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    var script: lm.ScriptedLM = .{ .responses = &.{} };
+    var capture: Capture = .{};
+    var exporter: Exporter = try .init(testing.allocator, testing.io, capture.sink(), .{
+        .service_name = "dszig-test",
+        .spans_max = 4,
+        .span_bytes_max = 2048,
+        .batch_bytes_max = 16 * 1024,
+        .value_bytes_max = 256,
+    });
+    defer exporter.deinit();
+    var recorder: Recorder = .{};
+    const handlers = [_]cb.BaseCallback{ recorder.handler(), exporter.callback() };
+    const settings: cb.Settings = .{ .handlers = &handlers, .io = testing.io };
+    var direct: lm.ScriptedLM = .{ .responses = &.{} };
+    const expected = (predict.Predict(Sig){}).forward(.{
+        .workspace = @import("workspace.zig").forTests(),
+        .arena = memory.allocator(),
+        .lm = direct.lm(),
+    }, .{ .question = "q" });
+    const result = (predict.Predict(Sig){}).call(.{
+        .workspace = @import("workspace.zig").forTests(),
+        .arena = memory.allocator(),
+        .lm = script.lm(),
+        .callbacks = &settings,
+    }, .{ .question = "q" });
+    try testing.expectError(error.ScriptExhausted, expected);
+    try testing.expectError(error.ScriptExhausted, result);
+    try testing.expectEqualStrings("module:fail:Predict", recorder.event(recorder.count - 1));
+    var saw_lm_fail = false;
+    for (0..recorder.count) |i| saw_lm_fail = saw_lm_fail or std.mem.eql(u8, recorder.event(i), "lm:fail:LM");
+    try testing.expect(saw_lm_fail);
+    exporter.flush();
+    var spans: [8]TestSpan = undefined;
+    const n = decodeSpans(capture.body[0..capture.len], &spans);
+    try testing.expectEqual(@as(usize, 4), n);
+    for (spans[0..n]) |span| try testing.expectEqual(@as(u64, 2), span.status);
+}
+
+test "exporter drops spans beyond its slots and keeps the program running" {
+    var capture: Capture = .{};
+    var exporter: Exporter = try .init(testing.allocator, testing.io, capture.sink(), .{
+        .service_name = "dszig-test",
+        .spans_max = 1,
+        .span_bytes_max = 256,
+        .batch_bytes_max = 1024,
+    });
+    defer exporter.deinit();
+    const hooks = exporter.callback();
+    const record: @import("value.zig").Record = .empty;
+    const outer: cb.Call = .{ .id = "0123456789abcdef0123456789abcdef".*, .parent = null, .kind = .tool, .name = "outer", .start_ns = 1 };
+    const inner: cb.Call = .{ .id = "fedcba9876543210fedcba9876543210".*, .parent = outer.id, .kind = .tool, .name = "inner", .start_ns = 2 };
+    try hooks.on_tool_start.?(hooks.ptr, &outer, .{ .name = "outer", .args = &record });
+    try hooks.on_tool_start.?(hooks.ptr, &inner, .{ .name = "inner", .args = &record });
+    try testing.expectEqual(@as(u64, 1), exporter.dropped_spans);
+    const done: Value = .null;
+    try hooks.on_tool_end.?(hooks.ptr, &inner, .{ .output = &done });
+    try hooks.on_tool_end.?(hooks.ptr, &outer, .{ .output = &done });
+    exporter.flush();
+    var spans: [2]TestSpan = undefined;
+    try testing.expectEqual(@as(usize, 1), decodeSpans(capture.body[0..capture.len], &spans));
+    try testing.expectEqualStrings("outer.__call__", spans[0].name);
+}
+
+test "OTLP request envelope fits any full batch" {
+    try testing.expectError(error.InvalidOtelConfig, Exporter.init(testing.allocator, testing.io, undefined, .{ .spans_max = 0 }));
+}

@@ -31,6 +31,8 @@ fi
 (cd "$root" && zig run "${zig_backend[@]}" --dep dszig -Mroot=tools/fewshot_options_consumer.zig -Mdszig=src/root.zig -- "$tmp/fewshot_options.json")
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/gepa_restart_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/gepa_restart_consumer")
 uv run --locked gepa_restart_oracle.py "$tmp/gepa_restart_consumer"
+(cd "$root" && zig run "${zig_backend[@]}" --dep dszig -Mroot=tools/otel_consumer.zig -Mdszig=src/root.zig -- "$tmp/otel.pb")
+uv run --locked otel_oracle.py "$tmp/otel.pb"
 uv run --locked gen_fixtures.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_optuna.py "$tmp/fixtures"
 uv run --locked gen_trace_selection.py "$tmp/fixtures"
