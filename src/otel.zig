@@ -442,7 +442,16 @@ pub const Exporter = struct {
     fn onEnd(self: *Exporter, event: *const cb.Event, comptime kind: Kind, outcome: @FieldType(cb.End, @tagName(kind))) void {
         const slot = switch (kind) {
             .adapter_format, .adapter_parse => blk: {
-                const module = self.parentOf(event) orelse return;
+                // A bare `forward` has no module span to carry the adapter
+                // span to its parse step, so it ends with the format call.
+                const module = self.parentOf(event) orelse {
+                    if (kind == .adapter_parse) return;
+                    const bare = self.find(event.call_id) orelse return;
+                    return self.close(bare, switch (outcome) {
+                        .output => null,
+                        .failure => |err| err,
+                    });
+                };
                 const adapter = module.adapter orelse return;
                 if (kind == .adapter_format and outcome == .output) return;
                 break :blk adapter;
@@ -958,6 +967,43 @@ test "exporter drops spans beyond its slots and keeps the program running" {
     var spans: [2]TestSpan = undefined;
     try testing.expectEqual(@as(usize, 1), decodeSpans(capture.body[0..capture.len], &spans));
     try testing.expectEqualStrings("outer.__call__", spans[0].name);
+}
+
+test "bare Predict.forward calls free their adapter span slots" {
+    const predict = @import("predict.zig");
+    const signature = @import("signature.zig");
+    const Sig = signature.Signature(struct {
+        pub const Input = struct { question: []const u8 };
+        pub const Output = struct { answer: []const u8 };
+    });
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var capture: Capture = .{};
+    var exporter: Exporter = try .init(testing.allocator, testing.io, capture.sink(), .{
+        .service_name = "dszig-test",
+        .spans_max = 4,
+        .span_bytes_max = 4096,
+        .batch_bytes_max = 32 * 1024,
+        .value_bytes_max = 512,
+    });
+    defer exporter.deinit();
+    const handlers = [_]cb.Callback{exporter.callback()};
+    const program: predict.Predict(Sig) = .{};
+    for (0..8) |_| {
+        var script: lm.ScriptedLM = .{ .responses = &.{"{\"answer\":\"Paris\"}"} };
+        const output = try program.forward(.{
+            .workspace = @import("workspace.zig").forTests(),
+            .arena = arena,
+            .lm = script.lm(),
+            .adapter = .json,
+            .json_fallback = false,
+            .callbacks = &handlers,
+        }, .{ .question = "Capital of France?" });
+        try testing.expectEqualStrings("Paris", output.answer);
+    }
+    try testing.expectEqual(@as(u64, 0), exporter.dropped_spans);
+    for (exporter.slots) |slot| try testing.expect(!slot.used);
 }
 
 test "OTLP request envelope fits any full batch" {
