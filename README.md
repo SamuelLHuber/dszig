@@ -4760,13 +4760,13 @@ DSZig has the same three layers DSPy 3.5.0 has, on caller-reserved memory.
 | Layer | DSPy 3.5.0 | DSZig | Leaves the process? | Check |
 |---|---|---|---|---|
 | History | `dspy.inspect_history()`, global list capped at 10,000 | `HistoryLog` on `Context.history`: FIFO over a fixed byte buffer and at most 10,000 entry slots; `inspect` renders, `dump`/`restore` persist JSONL | No (unless you `dump`) | Byte-exact `pretty_print_history` fixture, plain and colored |
-| Callbacks | `dspy.configure(callbacks=[...])`, `BaseCallback` | `callback.Settings` on `Context.callbacks`, `BaseCallback` with `on_module_start/end`, `on_lm_start/end`, `on_adapter_format_start/end`, `on_adapter_parse_start/end`, `on_tool_start/end` | Only through your handler | Order, nesting, failure and handler-error tests in `otel.zig` |
-| OTLP | OpenInference `DSPyInstrumentor` (Langfuse, Phoenix); MLflow autolog | `otel.Exporter`, a `BaseCallback` that sends OTLP/HTTP protobuf with OpenInference attributes | Yes | `otel_oracle.py`: same span tree, kinds, status and attribute keys as DSPyInstrumentor on DSPy 3.5.0 |
+| Callbacks | `dspy.configure(callbacks=[...])`, `BaseCallback` | `callback.Callback` list on `Context.callbacks` (plus per-instance `callbacks`); each `Event` is a start or end of `module`, `lm`, `adapter_format`, `adapter_parse`, `tool` or `evaluate`, DSPy's `on_*_start/end` hooks | Only through your handler | `tests/callback.zig` replays DSPy 3.5.0 callback fixtures; nesting and failure tests in `otel.zig` |
+| OTLP | OpenInference `DSPyInstrumentor` (Langfuse, Phoenix); MLflow autolog | `otel.Exporter`, a `callback.Callback` that sends OTLP/HTTP protobuf with OpenInference attributes | Yes | `otel_oracle.py`: same span tree, kinds, status and attribute keys as DSPyInstrumentor on DSPy 3.5.0 |
 
-Callback semantics follow `dspy/utils/callback.py`: handlers run in
-registration order, each call gets a UUID4 id and its parent's id, end hooks
-run on success and failure, and a handler error is logged and never replaces
-the result. `Module.__call__` (`dszig.call`, `Predict.call`) and each
+Callback semantics follow `dspy/utils/callback.py`: settings callbacks run
+before instance callbacks, in registration order; each call gets an id and its
+parent's id; end events run on success and failure; handlers return nothing,
+so they cannot replace the result. `Module.__call__` (`dszig.call`, `Predict.call`) and each
 sub-predictor call inside a composite module (e.g. ReAct) report a module call,
 as Source does; a bare `forward` does not.
 
@@ -4779,8 +4779,7 @@ var client: std.http.Client = .{ .allocator = gpa, .io = io };
 var phoenix: dszig.otel.HttpSink = .{ .client = &client, .endpoint = "http://localhost:6006/v1/traces" };
 var exporter: dszig.otel.Exporter = try .init(gpa, io, phoenix.sink(), .{ .service_name = "my-app" });
 defer exporter.deinit();
-const handlers = [_]dszig.BaseCallback{exporter.callback()};
-const callbacks: dszig.callback.Settings = .{ .handlers = &handlers, .io = io };
+const callbacks = [_]dszig.Callback{exporter.callback()};
 
 ctx.history = &history;
 ctx.callbacks = &callbacks;
