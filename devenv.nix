@@ -88,7 +88,7 @@ in
           # Both models accept only temperature 1; the transcripts record it.
           export DSZIG_LIVE_API=responses DSZIG_LIVE_TEMPERATURE=1 DSZIG_LIVE_COPRO_TEMPERATURE=1 \
             DSZIG_LIVE_REASONING=1 DSZIG_LIVE_RESPONSE_SCHEMA=1 DSZIG_LIVE_FUNCTION_CALLING=1
-          for model in ''${DSZIG_LIVE_MODELS:-gpt-5.6-luna gpt-6-luna}; do
+          for model in ''${DSZIG_LIVE_MODELS:-''${DSZIG_LIVE_MODEL:-gpt-5.6-luna gpt-6-luna}}; do
             export DSZIG_LIVE_MODEL="$model"
             (cd tools/dspy_reference && uv run --locked live.py \
               "../../tests/fixtures/live/dspy_3.5.0_$model.json" "openai/$model")
