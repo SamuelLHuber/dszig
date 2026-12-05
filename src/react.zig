@@ -67,21 +67,35 @@ pub const Tool = struct {
     args: []const Arg = &.{},
     func: *const fn (ctx: Context, args: *const Record) ToolError!Value,
     has_kwargs: bool = false,
+    /// Instance callbacks after the settings callbacks; comptime-known storage.
+    callbacks: []const callback.Callback = &.{},
 
     /// Shared native invocation, including typed argument normalization.
+    /// Status messages run inside the tool call's callbacks.
     pub fn call(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
-        if (ctx.status_sink == null and ctx.callbacks == null) return self.callCore(ctx, input);
-        const frame = callback.begin(ctx.callbacks, ctx.active_call, .tool, self.name, .{ .name = self.name, .args = input });
-        if (ctx.status_sink) |sink| sink.notify(.{ .tool_start = .{ .name = self.name, .input = input } });
-        var nested = ctx;
-        nested.active_call = callback.active(frame, ctx.active_call);
-        const result = self.callCore(nested, input);
+        const started = callback.start(ctx.callbacks, self.callbacks, ctx.active_call, .{ .tool = .{
+            .name = self.name,
+            .input = input,
+        } }) orelse return self.callStatus(ctx, input);
+        var inner = ctx;
+        inner.active_call = started.id;
+        const result = self.callStatus(inner, input);
         if (result) |output| {
-            if (ctx.status_sink) |sink| sink.notify(.{ .tool_end = .{ .output = output } });
-            callback.end(ctx.callbacks, frame, .tool, .{ .output = &output });
+            started.end(.{ .tool = .{ .output = output } });
         } else |failure| {
-            if (ctx.status_sink) |sink| sink.notify(.{ .tool_end = .{ .failure = failure } });
-            callback.end(ctx.callbacks, frame, .tool, .{ .failure = failure });
+            started.end(.{ .tool = .{ .failure = failure } });
+        }
+        return result;
+    }
+
+    fn callStatus(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+        const sink = ctx.status_sink orelse return self.callCore(ctx, input);
+        sink.notify(.{ .tool_start = .{ .name = self.name, .input = input } });
+        const result = self.callCore(ctx, input);
+        if (result) |output| {
+            sink.notify(.{ .tool_end = .{ .output = output } });
+        } else |failure| {
+            sink.notify(.{ .tool_end = .{ .failure = failure } });
         }
         return result;
     }

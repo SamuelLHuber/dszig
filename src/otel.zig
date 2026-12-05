@@ -6,8 +6,8 @@
 //! names); wire format is OTLP/HTTP protobuf
 //! (opentelemetry/proto/collector/trace/v1/trace_service.proto).
 //!
-//! `Exporter.callback()` is a `BaseCallback`: register it in
-//! `callback.Settings.handlers`. Every buffer is reserved once by `init`:
+//! `Exporter.callback()` is a `callback.Callback`: list it in
+//! `Context.callbacks` (`dspy.configure(callbacks=[...])`). Every buffer is reserved once by `init`:
 //! `spans_max` in-flight span slots of `span_bytes_max` each, one batch of
 //! `batch_bytes_max` finished spans and one request frame. Nothing grows
 //! afterwards. A full batch is sent before the next span is added; a span
@@ -76,7 +76,7 @@ pub const Config = struct {
 
 const Slot = struct {
     used: bool = false,
-    call_id: cb.CallId = undefined,
+    call_id: cb.CallId = 0,
     trace_id: [16]u8 = undefined,
     span_id: [8]u8 = undefined,
     parent: ?[8]u8 = null,
@@ -98,6 +98,7 @@ const Slot = struct {
 
 pub const Exporter = struct {
     allocator: Allocator,
+    trace_seed: [8]u8,
     io: std.Io,
     mutex: std.Io.Mutex = .init,
     config: Config,
@@ -141,7 +142,13 @@ pub const Exporter = struct {
         const value = rest[0..config.value_bytes_max];
         rest = rest[value.len..];
         assert(rest.len == scratch_bytes);
+        var trace_seed: [8]u8 = undefined;
+        io.randomSecure(&trace_seed) catch {
+            const now: u96 = @bitCast(std.Io.Clock.real.now(io).nanoseconds);
+            std.mem.writeInt(u64, &trace_seed, @truncate(now), .big);
+        };
         return .{
+            .trace_seed = trace_seed,
             .allocator = allocator,
             .io = io,
             .config = config,
@@ -164,21 +171,8 @@ pub const Exporter = struct {
         self.* = undefined;
     }
 
-    pub fn callback(self: *Exporter) cb.BaseCallback {
-        return .{
-            .ptr = self,
-            .name = "dszig.otel.Exporter",
-            .on_module_start = Hooks(.module).start,
-            .on_module_end = Hooks(.module).end,
-            .on_lm_start = Hooks(.lm).start,
-            .on_lm_end = Hooks(.lm).end,
-            .on_adapter_format_start = Hooks(.adapter_format).start,
-            .on_adapter_format_end = Hooks(.adapter_format).end,
-            .on_adapter_parse_start = Hooks(.adapter_parse).start,
-            .on_adapter_parse_end = Hooks(.adapter_parse).end,
-            .on_tool_start = Hooks(.tool).start,
-            .on_tool_end = Hooks(.tool).end,
-        };
+    pub fn callback(self: *Exporter) cb.Callback {
+        return .{ .context = self, .on_event = onEvent };
     }
 
     /// Sends the pending batch now.
@@ -220,35 +214,38 @@ pub const Exporter = struct {
     }
 
     fn find(self: *Exporter, id: cb.CallId) ?*Slot {
-        for (self.slots) |*slot| if (slot.used and slot.owner == null and std.mem.eql(u8, &slot.call_id, &id)) return slot;
+        for (self.slots) |*slot| if (slot.used and slot.owner == null and slot.call_id == id) return slot;
         return null;
     }
 
     /// Opens a span named `name ++ suffix`, nested the way OpenInference
     /// nests it: under the parent call's open adapter span, else under its
     /// inner `Predict(...)` span, else under the parent call's span.
-    fn open(self: *Exporter, call: *const cb.Call, parent_call: ?*Slot, name: []const u8, suffix: []const u8) ?*Slot {
+    fn open(self: *Exporter, event: *const cb.Event, parent_call: ?*Slot, name: []const u8, suffix: []const u8) ?*Slot {
         const slot = for (self.slots) |*slot| {
             if (!slot.used) break slot;
         } else {
             self.dropped_spans += 1;
             return null;
         };
-        var id: [16]u8 = undefined;
-        _ = std.fmt.hexToBytes(&id, &call.id) catch unreachable;
+        // Call ids count up from 1 per process; the random seed keeps span
+        // ids distinct across processes and makes each root's trace id unique.
+        var id: [8]u8 = undefined;
+        std.mem.writeInt(u64, &id, event.call_id ^ std.mem.readInt(u64, &self.trace_seed, .big), .big);
         const keep = slot.attributes;
-        slot.* = .{ .used = true, .call_id = call.id, .start_ns = call.start_ns, .span_id = id[8..16].*, .attributes = keep };
+        const start_ns = std.Io.Clock.real.now(self.io).nanoseconds;
+        slot.* = .{ .used = true, .call_id = event.call_id, .start_ns = start_ns, .span_id = id, .attributes = keep };
         const text = std.fmt.bufPrint(&slot.name, "{s}{s}", .{ name[0..@min(name.len, slot.name.len - suffix.len)], suffix }) catch unreachable;
         slot.name_len = text.len;
         if (parent_call) |parent| {
             slot.trace_id = parent.trace_id;
             slot.parent = if (parent.adapter) |adapter| adapter.span_id else parent.inner orelse parent.span_id;
-        } else slot.trace_id = id;
+        } else slot.trace_id = self.trace_seed ++ id;
         return slot;
     }
 
-    fn parentOf(self: *Exporter, call: *const cb.Call) ?*Slot {
-        return self.find(call.parent orelse return null);
+    fn parentOf(self: *Exporter, event: *const cb.Event) ?*Slot {
+        return self.find(event.parent_call_id orelse return null);
     }
 
     fn close(self: *Exporter, slot: *Slot, failure: ?anyerror) void {
@@ -331,11 +328,11 @@ pub const Exporter = struct {
         self.addAttribute(slot, mime_key, .{ .string = "text/plain" });
     }
 
-    fn startAttributes(self: *Exporter, slot: *Slot, comptime kind: cb.Kind, payload: StartOf(kind)) void {
+    fn startAttributes(self: *Exporter, slot: *Slot, comptime kind: Kind, payload: @FieldType(cb.Start, @tagName(kind))) void {
         const span_kind = switch (kind) {
             .lm => "LLM",
             .tool => "TOOL",
-            .module, .adapter_format, .adapter_parse => "CHAIN",
+            .module, .adapter_format, .adapter_parse, .evaluate => "CHAIN",
         };
         self.addAttribute(slot, "openinference.span.kind", .{ .string = span_kind });
         switch (kind) {
@@ -359,14 +356,15 @@ pub const Exporter = struct {
             .adapter_parse => self.addText(slot, "input.value", "input.mime_type", payload.completion),
             .tool => {
                 self.addAttribute(slot, "tool.name", .{ .string = payload.name });
-                self.addJson(slot, "input.value", "input.mime_type", RecordJson{ .record = payload.args });
+                self.addJson(slot, "input.value", "input.mime_type", RecordJson{ .record = payload.input });
             },
+            .evaluate => {},
         }
     }
 
-    fn endAttributes(self: *Exporter, slot: *Slot, comptime kind: cb.Kind, output: OutputOf(kind)) void {
+    fn endAttributes(self: *Exporter, slot: *Slot, comptime kind: Kind, output: anytype, output_json: ?cb.Json) void {
         switch (kind) {
-            .module => if (output.json) |json| self.addJson(slot, "output.value", "output.mime_type", json),
+            .module => if (output_json) |json| self.addJson(slot, "output.value", "output.mime_type", json),
             .lm => {
                 self.addJson(slot, "output.value", "output.mime_type", Completions{ .completions = output });
                 var key_buffer: [96]u8 = undefined;
@@ -386,81 +384,85 @@ pub const Exporter = struct {
                     for (counts) |count| if (count[1] == .integer) self.addAttribute(slot, count[0], .{ .int = count[1].integer });
                 }
             },
-            .adapter_format => unreachable,
+            .adapter_format, .evaluate => unreachable,
             .adapter_parse => self.addJson(slot, "output.value", "output.mime_type", RecordJson{ .record = output }),
-            .tool => self.addJson(slot, "output.value", "output.mime_type", ValueJson{ .value = output }),
+            .tool => self.addJson(slot, "output.value", "output.mime_type", ValueJson{ .value = &output }),
         }
     }
 
-    fn Hooks(comptime kind: cb.Kind) type {
-        return struct {
-            fn start(ptr: *anyopaque, call: *const cb.Call, payload: StartOf(kind)) anyerror!void {
-                const self: *Exporter = @ptrCast(@alignCast(ptr));
-                self.mutex.lockUncancelable(self.io);
-                defer self.mutex.unlock(self.io);
-                const parent = self.parentOf(call);
-                switch (kind) {
-                    // OpenInference has no parse span; the adapter span covers it.
-                    .adapter_parse => return,
-                    .adapter_format => {
-                        if (parent) |module| if (module.adapter) |stale| self.close(stale, null);
-                        const slot = self.open(call, parent, call.name, ".__call__") orelse return;
-                        if (parent) |module| {
-                            module.adapter = slot;
-                            slot.owner = module;
-                        }
-                        self.startAttributes(slot, kind, payload);
-                    },
-                    .module => {
-                        const slot = self.open(call, parent, call.name, ".forward") orelse return;
-                        if (std.mem.eql(u8, call.name, "Predict")) {
-                            var inner = slot.span_id;
-                            inner[0] ^= 0xff;
-                            slot.inner = inner;
-                        }
-                        self.startAttributes(slot, kind, payload);
-                    },
-                    .lm, .tool => {
-                        const slot = self.open(call, parent, call.name, ".__call__") orelse return;
-                        self.startAttributes(slot, kind, payload);
-                    },
-                }
-            }
+    fn onEvent(context: *anyopaque, event: *const cb.Event) void {
+        const self: *Exporter = @ptrCast(@alignCast(context));
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        switch (event.phase) {
+            // OpenInference does not trace `Evaluate`.
+            .start => |begin| switch (begin) {
+                .evaluate => {},
+                inline else => |payload, tag| self.onStart(event, comptime @field(Kind, @tagName(tag)), payload),
+            },
+            .end => |finish| switch (finish) {
+                .evaluate => {},
+                inline else => |outcome, tag| self.onEnd(event, comptime @field(Kind, @tagName(tag)), outcome),
+            },
+        }
+    }
 
-            fn end(ptr: *anyopaque, call: *const cb.Call, outcome: EndOf(kind)) anyerror!void {
-                const self: *Exporter = @ptrCast(@alignCast(ptr));
-                self.mutex.lockUncancelable(self.io);
-                defer self.mutex.unlock(self.io);
-                const slot = switch (kind) {
-                    .adapter_format, .adapter_parse => blk: {
-                        const module = self.parentOf(call) orelse return;
-                        const adapter = module.adapter orelse return;
-                        if (kind == .adapter_format and outcome == .output) return;
-                        break :blk adapter;
-                    },
-                    else => self.find(call.id) orelse return,
-                };
-                switch (outcome) {
-                    .output => |output| {
-                        self.endAttributes(slot, kind, output);
-                        self.close(slot, null);
-                    },
-                    .failure => |err| {
-                        self.addAttribute(slot, "exception.type", .{ .string = @errorName(err) });
-                        self.close(slot, err);
-                    },
+    fn onStart(self: *Exporter, event: *const cb.Event, comptime kind: Kind, payload: @FieldType(cb.Start, @tagName(kind))) void {
+        const parent = self.parentOf(event);
+        switch (kind) {
+            // OpenInference has no parse span; the adapter span covers it.
+            .adapter_parse, .evaluate => return,
+            .adapter_format => {
+                if (parent) |module| if (module.adapter) |stale| self.close(stale, null);
+                const slot = self.open(event, parent, payload.adapter.className(), ".__call__") orelse return;
+                if (parent) |module| {
+                    module.adapter = slot;
+                    slot.owner = module;
                 }
-            }
+                self.startAttributes(slot, kind, payload);
+            },
+            .module => {
+                const name = if (payload.class_name.len > 0) payload.class_name else payload.name;
+                const slot = self.open(event, parent, name, ".forward") orelse return;
+                if (std.mem.eql(u8, name, "Predict")) {
+                    var inner = slot.span_id;
+                    inner[0] ^= 0xff;
+                    slot.inner = inner;
+                }
+                self.startAttributes(slot, kind, payload);
+            },
+            .lm, .tool => {
+                const name = if (kind == .lm) "LM" else payload.name;
+                const slot = self.open(event, parent, name, ".__call__") orelse return;
+                self.startAttributes(slot, kind, payload);
+            },
+        }
+    }
+
+    fn onEnd(self: *Exporter, event: *const cb.Event, comptime kind: Kind, outcome: @FieldType(cb.End, @tagName(kind))) void {
+        const slot = switch (kind) {
+            .adapter_format, .adapter_parse => blk: {
+                const module = self.parentOf(event) orelse return;
+                const adapter = module.adapter orelse return;
+                if (kind == .adapter_format and outcome == .output) return;
+                break :blk adapter;
+            },
+            else => self.find(event.call_id) orelse return,
         };
+        switch (outcome) {
+            .output => |output| {
+                self.endAttributes(slot, kind, output, event.output_json);
+                self.close(slot, null);
+            },
+            .failure => |err| {
+                self.addAttribute(slot, "exception.type", .{ .string = @errorName(err) });
+                self.close(slot, err);
+            },
+        }
     }
 };
 
-const StartOf = cb.StartOf;
-const EndOf = cb.EndOf;
-
-fn OutputOf(comptime kind: cb.Kind) type {
-    return @FieldType(EndOf(kind), "output");
-}
+const Kind = std.meta.Tag(cb.Start);
 
 /// Source names a dynamically built signature `StringSignature`; native
 /// signatures are comptime types with no class name, so every inner Predict
@@ -513,7 +515,7 @@ const Completions = struct {
 };
 
 const FormatInputs = struct {
-    start: cb.FormatStart,
+    start: @FieldType(cb.Start, "adapter_format"),
     fn write(self: FormatInputs, _: Allocator, json: *std.json.Stringify) anyerror!void {
         try json.beginObject();
         try json.objectField("demos");
@@ -661,51 +663,53 @@ const Capture = struct {
     }
 };
 
-/// Records `kind:phase` events and the ids it sees; fails on every hook to
-/// prove handler errors never reach the program.
+/// Records `kind:phase:name` events and the ids it sees.
 const Recorder = struct {
-    events: [64][32]u8 = undefined,
+    const Seen = struct { kind: Kind, id: cb.CallId, parent: ?cb.CallId };
+    events: [64][48]u8 = undefined,
     lens: [64]usize = undefined,
-    calls: [64]cb.Call = undefined,
+    names: [64][]const u8 = undefined,
+    calls: [64]Seen = undefined,
     count: usize = 0,
-
-    fn note(self: *Recorder, call: *const cb.Call, phase: []const u8) void {
-        const text = std.fmt.bufPrint(&self.events[self.count], "{s}:{s}:{s}", .{ @tagName(call.kind), phase, call.name }) catch unreachable;
-        self.lens[self.count] = text.len;
-        self.calls[self.count] = call.*;
-        self.count += 1;
-    }
 
     fn event(self: *const Recorder, i: usize) []const u8 {
         return self.events[i][0..self.lens[i]];
     }
 
-    fn handler(self: *Recorder) cb.BaseCallback {
-        return .{
-            .ptr = self,
-            .name = "Recorder",
-            .on_module_start = Hook(cb.ModuleStart, "start").f,
-            .on_module_end = Hook(cb.ModuleEnd, "end").f,
-            .on_lm_start = Hook(cb.LMStart, "start").f,
-            .on_lm_end = Hook(cb.LMEnd, "end").f,
-            .on_adapter_format_start = Hook(cb.FormatStart, "start").f,
-            .on_adapter_format_end = Hook(cb.FormatEnd, "end").f,
-            .on_adapter_parse_start = Hook(cb.ParseStart, "start").f,
-            .on_adapter_parse_end = Hook(cb.ParseEnd, "end").f,
-            .on_tool_start = Hook(cb.ToolStart, "start").f,
-            .on_tool_end = Hook(cb.ToolEnd, "end").f,
-        };
+    fn handler(self: *Recorder) cb.Callback {
+        return .{ .context = self, .on_event = onEvent };
     }
 
-    fn Hook(comptime P: type, comptime phase: []const u8) type {
-        return struct {
-            fn f(ptr: *anyopaque, call: *const cb.Call, payload: P) anyerror!void {
-                const self: *Recorder = @ptrCast(@alignCast(ptr));
-                const failed = if (comptime @hasField(P, "failure")) payload == .failure else false;
-                self.note(call, if (failed) "fail" else phase);
-                return error.HandlerBroke;
-            }
-        };
+    fn onEvent(context: *anyopaque, seen: *const cb.Event) void {
+        const self: *Recorder = @ptrCast(@alignCast(context));
+        const i = self.count;
+        self.count += 1;
+        var phase: []const u8 = "start";
+        switch (seen.phase) {
+            .start => |begin| {
+                self.calls[i] = .{ .kind = begin, .id = seen.call_id, .parent = seen.parent_call_id };
+                self.names[i] = switch (begin) {
+                    .module => |m| m.class_name,
+                    .lm => "LM",
+                    .adapter_format => |f| f.adapter.className(),
+                    .adapter_parse => |f| f.adapter.className(),
+                    .tool => |t| t.name,
+                    .evaluate => "Evaluate",
+                };
+            },
+            .end => |finish| {
+                const start = for (0..i) |j| {
+                    if (self.calls[j].id == seen.call_id) break j;
+                } else unreachable;
+                self.calls[i] = self.calls[start];
+                self.names[i] = self.names[start];
+                phase = switch (finish) {
+                    inline else => |outcome| if (outcome == .failure) "fail" else "end",
+                };
+            },
+        }
+        const text = std.fmt.bufPrint(&self.events[i], "{s}:{s}:{s}", .{ @tagName(self.calls[i].kind), phase, self.names[i] }) catch unreachable;
+        self.lens[i] = text.len;
     }
 };
 
@@ -824,8 +828,7 @@ test "callbacks and OTLP spans follow DSPy nesting for a ReAct tool call" {
     });
     defer exporter.deinit();
     var recorder: Recorder = .{};
-    const handlers = [_]cb.BaseCallback{ recorder.handler(), exporter.callback() };
-    const settings: cb.Settings = .{ .handlers = &handlers, .io = testing.io };
+    const handlers = [_]cb.Callback{ recorder.handler(), exporter.callback() };
     const agent = try react.ReActIters(Sig, &.{lookup}, 2).init(arena);
     const output = try predict.callProgram(&agent, .{
         .workspace = @import("workspace.zig").forTests(),
@@ -833,7 +836,7 @@ test "callbacks and OTLP spans follow DSPy nesting for a ReAct tool call" {
         .lm = script.lm(),
         .adapter = .json,
         .json_fallback = false,
-        .callbacks = &settings,
+        .callbacks = &handlers,
     }, .{ .question = "Capital of France?" });
     try testing.expectEqualStrings("Paris", output.fields().answer);
 
@@ -843,11 +846,11 @@ test "callbacks and OTLP spans follow DSPy nesting for a ReAct tool call" {
         const call = recorder.calls[i];
         if (call.kind == .tool and tool_index == null) tool_index = i;
         if (std.mem.startsWith(u8, recorder.event(i), "lm:start")) lm_starts += 1;
-        const root = std.mem.eql(u8, &call.id, &recorder.calls[0].id);
+        const root = call.id == recorder.calls[0].id;
         try testing.expectEqual(root, call.parent == null);
         if (std.mem.endsWith(u8, recorder.event(i), ":end") or std.mem.indexOf(u8, recorder.event(i), ":end:") != null) {
             const start = for (0..i) |j| {
-                if (std.mem.eql(u8, &recorder.calls[j].id, &call.id)) break j;
+                if (recorder.calls[j].id == call.id) break j;
             } else return error.EndWithoutStart;
             try testing.expect(std.mem.indexOf(u8, recorder.event(start), ":start:") != null);
         }
@@ -906,8 +909,7 @@ test "LM failures end callbacks and spans with the original error" {
     });
     defer exporter.deinit();
     var recorder: Recorder = .{};
-    const handlers = [_]cb.BaseCallback{ recorder.handler(), exporter.callback() };
-    const settings: cb.Settings = .{ .handlers = &handlers, .io = testing.io };
+    const handlers = [_]cb.Callback{ recorder.handler(), exporter.callback() };
     var direct: lm.ScriptedLM = .{ .responses = &.{} };
     const expected = (predict.Predict(Sig){}).forward(.{
         .workspace = @import("workspace.zig").forTests(),
@@ -918,7 +920,7 @@ test "LM failures end callbacks and spans with the original error" {
         .workspace = @import("workspace.zig").forTests(),
         .arena = memory.allocator(),
         .lm = script.lm(),
-        .callbacks = &settings,
+        .callbacks = &handlers,
     }, .{ .question = "q" });
     try testing.expectError(error.ScriptExhausted, expected);
     try testing.expectError(error.ScriptExhausted, result);
@@ -944,14 +946,14 @@ test "exporter drops spans beyond its slots and keeps the program running" {
     defer exporter.deinit();
     const hooks = exporter.callback();
     const record: @import("value.zig").Record = .empty;
-    const outer: cb.Call = .{ .id = "0123456789abcdef0123456789abcdef".*, .parent = null, .kind = .tool, .name = "outer", .start_ns = 1 };
-    const inner: cb.Call = .{ .id = "fedcba9876543210fedcba9876543210".*, .parent = outer.id, .kind = .tool, .name = "inner", .start_ns = 2 };
-    try hooks.on_tool_start.?(hooks.ptr, &outer, .{ .name = "outer", .args = &record });
-    try hooks.on_tool_start.?(hooks.ptr, &inner, .{ .name = "inner", .args = &record });
+    const outer: cb.Start = .{ .tool = .{ .name = "outer", .input = &record } };
+    const inner: cb.Start = .{ .tool = .{ .name = "inner", .input = &record } };
+    const done: cb.End = .{ .tool = .{ .output = .null } };
+    hooks.on_event(hooks.context, &.{ .call_id = 1, .parent_call_id = null, .phase = .{ .start = outer } });
+    hooks.on_event(hooks.context, &.{ .call_id = 2, .parent_call_id = 1, .phase = .{ .start = inner } });
     try testing.expectEqual(@as(u64, 1), exporter.dropped_spans);
-    const done: Value = .null;
-    try hooks.on_tool_end.?(hooks.ptr, &inner, .{ .output = &done });
-    try hooks.on_tool_end.?(hooks.ptr, &outer, .{ .output = &done });
+    hooks.on_event(hooks.context, &.{ .call_id = 2, .parent_call_id = 1, .phase = .{ .end = done } });
+    hooks.on_event(hooks.context, &.{ .call_id = 1, .parent_call_id = null, .phase = .{ .end = done } });
     exporter.flush();
     var spans: [2]TestSpan = undefined;
     try testing.expectEqual(@as(usize, 1), decodeSpans(capture.body[0..capture.len], &spans));

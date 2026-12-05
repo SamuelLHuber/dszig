@@ -48,7 +48,7 @@ pub fn build(b: *std.Build) void {
 
     const test_step = b.step("test", "Run unit, DSPy golden, behaviour and compile-fail tests");
     test_step.dependOn(&run_unit_tests.step);
-    for ([_][]const u8{ "tests/golden.zig", "tests/behavior.zig", "tests/live_replay.zig", "tests/optuna.zig", "tests/trace_selection.zig", "tests/simulation.zig", "tests/parallel.zig" }) |path| {
+    for ([_][]const u8{ "tests/golden.zig", "tests/behavior.zig", "tests/live_replay.zig", "tests/optuna.zig", "tests/trace_selection.zig", "tests/simulation.zig", "tests/parallel.zig", "tests/callback.zig" }) |path| {
         const t = b.addTest(.{ .use_llvm = use_llvm, .root_module = b.createModule(.{
             .root_source_file = b.path(path),
             .target = target,

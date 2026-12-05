@@ -43,6 +43,7 @@ uv run --locked gen_simba.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_gepa.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_nested.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_xml.py "$tmp/fixtures"
+uv run --locked gen_callbacks.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_suite_replay.py "$tmp/fixtures" 2>/dev/null
 diff -r --exclude=live "$root/tests/fixtures" "$tmp/fixtures"
 echo "ok: DSPy 3.5.0 regenerates tests/fixtures unchanged"

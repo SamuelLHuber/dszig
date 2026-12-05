@@ -45,8 +45,7 @@ pub fn main(init: std.process.Init) !void {
     }
     var sink: FileSink = .{ .arena = arena };
     var exporter: dszig.otel.Exporter = try .init(init.gpa, init.io, .{ .ptr = &sink, .send = FileSink.send }, .{ .service_name = "dszig-otel-oracle" });
-    const handlers = [_]dszig.BaseCallback{exporter.callback()};
-    const settings: dszig.callback.Settings = .{ .handlers = &handlers, .io = init.io };
+    const handlers = [_]dszig.callback.Callback{exporter.callback()};
     var script: dszig.lm.ScriptedLM = .{ .responses = &.{
         "{\"next_thought\":\"Look up.\",\"tool_calls\":{\"tool_calls\":[{\"name\":\"lookup\",\"args\":{\"city\":\"France\"}}]}}",
         "{\"next_thought\":\"Done.\",\"tool_calls\":{\"tool_calls\":[{\"name\":\"submit\",\"args\":{\"answer\":\"Paris\"}}]}}",
@@ -59,7 +58,7 @@ pub fn main(init: std.process.Init) !void {
         .lm = script.lm(),
         .adapter = .json,
         .json_fallback = false,
-        .callbacks = &settings,
+        .callbacks = &handlers,
     }, .{ .question = "Capital of France?" });
     if (!std.mem.eql(u8, result.fields().answer, "Paris")) return error.WrongAnswer;
     exporter.deinit();

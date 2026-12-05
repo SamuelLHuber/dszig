@@ -2400,21 +2400,24 @@ test "concurrent trace bootstrap retains ordered failures across joined scratch 
 
 test "trace metric failure reports successful evaluation before unpacking fails" {
     const Hooks = struct {
-        call_id: u64 = 0,
+        call_id: dszig.callback.CallId = 0,
         ended: bool = false,
         evaluation: ?dszig.optimize.Evaluation = null,
 
-        fn start(ptr: *anyopaque, event: dszig.bootstrap_trace.EvaluateStart) !void {
-            const self: *@This() = @ptrCast(@alignCast(ptr));
-            self.call_id = event.call_id;
-            return error.CallbackStartFailure;
-        }
-
-        fn end(ptr: *anyopaque, event: dszig.bootstrap_trace.EvaluateEnd) !void {
-            const self: *@This() = @ptrCast(@alignCast(ptr));
-            self.ended = event.call_id == self.call_id and event.err == null;
-            if (event.result) |result| self.evaluation = result.evaluation;
-            return error.CallbackEndFailure;
+        fn onEvent(context: *anyopaque, event: *const dszig.callback.Event) void {
+            const self: *@This() = @ptrCast(@alignCast(context));
+            switch (event.phase) {
+                .start => |start| if (start == .evaluate) {
+                    self.call_id = event.call_id;
+                },
+                .end => |end| if (end == .evaluate) {
+                    self.ended = event.call_id == self.call_id and end.evaluate == .output;
+                    if (end.evaluate == .output) {
+                        const result = end.evaluate.output.as(dszig.bootstrap_trace.EvaluateResult).?;
+                        self.evaluation = result.evaluation;
+                    }
+                },
+            }
         }
 
         fn metric(
@@ -2434,10 +2437,19 @@ test "trace metric failure reports successful evaluation before unpacking fails"
     var hooks: Hooks = .{};
     var failure: ?dszig.bootstrap_trace.Unhandled = null;
     const example = try dszig.Example.fromJson(arena, "{\"question\":\"metric\"}", &.{"question"});
+    // The unpack warning is this test's expected outcome; on stderr the build
+    // runner would report the test binary as a failed command.
+    testing.log_level = .err;
+    defer testing.log_level = .warn;
     try testing.expectError(error.UnpackPredictionAndTrace, dszig.bootstrap_trace.bootstrapTraceData(
         BootstrapTraceSingle,
         arena,
-        .{ .workspace = dszig.workspace.forTests(), .arena = arena, .lm = lm.lm(), .adapter = .json },
+        .{
+            .arena = arena,
+            .lm = lm.lm(),
+            .adapter = .json,
+            .callbacks = &.{.{ .context = &hooks, .on_event = Hooks.onEvent }},
+        },
         &program,
         &.{example},
         .{
@@ -2445,11 +2457,6 @@ test "trace metric failure reports successful evaluation before unpacking fails"
             .failure_score = 0.5,
             .capture_crashes = true,
             .unhandled = &failure,
-            .callbacks = &.{.{
-                .ptr = &hooks,
-                .on_evaluate_start = Hooks.start,
-                .on_evaluate_end = Hooks.end,
-            }},
         },
     ));
     try testing.expect(hooks.ended);

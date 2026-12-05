@@ -153,13 +153,11 @@ pub const Context = struct {
     stream_session: ?*stream.Session = null,
     /// Synchronous status observer for module, adapter LM, and tool calls.
     status_sink: ?status.Sink = null,
-    /// `dspy.configure(callbacks=...)`; borrowed for every call.
-    callbacks: ?*const callback.Settings = null,
-    /// Source `ACTIVE_CALL_ID`; set by the wrapper for nested calls.
+    /// Settings-level callbacks (`dspy.configure(callbacks=...)`), borrowed
+    /// for the call and invoked synchronously before any instance callbacks.
+    callbacks: []const callback.Callback = &.{},
+    /// DSPy ACTIVE_CALL_ID: the enclosing call while callbacks are active.
     active_call: ?callback.CallId = null,
-    /// The predictor whose module callbacks the caller already opened, so
-    /// `Predict.__call__` is reported once.
-    callback_module: ?*const PredictState = null,
     /// Source `GLOBAL_HISTORY`: every successful LM call is recorded here.
     history: ?*history_log.HistoryLog = null,
     /// ChatAdapter and XMLAdapter retry once with JSONAdapter on parse failure.
@@ -272,11 +270,11 @@ pub const TwoStepAdapter = struct {
             .lm = self.extraction_model,
             .adapter = .chat,
             .lm_options = self.extraction_options,
+            .callbacks = base.callbacks,
+            .active_call = base.active_call,
             .usage_tracker = base.usage_tracker,
             .usage_failure = base.usage_failure,
             .track_usage = base.track_usage,
-            .callbacks = base.callbacks,
-            .active_call = base.active_call,
             .history = base.history,
         };
         // Extraction failures are reported against the outer signature and the
@@ -423,6 +421,9 @@ pub const PredictState = struct {
     lm: ?lm_mod.LM = null,
     /// Persisted Predict.fields overrides, distinct from signature metadata.
     decision_fields: @import("runtime_value.zig").Value = .{ .object = .empty },
+    /// Instance callbacks of this predictor's Module calls (`Predict(callbacks=...)`),
+    /// borrowed; program copies share them. Never seen by its adapter or LM calls.
+    callbacks: []const callback.Callback = &.{},
 
     pub fn hasDecisionFields(state: *const PredictState) error{ParseValue}!bool {
         return switch (state.decision_fields) {
@@ -512,9 +513,18 @@ pub const PredictState = struct {
         state.signature_class = identity;
     }
 
-    /// Run one LM call: format, complete, parse (with JSON fallback), trace.
+    /// One Module call (`predictor(**inputs)`): format, complete, parse (with
+    /// JSON fallback), trace.
     pub fn call(state: *const PredictState, ctx_in: Context, inputs: *const Record) Error!Record {
-        return (try state.callConfigured(ctx_in, inputs, null)).records[0];
+        const started = state.startCall(ctx_in, inputs) orelse return (try state.callConfigured(ctx_in, inputs, null)).records[0];
+        var ctx = ctx_in;
+        ctx.active_call = started.id;
+        const record = (state.callConfigured(ctx, inputs, null) catch |failure| {
+            started.end(.{ .module = .{ .failure = failure } });
+            return failure;
+        }).records[0];
+        started.endJson(.{ .module = .{ .output = status.View.borrow(Record, &record) } }, recordJson(&record));
+        return record;
     }
 
     /// `Predict(..., n=n)`: one LM call for `n` completions, all parsed with
@@ -522,7 +532,25 @@ pub const PredictState = struct {
     /// DSPy, a temperature that is unset or at most 0.15 becomes 0.7.
     pub fn callMany(state: *const PredictState, ctx_in: Context, inputs: *const Record, n: u32) Error![]const Record {
         assert(n >= 1);
-        return (try state.callConfigured(ctx_in, inputs, n)).records;
+        const started = state.startCall(ctx_in, inputs) orelse return (try state.callConfigured(ctx_in, inputs, n)).records;
+        var ctx = ctx_in;
+        ctx.active_call = started.id;
+        const records = (state.callConfigured(ctx, inputs, n) catch |failure| {
+            started.end(.{ .module = .{ .failure = failure } });
+            return failure;
+        }).records;
+        started.endJson(.{ .module = .{ .output = status.View.borrow([]const Record, &records) } }, recordJson(&records[0]));
+        return records;
+    }
+
+    fn startCall(state: *const PredictState, ctx: Context, inputs: *const Record) ?callback.Call {
+        return callback.start(ctx.callbacks, state.callbacks, ctx.active_call, .{ .module = .{
+            .instance = status.View.borrow(PredictState, state),
+            .inputs = status.View.borrow(Record, inputs),
+            .name = @typeName(PredictState),
+            .class_name = "Predict",
+            .inputs_json = recordJson(inputs),
+        } });
     }
 
     pub fn configuredOptions(state: *const PredictState, ctx: Context) lm_mod.Options {
@@ -532,33 +560,7 @@ pub const PredictState = struct {
         return options;
     }
 
-    /// Composite modules call their sub-predictors here; like Source
-    /// `self.predict(**kwargs)`, each such call is a `Predict` module call.
     fn callConfigured(state: *const PredictState, ctx_in: Context, inputs: *const Record, count: ?u32) Error!ParsedBatch {
-        if (ctx_in.callbacks == null or ctx_in.callback_module == state) {
-            var direct = ctx_in;
-            direct.callback_module = null;
-            return state.callConfiguredCore(direct, inputs, count);
-        }
-        const frame = callback.begin(ctx_in.callbacks, ctx_in.active_call, .module, "Predict", .{
-            .instance = status.View.borrow(PredictState, state),
-            .inputs = status.View.borrow(Record, inputs),
-            .inputs_json = recordJson(inputs),
-        });
-        var nested = ctx_in;
-        nested.active_call = callback.active(frame, ctx_in.active_call);
-        nested.callback_module = null;
-        const result = state.callConfiguredCore(nested, inputs, count);
-        if (result) |batch| {
-            callback.end(ctx_in.callbacks, frame, .module, .{ .output = .{
-                .view = status.View.borrow(Record, &batch.records[0]),
-                .json = recordJson(&batch.records[0]),
-            } });
-        } else |failure| callback.end(ctx_in.callbacks, frame, .module, .{ .failure = failure });
-        return result;
-    }
-
-    fn callConfiguredCore(state: *const PredictState, ctx_in: Context, inputs: *const Record, count: ?u32) Error!ParsedBatch {
         if (ctx_in.parse_failure) |capture| capture.* = .{};
         var ctx = try state.resolveContext(ctx_in);
         const base_temperature = ctx.lm_options.temperature orelse 0;
@@ -918,7 +920,7 @@ fn runSystemOne(ctx: Context, prepared: PreparedCall, demos: []const Record, sna
     try response_schema.put(ctx.arena, "type", .{ .string = "object" });
     try response_schema.put(ctx.arena, "properties", .{ .object = properties });
     // SystemOne has its own generation configuration and adaptation policy.
-    const completions = try completeWithStatus(ctx, .{
+    const completions = try completeWithCallbacks(ctx, .{
         .messages = &.{},
         .options = .{ .cache = options.cache, .service_tier = options.service_tier },
         .usage_tracker = ctx.usage_tracker,
@@ -972,17 +974,37 @@ fn adapterCompletions(
     return result;
 }
 
-fn completeWithStatus(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
-    const frame = callback.begin(ctx.callbacks, ctx.active_call, .lm, "LM", .{ .instance = ctx.lm, .request = &request });
-    if (ctx.status_sink) |sink| sink.notify(.{ .lm_start = .{ .instance = ctx.lm, .request = &request } });
-    const result = ctx.lm.completeResponses(ctx.arena, request);
+/// Source `GLOBAL_HISTORY`: a successful call is recorded before its end callbacks.
+fn completeRecorded(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
+    const output = try ctx.lm.completeResponses(ctx.arena, request);
+    if (ctx.history) |history| history.record(ctx.lm, &request, output);
+    return output;
+}
+
+/// One `lm(...)` call: settings callbacks, then the LM's own.
+fn completeWithCallbacks(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
+    const started = callback.start(ctx.callbacks, ctx.lm.callbacks, ctx.active_call, .{ .lm = .{
+        .instance = ctx.lm,
+        .request = &request,
+    } }) orelse return completeRecorded(ctx, request);
+    const result = completeRecorded(ctx, request);
     if (result) |output| {
-        if (ctx.history) |history| history.record(ctx.lm, &request, output);
-        if (ctx.status_sink) |sink| sink.notify(.{ .lm_end = .{ .output = output } });
-        callback.end(ctx.callbacks, frame, .lm, .{ .output = output });
+        started.end(.{ .lm = .{ .output = output } });
     } else |failure| {
-        if (ctx.status_sink) |sink| sink.notify(.{ .lm_end = .{ .failure = failure } });
-        callback.end(ctx.callbacks, frame, .lm, .{ .failure = failure });
+        started.end(.{ .lm = .{ .failure = failure } });
+    }
+    return result;
+}
+
+/// The LM call's callbacks run between its status messages.
+fn completeWithStatus(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
+    const sink = ctx.status_sink orelse return completeWithCallbacks(ctx, request);
+    sink.notify(.{ .lm_start = .{ .instance = ctx.lm, .request = &request } });
+    const result = completeWithCallbacks(ctx, request);
+    if (result) |output| {
+        sink.notify(.{ .lm_end = .{ .output = output } });
+    } else |failure| {
+        sink.notify(.{ .lm_end = .{ .failure = failure } });
     }
     return result;
 }
@@ -1098,18 +1120,7 @@ fn runAdapterMany(ctx: Context, predictor: ?*const PredictState, signature_class
     }
     // Explicit-null intent has now been resolved into the effective signature.
     options.reasoning_effort_present = false;
-    const format_frame = callback.begin(ctx.callbacks, ctx.active_call, .adapter_format, adapter.className(), .{
-        .signature = &processed,
-        .demos = processed_demos,
-        .inputs = inputs,
-    });
-    const formatted = adapter.formatWithHistoryRenames(ctx.arena, processed, processed_demos, inputs, history_renames.items);
-    if (formatted) |output| {
-        callback.end(ctx.callbacks, format_frame, .adapter_format, .{ .output = output });
-    } else |failure| {
-        callback.end(ctx.callbacks, format_frame, .adapter_format, .{ .failure = failure });
-    }
-    const messages = try formatted;
+    const messages = try formatWithCallbacks(ctx, adapter, &processed, processed_demos, inputs, history_renames.items);
     const completions = try adapterCompletions(
         ctx,
         predictor,
@@ -1183,20 +1194,38 @@ fn runAdapterMany(ctx: Context, predictor: ?*const PredictState, signature_class
     return .{ .records = outputs, .responses = completions };
 }
 
+/// `adapter.format(...)`.
+fn formatWithCallbacks(ctx: Context, adapter: Adapter, view_: *const adapter_mod.View, demos: []const Record, inputs: *const Record, renames: []const Adapter.HistoryRename) adapter_mod.Error![]adapter_mod.Message {
+    const started = callback.start(ctx.callbacks, &.{}, ctx.active_call, .{ .adapter_format = .{
+        .adapter = adapter,
+        .signature = view_,
+        .demos = demos,
+        .inputs = inputs,
+    } }) orelse return adapter.formatWithHistoryRenames(ctx.arena, view_.*, demos, inputs, renames);
+    const messages = adapter.formatWithHistoryRenames(ctx.arena, view_.*, demos, inputs, renames) catch |failure| {
+        started.end(.{ .adapter_format = .{ .failure = failure } });
+        return failure;
+    };
+    started.end(.{ .adapter_format = .{ .output = messages } });
+    return messages;
+}
+
+/// `adapter.parse(signature, completion)`. TwoStepAdapter's extraction calls
+/// are children of the parse call.
 fn parseCompletion(ctx: Context, adapter: Adapter, view_: adapter_mod.View, text: []const u8, failure: ?*adapter_mod.ParseFailure) Error!Record {
-    const frame = callback.begin(ctx.callbacks, ctx.active_call, .adapter_parse, adapter.className(), .{
+    const started = callback.start(ctx.callbacks, &.{}, ctx.active_call, .{ .adapter_parse = .{
+        .adapter = adapter,
         .signature = &view_,
         .completion = text,
-    });
-    var nested = ctx;
-    nested.active_call = callback.active(frame, ctx.active_call);
-    const result = parseCompletionCore(nested, adapter, view_, text, failure);
-    if (result) |*output| {
-        callback.end(ctx.callbacks, frame, .adapter_parse, .{ .output = output });
-    } else |err| {
-        callback.end(ctx.callbacks, frame, .adapter_parse, .{ .failure = err });
-    }
-    return result;
+    } }) orelse return parseCompletionCore(ctx, adapter, view_, text, failure);
+    var inner = ctx;
+    inner.active_call = started.id;
+    const record = parseCompletionCore(inner, adapter, view_, text, failure) catch |err| {
+        started.end(.{ .adapter_parse = .{ .failure = err } });
+        return err;
+    };
+    started.end(.{ .adapter_parse = .{ .output = &record } });
+    return record;
 }
 
 fn parseCompletionCore(ctx: Context, adapter: Adapter, view_: adapter_mod.View, text: []const u8, failure: ?*adapter_mod.ParseFailure) Error!Record {
@@ -1319,9 +1348,10 @@ pub fn Predict(comptime Sig: type) type {
             try self.state.setCriteria(arena, name, criteria);
         }
 
+        /// Source `forward`: not a Module call, so no module callbacks.
         pub fn forward(self: *const Self, ctx: Context, input: Input) Error!Output {
             const inputs = try value.toRecord(ctx.arena, Input, input);
-            const outputs = try self.state.call(ctx, &inputs);
+            const outputs = (try self.state.callConfigured(ctx, &inputs, null)).records[0];
             return value.fromRecord(ctx.arena, Output, &outputs);
         }
 
@@ -1431,6 +1461,8 @@ pub fn ChainOfThoughtWithOptions(comptime Sig: type, comptime options: ChainOfTh
 
         predict: Predict(Extended) = .{},
         compiled: bool = false,
+        /// Instance callbacks of this module's own Module calls only.
+        callbacks: []const callback.Callback = &.{},
 
         pub fn forward(self: *const Self, ctx: Context, input: Input) Error!Output {
             return self.predict.forward(ctx, input);
@@ -1609,26 +1641,48 @@ pub fn callProgram(
     ctx: Context,
     input: InputOf(@TypeOf(program)),
 ) (Failure(Forwarded(@TypeOf(program), true)) || usage_mod.Error)!CallResult(Payload(Forwarded(@TypeOf(program), true))) {
-    if (ctx.status_sink == null and ctx.callbacks == null) return callProgramCore(program, ctx, input);
-    const instance = status.View.borrow(ProgramOf(@TypeOf(program)), program);
-    const inputs = status.View.borrow(@TypeOf(input), &input);
-    const frame = callback.begin(ctx.callbacks, ctx.active_call, .module, comptime callback.shortName(ProgramOf(@TypeOf(program))), .{
-        .instance = instance,
-        .inputs = inputs,
+    const P = ProgramOf(@TypeOf(program));
+    const started = callback.start(ctx.callbacks, instanceCallbacks(P, program), ctx.active_call, .{ .module = .{
+        .instance = status.View.borrow(P, program),
+        .inputs = status.View.borrow(@TypeOf(input), &input),
+        .name = @typeName(P),
+        .class_name = comptime callback.shortName(P),
         .inputs_json = jsonView(@TypeOf(input), &input),
-    });
-    if (ctx.status_sink) |sink| sink.notify(.{ .module_start = .{ .instance = instance, .input = inputs } });
-    var nested = ctx;
-    nested.active_call = callback.active(frame, ctx.active_call);
-    nested.callback_module = if (frame != null) ownState(program) else null;
-    const result = callProgramCore(program, nested, input);
+    } }) orelse return callProgramStatus(program, ctx, input);
+    var inner = ctx;
+    inner.active_call = started.id;
+    const result = callProgramStatus(program, inner, input);
     if (result) |output| {
-        const view = status.View.borrow(@TypeOf(output), &output);
-        if (ctx.status_sink) |sink| sink.notify(.{ .module_end = .{ .output = view } });
-        callback.end(ctx.callbacks, frame, .module, .{ .output = .{ .view = view, .json = jsonView(@TypeOf(output), &output) } });
+        started.endJson(.{ .module = .{ .output = status.View.borrow(@TypeOf(output), &output) } }, jsonView(@TypeOf(output), &output));
     } else |failure| {
-        if (ctx.status_sink) |sink| sink.notify(.{ .module_end = .{ .failure = failure } });
-        callback.end(ctx.callbacks, frame, .module, .{ .failure = failure });
+        started.end(.{ .module = .{ .failure = failure } });
+    }
+    return result;
+}
+
+/// A program's own `callbacks` (DSPy `Module(callbacks=...)`); Predict keeps
+/// them in its state so every predictor Module call sees them.
+fn instanceCallbacks(comptime P: type, program: *const P) []const callback.Callback {
+    if (comptime @hasDecl(P, "is_dszig_predict") and @hasField(P, "state")) return program.state.callbacks;
+    if (comptime @typeInfo(P) == .@"struct" and @hasField(P, "callbacks") and @FieldType(P, "callbacks") == []const callback.Callback) return program.callbacks;
+    return &.{};
+}
+
+fn callProgramStatus(
+    program: anytype,
+    ctx: Context,
+    input: InputOf(@TypeOf(program)),
+) (Failure(Forwarded(@TypeOf(program), true)) || usage_mod.Error)!CallResult(Payload(Forwarded(@TypeOf(program), true))) {
+    const sink = ctx.status_sink orelse return callProgramCore(program, ctx, input);
+    sink.notify(.{ .module_start = .{
+        .instance = status.View.borrow(ProgramOf(@TypeOf(program)), program),
+        .input = status.View.borrow(@TypeOf(input), &input),
+    } });
+    const result = callProgramCore(program, ctx, input);
+    if (result) |output| {
+        sink.notify(.{ .module_end = .{ .output = status.View.borrow(@TypeOf(output), &output) } });
+    } else |failure| {
+        sink.notify(.{ .module_end = .{ .failure = failure } });
     }
     return result;
 }
@@ -1654,13 +1708,6 @@ fn recordJson(record: *const Record) callback.Json {
         }
     };
     return .{ .ptr = record, .write_fn = Impl.write };
-}
-
-/// A `Predict` program's own state, whose module call `callProgram` reports.
-fn ownState(program: anytype) ?*const PredictState {
-    const P = ProgramOf(@TypeOf(program));
-    if (comptime @typeInfo(P) == .@"struct" and @hasField(P, "state") and @FieldType(P, "state") == PredictState) return &program.state;
-    return null;
 }
 
 fn jsonable(comptime T: type) bool {

@@ -1,40 +1,28 @@
-//! DSPy `BaseCallback` and `with_callbacks`.
-//! Upstream: dspy/utils/callback.py and dspy/utils/callback_context.py
-//! (DSPy 3.5.0).
+//! DSPy 3.5 `dspy.utils.callback`: start/end events around module, LM,
+//! adapter format/parse, tool and evaluate calls.
 //!
-//! `Settings.handlers` is `dspy.configure(callbacks=[...])`: every handler
-//! sees every call in registration order. Each call gets a fresh UUID4 hex
-//! id; `Call.parent` is Source `ACTIVE_CALL_ID` at entry, and children see
-//! this call as active, because `Context` is passed by value. Start handlers
-//! run before the body, end handlers after it with exactly one of output or
-//! failure. A handler error is logged with Source's warning text and never
-//! replaces the wrapped result. Payloads are borrowed for the handler call.
+//! The active list is the settings list (`Context.callbacks`) followed by the
+//! called instance's own list. Instance callbacks of a module never reach its
+//! inner calls. Each start is followed by exactly one end, on success and on
+//! every error path. With no active callback nothing is numbered or dispatched.
+//!
+//! Upstream (DSPy 3.5.0): dspy/utils/callback.py, dspy/utils/callback_context.py
+
 const std = @import("std");
 const assert = std.debug.assert;
 const lm = @import("lm.zig");
-const adapter_mod = @import("adapter.zig");
-const status = @import("stream_status.zig");
+const adapter = @import("adapter.zig");
 const value = @import("value.zig");
+const status = @import("stream_status.zig");
 const Value = @import("runtime_value.zig").Value;
+const Adapter = adapter.Adapter;
+const Record = value.Record;
 
-const log = std.log.scoped(.dspy_callback);
+/// DSPy uses uuid4().hex; DSZig uses a nonzero process-unique counter.
+pub const CallId = u64;
 
-pub const CallId = [32]u8;
-
-pub const Kind = enum { module, lm, adapter_format, adapter_parse, tool };
-
-pub const Call = struct {
-    id: CallId,
-    parent: ?CallId,
-    kind: Kind,
-    /// Source `instance.__class__.__name__`-style label, e.g. `Predict`.
-    name: []const u8,
-    /// `std.Io.Clock.real` at entry, nanoseconds since the Unix epoch.
-    start_ns: i96,
-};
-
-/// A borrowed typed value that can render itself as JSON; scratch bounds
-/// any conversion it needs.
+/// A payload's JSON form for exporters (OpenInference `input.value` and
+/// `output.value`), written on demand into the caller's bounded writer.
 pub const Json = struct {
     ptr: *const anyopaque,
     write_fn: *const fn (*const anyopaque, std.mem.Allocator, *std.json.Stringify) anyerror!void,
@@ -44,95 +32,53 @@ pub const Json = struct {
     }
 };
 
-pub const ModuleStart = struct { instance: status.View, inputs: status.View, inputs_json: ?Json = null };
-pub const ModuleOutput = struct { view: status.View, json: ?Json = null };
-pub const LMStart = struct { instance: lm.LM, request: *const lm.Request };
-pub const FormatStart = struct {
-    signature: *const adapter_mod.View,
-    demos: []const value.Record,
-    inputs: *const value.Record,
-};
-pub const ParseStart = struct { signature: *const adapter_mod.View, completion: []const u8 };
-pub const ToolStart = struct { name: []const u8, args: *const value.Record };
-
-pub fn Outcome(comptime T: type) type {
-    return union(enum) { output: T, failure: anyerror };
-}
-
-pub const ModuleEnd = Outcome(ModuleOutput);
-pub const LMEnd = Outcome([]const lm.Completion);
-pub const FormatEnd = Outcome([]const adapter_mod.Message);
-pub const ParseEnd = Outcome(*const value.Record);
-pub const ToolEnd = Outcome(*const Value);
-
-/// Native `BaseCallback`: a null hook is Source's no-op default method.
-pub const BaseCallback = struct {
-    ptr: *anyopaque,
-    /// Shown in warnings for handler errors (Source prints the object).
-    name: []const u8 = "callback",
-    on_module_start: ?*const fn (*anyopaque, *const Call, ModuleStart) anyerror!void = null,
-    on_module_end: ?*const fn (*anyopaque, *const Call, ModuleEnd) anyerror!void = null,
-    on_lm_start: ?*const fn (*anyopaque, *const Call, LMStart) anyerror!void = null,
-    on_lm_end: ?*const fn (*anyopaque, *const Call, LMEnd) anyerror!void = null,
-    on_adapter_format_start: ?*const fn (*anyopaque, *const Call, FormatStart) anyerror!void = null,
-    on_adapter_format_end: ?*const fn (*anyopaque, *const Call, FormatEnd) anyerror!void = null,
-    on_adapter_parse_start: ?*const fn (*anyopaque, *const Call, ParseStart) anyerror!void = null,
-    on_adapter_parse_end: ?*const fn (*anyopaque, *const Call, ParseEnd) anyerror!void = null,
-    on_tool_start: ?*const fn (*anyopaque, *const Call, ToolStart) anyerror!void = null,
-    on_tool_end: ?*const fn (*anyopaque, *const Call, ToolEnd) anyerror!void = null,
+pub const Start = union(enum) {
+    /// `name` is the program type name.
+    module: struct {
+        instance: status.View,
+        inputs: status.View,
+        name: []const u8,
+        /// Source class name (`ReAct`, `Predict`), as tracing spans name it.
+        class_name: []const u8 = "",
+        inputs_json: ?Json = null,
+    },
+    /// `request.messages` is the prompt.
+    lm: struct { instance: lm.LM, request: *const lm.Request },
+    adapter_format: struct { adapter: Adapter, signature: *const adapter.View, demos: []const Record, inputs: *const Record },
+    /// `completion` is the raw model text.
+    adapter_parse: struct { adapter: Adapter, signature: *const adapter.View, completion: []const u8 },
+    tool: struct { name: []const u8, input: *const value.Record },
+    /// `instance` is the evaluated program; `metadata` is `Evaluate.__call__`'s
+    /// `callback_metadata`.
+    evaluate: struct { instance: status.View, metadata: ?*const Record = null },
 };
 
-/// `dspy.configure(callbacks=...)`. Borrowed by every Context that uses it;
-/// handlers must be safe for the threads that run those contexts.
-pub const Settings = struct {
-    handlers: []const BaseCallback,
-    io: std.Io,
+pub const End = union(enum) {
+    module: union(enum) { output: status.View, failure: anyerror },
+    /// `Completion.metadata` carries usage and finish_reason.
+    lm: union(enum) { output: []const lm.Completion, failure: lm.Error },
+    adapter_format: union(enum) { output: []const adapter.Message, failure: anyerror },
+    adapter_parse: union(enum) { output: *const Record, failure: anyerror },
+    tool: union(enum) { output: Value, failure: anyerror },
+    /// `optimize.Evaluation` from `optimize` and `parallel.Evaluator`;
+    /// `bootstrap_trace.EvaluateResult` from `bootstrapTraceData`.
+    evaluate: union(enum) { output: status.View, failure: anyerror },
 };
 
-pub fn StartOf(comptime kind: Kind) type {
-    return switch (kind) {
-        .module => ModuleStart,
-        .lm => LMStart,
-        .adapter_format => FormatStart,
-        .adapter_parse => ParseStart,
-        .tool => ToolStart,
-    };
-}
-
-pub fn EndOf(comptime kind: Kind) type {
-    return switch (kind) {
-        .module => ModuleEnd,
-        .lm => LMEnd,
-        .adapter_format => FormatEnd,
-        .adapter_parse => ParseEnd,
-        .tool => ToolEnd,
-    };
-}
-
-fn startHook(comptime kind: Kind) []const u8 {
-    return "on_" ++ @tagName(kind) ++ "_start";
-}
-
-fn endHook(comptime kind: Kind) []const u8 {
-    return "on_" ++ @tagName(kind) ++ "_end";
-}
-
-/// Source `_wrap_callback` function names used in end-handler warnings.
-fn sourceFunction(comptime kind: Kind) []const u8 {
-    return switch (kind) {
-        .module, .lm, .tool => "__call__",
-        .adapter_format => "format",
-        .adapter_parse => "parse",
-    };
-}
-
-/// One active wrapped call.
-pub const Frame = struct {
-    call: Call,
+pub const Event = struct {
+    call_id: CallId,
+    /// DSPy ACTIVE_CALL_ID at start time; null at the outermost call.
+    parent_call_id: ?CallId,
+    phase: union(enum) { start: Start, end: End },
+    /// JSON of a module end's output, when the program's type has one.
+    output_json: ?Json = null,
 };
 
-/// Source `__class__.__name__`: a module's `dspy_class_name` when its Zig
-/// type name differs, else the unqualified declaration name.
+/// Borrowed views are valid only during on_event. Handlers cannot fail (DSPy
+/// logs and swallows handler exceptions); they must not allocate from
+/// ctx.arena. Concurrent evaluation calls handlers from several threads.
+/// Source `instance.__class__.__name__`: a `dspy_class_name` decl, else the
+/// type's name without its namespace or generic arguments.
 pub fn shortName(comptime T: type) []const u8 {
     if (@typeInfo(T) == .@"struct" and @hasDecl(T, "dspy_class_name")) return T.dspy_class_name;
     const full = @typeName(T);
@@ -141,57 +87,86 @@ pub fn shortName(comptime T: type) []const u8 {
     return full[dot + 1 .. generic];
 }
 
-/// Runs every start hook. Null without handlers, so the uninstrumented path
-/// costs one branch. Entropy failure skips instrumentation for the call with a
-/// warning rather than failing the program.
-pub fn begin(
-    settings: ?*const Settings,
+pub const Callback = struct {
+    context: *anyopaque,
+    on_event: *const fn (context: *anyopaque, event: *const Event) void,
+};
+
+var next_call_id: std.atomic.Value(CallId) = .init(1);
+
+/// A fresh nonzero process-unique call identifier.
+pub fn nextCallId() CallId {
+    const id = next_call_id.fetchAdd(1, .monotonic);
+    // An identifier is never reused: exhaustion must precede wraparound.
+    assert(id != 0 and id != std.math.maxInt(CallId));
+    return id;
+}
+
+/// One started call. `end` must run exactly once.
+pub const Call = struct {
+    id: CallId,
     parent: ?CallId,
-    comptime kind: Kind,
-    name: []const u8,
-    payload: StartOf(kind),
-) ?Frame {
-    const configured = settings orelse return null;
-    if (configured.handlers.len == 0) return null;
-    var bytes: [16]u8 = undefined;
-    configured.io.randomSecure(&bytes) catch {
-        log.warn("Callback call id entropy unavailable; skipping callbacks for {s}", .{name});
-        return null;
+    settings: []const Callback,
+    instance: []const Callback,
+
+    pub fn end(call: Call, outcome: End) void {
+        call.endJson(outcome, null);
+    }
+
+    pub fn endJson(call: Call, outcome: End, output_json: ?Json) void {
+        call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome }, .output_json = output_json });
+    }
+
+    fn dispatch(call: Call, event: *const Event) void {
+        for (call.settings) |callback| callback.on_event(callback.context, event);
+        for (call.instance) |callback| callback.on_event(callback.context, event);
+    }
+};
+
+/// Number and announce a call, or return null when no callback is active.
+/// `active` is the enclosing call (`Context.active_call`).
+pub fn start(settings: []const Callback, instance: []const Callback, active: ?CallId, begin: Start) ?Call {
+    if (settings.len == 0 and instance.len == 0) return null;
+    const call: Call = .{ .id = nextCallId(), .parent = active, .settings = settings, .instance = instance };
+    assert(call.parent != call.id);
+    call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .start = begin } });
+    return call;
+}
+
+test "unset callbacks number nothing" {
+    const before = next_call_id.load(.monotonic);
+    try std.testing.expect(start(&.{}, &.{}, null, .{ .tool = .{ .name = "t", .input = &Record.empty } }) == null);
+    try std.testing.expectEqual(before, next_call_id.load(.monotonic));
+}
+
+test "settings callbacks run before instance callbacks with one id per call" {
+    const Log = struct {
+        seen: [4]struct { tag: u8, id: CallId, start: bool } = undefined,
+        len: usize = 0,
+        fn record(self: *@This(), tag: u8, event: *const Event) void {
+            self.seen[self.len] = .{ .tag = tag, .id = event.call_id, .start = event.phase == .start };
+            self.len += 1;
+        }
+        fn settings(context: *anyopaque, event: *const Event) void {
+            record(@ptrCast(@alignCast(context)), 's', event);
+        }
+        fn instance(context: *anyopaque, event: *const Event) void {
+            record(@ptrCast(@alignCast(context)), 'i', event);
+        }
     };
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const frame: Frame = .{ .call = .{
-        .id = std.fmt.bytesToHex(bytes, .lower),
-        .parent = parent,
-        .kind = kind,
-        .name = name,
-        .start_ns = std.Io.Clock.real.now(configured.io).nanoseconds,
-    } };
-    for (configured.handlers) |handler| {
-        const hook = @field(handler, startHook(kind)) orelse continue;
-        hook(handler.ptr, &frame.call, payload) catch |err| {
-            log.warn("Error when calling callback {s}: {s}", .{ handler.name, @errorName(err) });
-        };
+    var log: Log = .{};
+    const call = start(
+        &.{.{ .context = &log, .on_event = Log.settings }},
+        &.{.{ .context = &log, .on_event = Log.instance }},
+        7,
+        .{ .tool = .{ .name = "t", .input = &Record.empty } },
+    ).?;
+    try std.testing.expectEqual(@as(?CallId, 7), call.parent);
+    call.end(.{ .tool = .{ .failure = error.ToolFailed } });
+    try std.testing.expectEqual(@as(usize, 4), log.len);
+    for (log.seen, "sisi", [_]bool{ true, true, false, false }) |entry, tag, is_start| {
+        try std.testing.expectEqual(tag, entry.tag);
+        try std.testing.expectEqual(call.id, entry.id);
+        try std.testing.expectEqual(is_start, entry.start);
     }
-    return frame;
-}
-
-/// Runs every end hook with exactly one of output or failure.
-pub fn end(settings: ?*const Settings, frame: ?Frame, comptime kind: Kind, outcome: EndOf(kind)) void {
-    const open = frame orelse return;
-    const configured = settings.?;
-    assert(open.call.kind == kind);
-    for (configured.handlers) |handler| {
-        const hook = @field(handler, endHook(kind)) orelse continue;
-        hook(handler.ptr, &open.call, outcome) catch |err| {
-            log.warn("Error when applying callback {s}'s end handler on function {s}: {s}.", .{
-                handler.name, sourceFunction(kind), @errorName(err),
-            });
-        };
-    }
-}
-
-/// The id a wrapped body's children see as `ACTIVE_CALL_ID`.
-pub fn active(frame: ?Frame, parent: ?CallId) ?CallId {
-    return if (frame) |f| f.call.id else parent;
 }

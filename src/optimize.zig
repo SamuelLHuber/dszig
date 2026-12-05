@@ -14,6 +14,8 @@ const pyrandom = @import("pyrandom.zig");
 const value = @import("value.zig");
 const Workspace = @import("workspace.zig").Workspace;
 const Context = predict.Context;
+const callback = @import("callback.zig");
+const status = @import("stream_status.zig");
 const Trace = predict.Trace;
 const Record = value.Record;
 const Graph = @import("prediction.zig").Graph;
@@ -292,7 +294,31 @@ pub fn evaluate(
     return evaluateScores(P, ctx, program, devset, metric, .{ .max_errors = max_errors }, .{});
 }
 
+/// `Evaluate.__call__` under `@with_callbacks`: the `evaluate` event wraps the
+/// whole devset, and every example's calls are its children.
 fn evaluateScores(
+    comptime P: type,
+    ctx: Context,
+    program: *const P,
+    devset: []const Example,
+    metric: Metric,
+    options: EvaluationOptions,
+    retention: EvaluationRetention,
+) !Evaluation {
+    const started = callback.start(ctx.callbacks, &.{}, ctx.active_call, .{
+        .evaluate = .{ .instance = status.View.borrow(P, program) },
+    });
+    var inner = ctx;
+    if (started) |call| inner.active_call = call.id;
+    const evaluation = scoreDevset(P, inner, program, devset, metric, options, retention) catch |err| {
+        if (started) |call| call.end(.{ .evaluate = .{ .failure = err } });
+        return err;
+    };
+    if (started) |call| call.end(.{ .evaluate = .{ .output = status.View.borrow(Evaluation, &evaluation) } });
+    return evaluation;
+}
+
+fn scoreDevset(
     comptime P: type,
     ctx: Context,
     program: *const P,

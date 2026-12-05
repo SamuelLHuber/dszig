@@ -53,6 +53,7 @@ pub const call = predict.callProgram;
 pub const callStream = predict.callStream;
 pub const stream = @import("predict_stream.zig");
 pub const stream_status = @import("stream_status.zig");
+pub const Callback = callback.Callback;
 pub const AsyncProgram = @import("async_stream.zig").AsyncProgram;
 test {
     _ = @import("async_stream.zig");
@@ -151,7 +152,6 @@ pub const parallel = @import("parallel.zig");
 pub const workspace = @import("workspace.zig");
 pub const Workspace = workspace.Workspace;
 pub const callback = @import("callback.zig");
-pub const BaseCallback = callback.BaseCallback;
 pub const history_log = @import("history_log.zig");
 pub const HistoryLog = history_log.HistoryLog;
 pub const otel = @import("otel.zig");
