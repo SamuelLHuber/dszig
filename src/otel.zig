@@ -25,7 +25,7 @@ const Value = @import("runtime_value.zig").Value;
 const log = std.log.scoped(.dszig_otel);
 
 /// The DSZig release this exporter ships in, reported as the scope version.
-pub const scope_version = "3.5.0+dszig.3";
+pub const scope_version = "3.5.0+dszig.4";
 
 pub const Sink = struct {
     ptr: *anyopaque,

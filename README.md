@@ -17,7 +17,7 @@ Use the repository-pinned Zig 0.17.0 toolchain. From your Zig project,
 check out the release using Git credentials with access to this repository:
 
 ```sh
-git clone --depth 1 --branch 'v3.5.0+dszig.3' https://github.com/SamuelLHuber/dszig.git vendor/dszig
+git clone --depth 1 --branch 'v3.5.0+dszig.4' https://github.com/SamuelLHuber/dszig.git vendor/dszig
 ```
 
 Add `.dszig = .{ .path = "vendor/dszig" },` to `.dependencies` in
