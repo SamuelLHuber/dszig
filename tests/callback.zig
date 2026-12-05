@@ -120,6 +120,7 @@ fn replayWith(name: []const u8, evaluation: Evaluation) !void {
     const settings = [_]callback.Callback{.{ .context = &log, .on_event = Log.onSettings }};
     const instance = [_]callback.Callback{.{ .context = &log, .on_event = Log.onInstance }};
     const ctx: dszig.Context = .{
+        .workspace = dszig.workspace.forTests(),
         .arena = arena,
         .lm = scripted.lm(),
         .adapter = if (std.mem.eql(u8, case.get("adapter").?.string, "chat")) .chat else .xml,
@@ -146,7 +147,7 @@ fn replayWith(name: []const u8, evaluation: Evaluation) !void {
         const example = try dszig.Example.fromJson(arena, "{\"question\":\"" ++ question ++ "\",\"answer\":\"1969\"}", &.{"question"});
         const devset = [_]dszig.Example{ example, example };
         const result = switch (evaluation) {
-            .serial => try dszig.optimize.evaluate(dszig.Predict(QA), testing.allocator, ctx, &program, &devset, exactAnswer, 10),
+            .serial => try dszig.optimize.evaluate(dszig.Predict(QA), ctx, &program, &devset, exactAnswer, 10),
             .concurrent => blk: {
                 // One worker runs the examples in devset order, as the fixture's one thread does.
                 const Evaluator = dszig.parallel.Evaluator(dszig.Predict(QA), .{ .workers = 1, .tasks = 2, .attempts = 2, .failures = 1 });

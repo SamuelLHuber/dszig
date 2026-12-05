@@ -20,7 +20,7 @@
 //!     }
 //! };
 //! var context: u8 = 0;
-//! var local = embedding.Embedder.initCustom(gpa,
+//! var local = try embedding.Embedder.initCustom(gpa,
 //!     .{ .context = &context, .embed = Local.run }, .{});
 //! defer local.deinit();
 //! const vectors = try local.embed(arena, &.{ "hello", "world" }, .{});
@@ -54,12 +54,14 @@
 //!
 //! Upstream (DSPy 3.5.0): dspy/clients/embedding.py
 
+const Workspace = @import("workspace.zig").Workspace;
 const std = @import("std");
 const lm = @import("lm.zig");
 const value = @import("value.zig");
 const pyjson = @import("pyjson.zig");
 const python_base64 = @import("python_base64.zig");
 const Allocator = std.mem.Allocator;
+const assert = std.debug.assert;
 const Value = @import("runtime_value.zig").Value;
 const Record = value.Record;
 const Sha256 = std.crypto.hash.sha2.Sha256;
@@ -101,7 +103,18 @@ pub const Options = struct {
     caching: bool = true,
     kwargs: Record = .empty,
     /// LRU batch entries; zero disables storage without changing callback kwargs.
-    cache_capacity: usize = 1_000_000,
+    /// Slots are reserved once at init: cache_capacity * cache_entry_bytes_max.
+    cache_capacity: usize = 16,
+    /// A batch whose clone exceeds one slot is returned but not cached.
+    /// Must be a multiple of slot_alignment. One spare slot is reserved so an
+    /// oversized batch never evicts a cached one.
+    cache_entry_bytes_max: usize = 4 * 1024 * 1024,
+    /// Per-call scratch (requests, batches), reserved once at init and reset
+    /// after each call. Only the returned Matrix uses the caller allocator.
+    /// Null derives the bound: for hosted models, a full response plus one
+    /// boxed number per two response bytes (the densest JSON array); for
+    /// custom backends, custom_scratch_bytes.
+    scratch_bytes_max: ?usize = null,
 };
 
 pub const EnvironmentEntry = struct { name: []const u8, value: []const u8 };
@@ -125,37 +138,83 @@ pub const HostedOptions = struct {
 
 const HostedModel = struct { azure: bool, name: []const u8 };
 const Backend = union(enum) { custom: Custom, hosted: HostedOptions };
-const CacheEntry = struct { memory: std.heap.ArenaAllocator, batch: Batch };
+const CacheEntry = struct { slot: u32, batch: Batch };
+const slot_alignment = 16;
 
 pub const Embedder = struct {
     allocator: Allocator,
     backend: Backend,
     options: Options,
     entries: std.AutoArrayHashMapUnmanaged(Key, CacheEntry) = .empty,
+    scratch_memory: []u8 = &.{},
+    workspace: Workspace = .init(&.{}),
+    slot_memory: []align(slot_alignment) u8 = &.{},
+    free_slots: []u32 = &.{},
+    free_count: usize = 0,
     hits: usize = 0,
     misses: usize = 0,
+    oversize: usize = 0,
 
-    pub fn initCustom(allocator: Allocator, backend: Custom, options: Options) Embedder {
-        return .{ .allocator = allocator, .backend = .{ .custom = backend }, .options = options };
+    pub const custom_scratch_bytes = 8 * 1024 * 1024;
+    const request_scratch_bytes = 1024 * 1024;
+
+    fn scratchBytes(backend: Backend) error{OutOfMemory}!usize {
+        const response = switch (backend) {
+            .hosted => |hosted| hosted.max_response_bytes,
+            .custom => return custom_scratch_bytes,
+        };
+        const numbers = response / 2 + 1;
+        const boxed = std.math.mul(usize, numbers, @sizeOf(Value)) catch return error.OutOfMemory;
+        const total = std.math.add(usize, boxed, std.math.mul(usize, response, 2) catch return error.OutOfMemory) catch return error.OutOfMemory;
+        return std.math.add(usize, total, request_scratch_bytes) catch error.OutOfMemory;
+    }
+
+    pub fn initCustom(allocator: Allocator, backend: Custom, options: Options) !Embedder {
+        return init(allocator, .{ .custom = backend }, options);
     }
 
     pub fn initHosted(allocator: Allocator, hosted: HostedOptions, options: Options) !Embedder {
         const model = try hostedModel(hosted.model);
         if (!model.azure and hosted.azure_ad_token_provider != null) return error.InvalidClientOption;
-        return .{ .allocator = allocator, .backend = .{ .hosted = hosted }, .options = options };
+        return init(allocator, .{ .hosted = hosted }, options);
+    }
+
+    fn init(allocator: Allocator, backend: Backend, options: Options) !Embedder {
+        var self: Embedder = .{ .allocator = allocator, .backend = backend, .options = options };
+        self.scratch_memory = try allocator.alloc(u8, options.scratch_bytes_max orelse try scratchBytes(backend));
+        errdefer allocator.free(self.scratch_memory);
+        self.workspace = .init(self.scratch_memory);
+        const capacity = options.cache_capacity;
+        if (capacity == 0) return self;
+        if (capacity >= std.math.maxInt(u32)) return error.InvalidCacheCapacity;
+        if (options.cache_entry_bytes_max == 0 or options.cache_entry_bytes_max % slot_alignment != 0)
+            return error.InvalidCacheEntryBytes;
+        const slots = capacity + 1;
+        const bytes = std.math.mul(usize, slots, options.cache_entry_bytes_max) catch return error.InvalidCacheCapacity;
+        self.slot_memory = try allocator.alignedAlloc(u8, .fromByteUnits(slot_alignment), bytes);
+        errdefer allocator.free(self.slot_memory);
+        self.free_slots = try allocator.alloc(u32, slots);
+        errdefer allocator.free(self.free_slots);
+        try self.entries.ensureTotalCapacity(allocator, capacity);
+        for (self.free_slots, 0..) |*slot, index| slot.* = @intCast(slots - 1 - index);
+        self.free_count = slots;
+        return self;
     }
 
     pub fn deinit(self: *Embedder) void {
-        for (self.entries.values()) |*entry| entry.memory.deinit();
+        assert(self.workspace.depth == 0);
         self.entries.deinit(self.allocator);
+        self.allocator.free(self.scratch_memory);
+        self.allocator.free(self.slot_memory);
+        self.allocator.free(self.free_slots);
         self.* = undefined;
     }
 
     pub fn embed(self: *Embedder, arena: Allocator, inputs: []const []const u8, options: CallOptions) anyerror!Matrix {
         // The native Matrix contract makes the Python empty (0,) array explicit.
         if (inputs.len == 0) return empty_matrix;
-        var memory: std.heap.ArenaAllocator = .init(self.allocator);
-        defer memory.deinit();
+        var memory = self.workspace.open();
+        defer memory.close();
         const scratch = memory.allocator();
         const kwargs = try self.mergedKwargs(scratch, options.kwargs);
         const requested = options.batch_size orelse 0;
@@ -164,20 +223,25 @@ pub const Embedder = struct {
         // Python range(0, len(inputs), negative_step) has no iterations.
         if (batch_size < 0) return empty_matrix;
         const size: usize = @intCast(batch_size);
-        const count = inputs.len / size + @intFromBool(inputs.len % size != 0);
-        const batches = try scratch.alloc(Batch, count);
         const caching = (options.caching orelse self.options.caching) and self.options.cache_capacity != 0;
-        var retired: std.ArrayList(std.heap.ArenaAllocator) = .empty;
-        defer for (retired.items) |*entry| entry.deinit();
+        // Each batch's request and response live only in its own scope, so
+        // scratch is bounded by one batch; vectors go straight to the result.
+        var result: Accumulator = .{};
+        errdefer result.deinit(arena);
         var start: usize = 0;
-        for (batches) |*batch| {
+        while (start < inputs.len) {
             const end = start + @min(size, inputs.len - start);
             const texts = inputs[start..end];
+            const remaining = inputs.len - start;
+            start = end;
+            var batch_memory = self.workspace.open();
+            defer batch_memory.close();
+            const batch_scratch = batch_memory.allocator();
             // Custom callbacks and native token providers can mutate shared
             // nested kwargs. Snapshot each batch before executing it, as DSPy's
             // request_cache does; a once-per-call hash would alias later batches.
             const key: ?Key = if (caching) blk: {
-                const base = self.baseCacheHash(scratch, kwargs) catch |err| switch (err) {
+                const base = self.baseCacheHash(batch_scratch, kwargs) catch |err| switch (err) {
                     // DSPy's Cache.get/put skip requests they cannot serialize.
                     error.JsonTooDeep, error.ParseValue => break :blk null,
                     else => return err,
@@ -188,25 +252,24 @@ pub const Embedder = struct {
                 if (self.entries.fetchOrderedRemove(k)) |hit| {
                     self.entries.putAssumeCapacity(k, hit.value);
                     self.hits += 1;
-                    batch.* = hit.value.batch;
-                    start = end;
+                    try result.add(arena, hit.value.batch, remaining);
                     continue;
                 }
                 self.misses += 1;
             }
-            batch.* = switch (self.backend) {
+            const batch: Batch = switch (self.backend) {
                 .custom => |custom| blk: {
                     var batch_kwargs: Record = .empty;
-                    try mergeRecord(scratch, &batch_kwargs, kwargs);
-                    break :blk try custom.embed(custom.context, scratch, texts, batch_kwargs);
+                    try mergeRecord(batch_scratch, &batch_kwargs, kwargs);
+                    break :blk try custom.embed(custom.context, batch_scratch, texts, batch_kwargs);
                 },
-                .hosted => |hosted| try computeHosted(scratch, hosted, kwargs, texts),
+                .hosted => |hosted| try computeHosted(batch_scratch, hosted, kwargs, texts),
             };
             // A later backend or postprocessing failure must retain this batch.
-            if (key) |k| try self.insert(scratch, &retired, k, batch.*);
-            start = end;
+            if (key) |k| self.insert(k, batch);
+            try result.add(arena, batch, remaining);
         }
-        return postprocess(arena, batches);
+        return result.finish(arena);
     }
 
     /// Python's string-input path returns the first vector, not a 1-row Matrix.
@@ -281,18 +344,27 @@ pub const Embedder = struct {
         return hash;
     }
 
-    fn insert(self: *Embedder, scratch: Allocator, retired: *std.ArrayList(std.heap.ArenaAllocator), key: Key, batch: Batch) !void {
-        var owned: std.heap.ArenaAllocator = .init(self.allocator);
-        errdefer owned.deinit();
-        const copy = try cloneBatch(owned.allocator(), batch);
-        try self.entries.ensureUnusedCapacity(self.allocator, 1);
-        if (self.entries.count() >= self.options.cache_capacity) {
-            // An earlier hit in this call may still borrow the evicted batch.
-            // Retire its owner until postprocessing rather than copying values.
-            try retired.append(scratch, self.entries.values()[0].memory);
+    /// Clones into the spare slot first, so an oversized batch leaves every
+    /// cached entry in place; only a successful insert evicts the oldest.
+    fn insert(self: *Embedder, key: Key, batch: Batch) void {
+        const capacity = self.options.cache_capacity;
+        assert(self.entries.count() + self.free_count == capacity + 1);
+        assert(self.free_count >= 1);
+        assert(!self.entries.contains(key));
+        const slot = self.free_slots[self.free_count - 1];
+        const size = self.options.cache_entry_bytes_max;
+        var memory: std.heap.FixedBufferAllocator = .init(self.slot_memory[@as(usize, slot) * size ..][0..size]);
+        const copy = cloneBatch(memory.allocator(), batch) catch {
+            self.oversize += 1;
+            return;
+        };
+        self.free_count -= 1;
+        if (self.entries.count() == capacity) {
+            self.free_slots[self.free_count] = self.entries.values()[0].slot;
+            self.free_count += 1;
             self.entries.orderedRemoveAt(0);
         }
-        self.entries.putAssumeCapacity(key, .{ .memory = owned, .batch = copy });
+        self.entries.putAssumeCapacity(key, .{ .slot = slot, .batch = copy });
     }
 };
 
@@ -476,41 +548,79 @@ fn numericFloat(item: Value) !f32 {
 }
 
 fn postprocess(arena: Allocator, batches: []const Batch) !Matrix {
-    var rows: usize = 0;
-    var columns: ?usize = null;
-    for (batches) |batch| {
-        const s = try shape(batch);
-        if (s.rows == 0) continue;
-        if (columns) |n| {
-            if (s.columns != n) return error.InvalidEmbeddingShape;
-        } else columns = s.columns;
-        rows = std.math.add(usize, rows, s.rows) catch return error.InvalidEmbeddingShape;
-    }
-    if (rows == 0) return empty_matrix;
-    const width = columns.?;
-    const output = try arena.alloc(f32, try matrixLength(rows, width));
-    errdefer arena.free(output);
-    var offset: usize = 0;
-    for (batches) |batch| switch (batch) {
-        .float32 => |matrix| {
-            @memcpy(output[offset..][0..matrix.values.len], matrix.values);
-            offset += matrix.values.len;
-        },
-        .float64 => |matrix| {
-            for (matrix.values) |number| {
-                output[offset] = @floatCast(number);
-                offset += 1;
-            }
-        },
-        .json => |item| for (item.array.items) |row| {
-            for (row.array.items) |number| {
-                output[offset] = try numericFloat(number);
-                offset += 1;
-            }
-        },
-    };
-    return .{ .values = output, .rows = rows, .columns = width };
+    var result: Accumulator = .{};
+    errdefer result.deinit(arena);
+    for (batches) |batch| try result.add(arena, batch, 0);
+    return result.finish(arena);
 }
+
+/// Concatenates validated batches into one caller-owned Matrix. Shape and
+/// number failures are reported after every batch has run, as DSPy only
+/// postprocesses once all batches return; a shape failure outranks a number
+/// failure. `rows_hint` reserves the rest of the call's rows on first use so
+/// well-formed backends allocate the result once.
+const Accumulator = struct {
+    values: []f32 = &.{},
+    used: usize = 0,
+    rows: usize = 0,
+    columns: ?usize = null,
+    failure: ?anyerror = null,
+
+    fn deinit(self: *Accumulator, arena: Allocator) void {
+        arena.free(self.values);
+        self.* = .{};
+    }
+
+    fn fail(self: *Accumulator, err: anyerror) void {
+        if (self.failure == null or err == error.InvalidEmbeddingShape) self.failure = err;
+    }
+
+    fn add(self: *Accumulator, arena: Allocator, batch: Batch, rows_hint: usize) Allocator.Error!void {
+        const s = shape(batch) catch |err| return self.fail(err);
+        if (s.rows == 0) return;
+        if (self.columns) |n| {
+            if (s.columns != n) return self.fail(error.InvalidEmbeddingShape);
+        } else self.columns = s.columns;
+        self.rows = std.math.add(usize, self.rows, s.rows) catch return self.fail(error.InvalidEmbeddingShape);
+        if (self.failure != null) return;
+        const length = matrixLength(s.rows, s.columns) catch |err| return self.fail(err);
+        const needed = std.math.add(usize, self.used, length) catch return self.fail(error.InvalidEmbeddingShape);
+        if (needed > self.values.len) {
+            const hinted = std.math.mul(usize, rows_hint, s.columns) catch needed;
+            const target = @max(needed, std.math.add(usize, self.used, hinted) catch needed);
+            // The hint is only an optimization; a backend returning fewer
+            // rows must not fail where the exact result fits.
+            self.values = arena.realloc(self.values, target) catch try arena.realloc(self.values, needed);
+        }
+        const output = self.values[self.used..needed];
+        self.used = needed;
+        switch (batch) {
+            .float32 => |matrix| @memcpy(output, matrix.values),
+            .float64 => |matrix| for (matrix.values, output) |number, *slot| {
+                slot.* = @floatCast(number);
+            },
+            .json => |item| {
+                var offset: usize = 0;
+                for (item.array.items) |row| for (row.array.items) |number| {
+                    output[offset] = numericFloat(number) catch |err| return self.fail(err);
+                    offset += 1;
+                };
+            },
+        }
+    }
+
+    fn finish(self: *Accumulator, arena: Allocator) !Matrix {
+        if (self.failure) |err| return err;
+        if (self.rows == 0) {
+            self.deinit(arena);
+            return empty_matrix;
+        }
+        if (self.values.len > self.used) self.values = try arena.realloc(self.values, self.used);
+        const matrix: Matrix = .{ .values = self.values, .rows = self.rows, .columns = self.columns.? };
+        self.* = .{};
+        return matrix;
+    }
+};
 
 const HostedRequest = struct {
     transport: lm.OpenAI,
@@ -933,7 +1043,7 @@ test "Embedder batches 200 by default and postprocesses custom float64 to float3
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
     defer model.deinit();
     const inputs: [401][]const u8 = @splat("hello");
     const output = try model.embed(arena, &inputs, .{});
@@ -951,7 +1061,7 @@ test "Embedder call batch zero falls back while negative batches and empty input
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 2, .caching = false });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 2, .caching = false });
     defer model.deinit();
     _ = try model.embed(arena, &.{ "a", "bb", "ccc" }, .{ .batch_size = 0 });
     try testing.expectEqualSlices(usize, &.{ 2, 1 }, state.sizes[0..2]);
@@ -972,7 +1082,7 @@ test "Embedder permits custom row count changes and zero columns but rejects inv
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .mode = .wrong_rows };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
     defer model.deinit();
     const different = try model.embed(arena, &.{"one input"}, .{});
     try testing.expectEqual(@as(usize, 2), different.rows);
@@ -1000,7 +1110,7 @@ test "Embedder cache merges kwargs canonically ignores named credentials and res
     const arena = memory.allocator();
     var state: TestCustom = .{};
     const defaults = try testRecord(arena, "{\"nested\":{\"z\":2,\"a\":1},\"user\":\"default\"}");
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .kwargs = defaults });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .kwargs = defaults });
     defer model.deinit();
     const first = try model.embed(arena, &.{"same"}, .{ .kwargs = try testRecord(arena, "{\"api_key\":\"one\",\"azure_ad_token\":\"one\",\"user\":\"call\"}") });
     const repeat = try model.embed(arena, &.{"same"}, .{ .kwargs = try testRecord(arena, "{\"nested\":{\"a\":1,\"z\":2},\"azure_ad_token\":\"two\",\"api_key\":\"two\",\"user\":\"call\"}") });
@@ -1030,7 +1140,7 @@ test "Embedder key encoding failure bypasses lookup and storage, not inference" 
     try kwargs.put(arena, "schema", nested);
 
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
     defer model.deinit();
     _ = try model.embedOne(arena, "text", .{});
     for (0..2) |_| {
@@ -1047,7 +1157,7 @@ test "Embedder successful batches remain cached when a later batch fails" {
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .fail_second_once = true };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1 });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1 });
     defer model.deinit();
     try testing.expectError(error.LaterBatchFailed, model.embed(arena, &.{ "first", "second" }, .{}));
     const output = try model.embed(arena, &.{ "first", "second" }, .{});
@@ -1061,7 +1171,7 @@ test "Embedder caches successful raw batches before rectangular postprocessing e
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .mode = .ragged };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{});
     defer model.deinit();
     try testing.expectError(error.InvalidEmbeddingShape, model.embed(arena, &.{"ragged"}, .{}));
     try testing.expectError(error.InvalidEmbeddingShape, model.embed(arena, &.{"ragged"}, .{}));
@@ -1071,7 +1181,7 @@ test "Embedder caches successful raw batches before rectangular postprocessing e
 test "Embedder cache owns results and retains current-call hits through LRU eviction" {
     var first_memory: std.heap.ArenaAllocator = .init(testing.allocator);
     var state: TestCustom = .{};
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1, .cache_capacity = 1 });
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1, .cache_capacity = 1 });
     defer model.deinit();
     _ = try model.embed(first_memory.allocator(), &.{"a"}, .{});
     first_memory.deinit();
@@ -1088,7 +1198,7 @@ test "Embedder callback top-level kwargs mutations do not poison another batch" 
     defer memory.deinit();
     const arena = memory.allocator();
     var state: TestCustom = .{ .mode = .mutate };
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{
         .batch_size = 1,
         .kwargs = try testRecord(arena, "{\"mutable\":1}"),
     });
@@ -1121,7 +1231,7 @@ test "Embedder snapshots nested mutable kwargs separately for each cached batch"
     const settings = try testRecord(arena, "{\"n\":0}");
     var defaults: Record = .empty;
     try defaults.put(arena, "settings", .{ .object = settings });
-    var model = Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = Mutable.run }, .{
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = Mutable.run }, .{
         .batch_size = 1,
         .kwargs = defaults,
     });
@@ -1371,4 +1481,68 @@ test "Embedder hosted responses sort indexes stably and decode explicit little-e
     const empty = try std.json.parseFromSliceLeaky(Value, arena, "{\"data\":[]}", .{});
     const empty_result = try postprocess(arena, &.{.{ .json = try responseEmbeddings(arena, empty) }});
     try testing.expectEqual(@as(usize, 0), empty_result.rows);
+}
+
+test "Embedder oversized batch is returned uncached and evicts nothing" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    var state: TestCustom = .{};
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{
+        .batch_size = 1,
+        .cache_capacity = 1,
+        .cache_entry_bytes_max = 64,
+    });
+    defer model.deinit();
+    _ = try model.embed(memory.allocator(), &.{"a"}, .{});
+    _ = try model.embed(memory.allocator(), &.{ "b", "c", "d", "e", "f", "g", "h", "i" }, .{ .batch_size = 8 });
+    try testing.expectEqual(@as(usize, 1), model.oversize);
+    _ = try model.embed(memory.allocator(), &.{"a"}, .{});
+    try testing.expectEqual(@as(usize, 2), state.calls);
+    try testing.expectEqual(@as(usize, 1), model.hits);
+}
+
+test "Embedder per-call scratch stays out of the result allocator" {
+    var buffer: [4096]u8 = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&buffer);
+    var state: TestCustom = .{};
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .batch_size = 1 });
+    defer model.deinit();
+    const output = try model.embed(fixed.allocator(), &.{ "a", "bb", "ccc" }, .{});
+    try testing.expectEqual(output.values.len * @sizeOf(f32), fixed.end_index);
+    try testing.expectEqual(@as(usize, 0), model.workspace.used());
+}
+
+test "Embedder hosted scratch covers a full default batch of 1536-dimensional embeddings" {
+    const hosted: HostedOptions = .{ .client = undefined, .model = "text-embedding-3-small" };
+    const derived = try Embedder.scratchBytes(.{ .hosted = hosted });
+    const numbers: usize = 200 * 1536;
+    try testing.expect(derived >= hosted.max_response_bytes + numbers * @sizeOf(Value));
+}
+
+test "Embedder scratch is bounded by one batch, not by the call" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    var state: TestCustom = .{};
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{
+        .batch_size = 1,
+        .caching = false,
+        .scratch_bytes_max = 2048,
+    });
+    defer model.deinit();
+    var texts: [64][]const u8 = undefined;
+    for (&texts) |*text| text.* = "abc";
+    const output = try model.embed(memory.allocator(), &texts, .{});
+    try testing.expectEqual(@as(usize, 64), output.rows);
+    try testing.expectEqual(@as(usize, 64), state.calls);
+    try testing.expect(model.workspace.peak() <= 2048);
+}
+
+test "Embedder row hint never turns an exact fit into OutOfMemory" {
+    var buffer: [8]u8 align(@alignOf(f32)) = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&buffer);
+    var state: TestCustom = .{ .mode = .wrong_rows };
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{ .caching = false });
+    defer model.deinit();
+    const output = try model.embed(fixed.allocator(), &.{ "a", "b", "c", "d" }, .{});
+    try testing.expectEqual(@as(usize, 2), output.rows);
 }

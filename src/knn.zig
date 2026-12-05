@@ -313,7 +313,7 @@ test "KNN text uses store order, Python str, input filtering, and original Examp
         .training = .{ .values = &.{ 1, 1, 2, 1 }, .rows = 2, .columns = 2 },
         .query = .{ .values = &.{ 1, 1 }, .rows = 1, .columns = 2 },
     };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
     defer model.deinit();
     const knn = try KNN.init(arena, 0, &trainset, &model);
     const query = try Example.fromJson(arena, "{\"number\":1e-7,\"nested\":{\"yes\":null},\"z\":false,\"a\":[true,\"can't\"]}", &.{});
@@ -340,7 +340,7 @@ test "KNN hides reserved Example metadata in training text but preserves all que
         .training = .{ .values = &.{1}, .rows = 1, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
     defer model.deinit();
     const knn = try KNN.init(arena, 1, &trainset, &model);
     const query = try Example.fromJson(arena, "{\"dspy_metadata\":\"query-visible\",\"question\":\"query\"}", &.{});
@@ -363,7 +363,7 @@ test "KNN Python str escapes nonprintable Unicode only inside nested repr string
         .training = .{ .values = &.{1}, .rows = 1, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
     defer model.deinit();
     const knn = try KNN.init(arena, 1, &trainset, &model);
     const query = try Example.fromJson(arena, "{\"values\":[\"\\u200b\",\"日本語\"],\"text\":\"\\u200b\"}", &.{});
@@ -388,7 +388,7 @@ test "KNN raw dots are not cosine scores and Embedder casts both operands to flo
         .training = .{ .values = &.{ 10, 0, 1, 1 }, .rows = 2, .columns = 2 },
         .query = .{ .values = &.{ 1, 1 }, .rows = 1, .columns = 2 },
     };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
     defer model.deinit();
     const knn = try KNN.init(arena, 1, &trainset, &model);
     const result = try knn.call(arena, trainset[0].record);
@@ -406,7 +406,7 @@ test "KNN raw dots are not cosine scores and Embedder casts both operands to flo
         }
     };
     var rounded_backend: Rounded = .{};
-    var rounded_model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &rounded_backend, .embed = Rounded.embed }, .{ .caching = false });
+    var rounded_model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &rounded_backend, .embed = Rounded.embed }, .{ .caching = false });
     defer rounded_model.deinit();
     const rounded = try KNN.init(arena, 1, &trainset, &rounded_model);
     const rounded_result = try rounded.call(arena, trainset[0].record);
@@ -487,7 +487,7 @@ test "KNN selection preserves Python negative-zero and negative-k slicing" {
         .training = .{ .values = &scores, .rows = scores.len, .columns = 1 },
         .query = .{ .values = &.{1}, .rows = 1, .columns = 1 },
     };
-    var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
+    var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
     defer model.deinit();
     var knn = try KNN.init(arena, 0, examples, &model);
     const Case = struct { k: isize, count: usize };
@@ -549,7 +549,7 @@ test "KNN empty and malformed backend shapes follow dot squeeze and original-lis
             .query = case.query,
             .skip_training = case.train_count == 0,
         };
-        var model = embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
+        var model = try embedding.Embedder.initCustom(testing.allocator, .{ .context = &backend, .embed = TestEmbedding.embed }, .{ .caching = false });
         defer model.deinit();
         const knn = try KNN.init(arena, case.k, examples[0..case.train_count], &model);
         const result = knn.call(arena, examples[0].record);

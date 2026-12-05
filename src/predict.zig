@@ -16,6 +16,7 @@ const adapter_mod = @import("adapter.zig");
 const lm_mod = @import("lm.zig");
 const signature = @import("signature.zig");
 const value = @import("value.zig");
+const Workspace = @import("workspace.zig").Workspace;
 const tool_mod = @import("tool.zig");
 const inference = @import("inference.zig");
 const usage_mod = @import("usage_tracker.zig");
@@ -26,6 +27,7 @@ const Adapter = adapter_mod.Adapter;
 const stream = @import("predict_stream.zig");
 const status = @import("stream_status.zig");
 const callback = @import("callback.zig");
+const history_log = @import("history_log.zig");
 const Field = signature.Field;
 const Record = value.Record;
 
@@ -113,6 +115,9 @@ pub const PredictConfig = struct {
 pub const Context = struct {
     /// Per-call scratch: prompts, completions, parsed outputs.
     arena: Allocator,
+    /// Caller-reserved fixed scratch for internal per-example and per-step
+    /// scopes (TigerStyle static allocation). Owned by one thread at a time.
+    workspace: ?*Workspace = null,
     /// Settings-level fallback; bound predictors can run without one.
     lm: lm_mod.LM = lm_mod.LM.unconfigured,
     /// Privileged per-call override. Explicit null selects the settings LM.
@@ -153,6 +158,8 @@ pub const Context = struct {
     callbacks: []const callback.Callback = &.{},
     /// DSPy ACTIVE_CALL_ID: the enclosing call while callbacks are active.
     active_call: ?callback.CallId = null,
+    /// Source `GLOBAL_HISTORY`: every successful LM call is recorded here.
+    history: ?*history_log.HistoryLog = null,
     /// ChatAdapter and XMLAdapter retry once with JSONAdapter on parse failure.
     json_fallback: bool = true,
     /// DSPy settings-level error budget, inherited by BootstrapFewShot.
@@ -268,6 +275,7 @@ pub const TwoStepAdapter = struct {
             .usage_tracker = base.usage_tracker,
             .usage_failure = base.usage_failure,
             .track_usage = base.track_usage,
+            .history = base.history,
         };
         // Extraction failures are reported against the outer signature and the
         // main completion by the caller, so this context captures nothing.
@@ -515,7 +523,7 @@ pub const PredictState = struct {
             started.end(.{ .module = .{ .failure = failure } });
             return failure;
         }).records[0];
-        started.end(.{ .module = .{ .output = status.View.borrow(Record, &record) } });
+        started.endJson(.{ .module = .{ .output = status.View.borrow(Record, &record) } }, recordJson(&record));
         return record;
     }
 
@@ -531,7 +539,7 @@ pub const PredictState = struct {
             started.end(.{ .module = .{ .failure = failure } });
             return failure;
         }).records;
-        started.end(.{ .module = .{ .output = status.View.borrow([]const Record, &records) } });
+        started.endJson(.{ .module = .{ .output = status.View.borrow([]const Record, &records) } }, recordJson(&records[0]));
         return records;
     }
 
@@ -540,6 +548,8 @@ pub const PredictState = struct {
             .instance = status.View.borrow(PredictState, state),
             .inputs = status.View.borrow(Record, inputs),
             .name = @typeName(PredictState),
+            .class_name = "Predict",
+            .inputs_json = recordJson(inputs),
         } });
     }
 
@@ -964,13 +974,20 @@ fn adapterCompletions(
     return result;
 }
 
+/// Source `GLOBAL_HISTORY`: a successful call is recorded before its end callbacks.
+fn completeRecorded(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
+    const output = try ctx.lm.completeResponses(ctx.arena, request);
+    if (ctx.history) |history| history.record(ctx.lm, &request, output);
+    return output;
+}
+
 /// One `lm(...)` call: settings callbacks, then the LM's own.
 fn completeWithCallbacks(ctx: Context, request: lm_mod.Request) lm_mod.Error![]const lm_mod.Completion {
     const started = callback.start(ctx.callbacks, ctx.lm.callbacks, ctx.active_call, .{ .lm = .{
         .instance = ctx.lm,
         .request = &request,
-    } }) orelse return ctx.lm.completeResponses(ctx.arena, request);
-    const result = ctx.lm.completeResponses(ctx.arena, request);
+    } }) orelse return completeRecorded(ctx, request);
+    const result = completeRecorded(ctx, request);
     if (result) |output| {
         started.end(.{ .lm = .{ .output = output } });
     } else |failure| {
@@ -1629,12 +1646,14 @@ pub fn callProgram(
         .instance = status.View.borrow(P, program),
         .inputs = status.View.borrow(@TypeOf(input), &input),
         .name = @typeName(P),
+        .class_name = comptime callback.shortName(P),
+        .inputs_json = jsonView(@TypeOf(input), &input),
     } }) orelse return callProgramStatus(program, ctx, input);
     var inner = ctx;
     inner.active_call = started.id;
     const result = callProgramStatus(program, inner, input);
     if (result) |output| {
-        started.end(.{ .module = .{ .output = status.View.borrow(@TypeOf(output), &output) } });
+        started.endJson(.{ .module = .{ .output = status.View.borrow(@TypeOf(output), &output) } }, jsonView(@TypeOf(output), &output));
     } else |failure| {
         started.end(.{ .module = .{ .failure = failure } });
     }
@@ -1666,6 +1685,51 @@ fn callProgramStatus(
         sink.notify(.{ .module_end = .{ .failure = failure } });
     }
     return result;
+}
+
+/// JSON for callback payloads: signature field structs, Predictions of them,
+/// and optionals of either; other program types have none.
+fn jsonView(comptime T: type, pointer: *const T) ?callback.Json {
+    if (comptime !jsonable(T)) return null;
+    const Impl = struct {
+        fn write(ptr: *const anyopaque, scratch: Allocator, json: *std.json.Stringify) anyerror!void {
+            const item: *const T = @ptrCast(@alignCast(ptr));
+            try writeJson(T, scratch, item, json);
+        }
+    };
+    return .{ .ptr = pointer, .write_fn = Impl.write };
+}
+
+fn recordJson(record: *const Record) callback.Json {
+    const Impl = struct {
+        fn write(ptr: *const anyopaque, _: Allocator, json: *std.json.Stringify) anyerror!void {
+            const item: *const Record = @ptrCast(@alignCast(ptr));
+            try json.write(@import("runtime_value.zig").Value{ .object = item.* });
+        }
+    };
+    return .{ .ptr = record, .write_fn = Impl.write };
+}
+
+fn jsonable(comptime T: type) bool {
+    if (@typeInfo(T) == .optional) return jsonable(@typeInfo(T).optional.child);
+    if (prediction_mod.isPrediction(T)) return isFields(PredictionFields(T));
+    return isFields(T);
+}
+
+fn PredictionFields(comptime T: type) type {
+    return @typeInfo(@typeInfo(@TypeOf(T.fields)).@"fn".return_type.?).pointer.child;
+}
+
+fn writeJson(comptime T: type, scratch: Allocator, item: *const T, json: *std.json.Stringify) anyerror!void {
+    if (@typeInfo(T) == .optional) {
+        const present = item.* orelse return json.write(null);
+        return writeJson(@typeInfo(T).optional.child, scratch, &present, json);
+    }
+    const record = if (comptime prediction_mod.isPrediction(T))
+        try value.toRecord(scratch, PredictionFields(T), item.fields().*)
+    else
+        try value.toRecord(scratch, T, item.*);
+    try json.write(@import("runtime_value.zig").Value{ .object = record });
 }
 
 fn callProgramCore(
@@ -2023,7 +2087,7 @@ test "Predict cache overrides bypass storage and preserve the previous response"
         var cache: @import("cache.zig").CachedLM = .{ .gpa = testing.allocator, .inner = engine.lm() };
         defer cache.deinit();
         const program: Predict(Sig) = .{};
-        var ctx: Context = .{ .arena = arena, .lm = cache.lm() };
+        var ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = cache.lm() };
         try testing.expectEqualStrings("call 1", (try program.call(ctx, input)).fields().answer);
         ctx.predict_config = &.{ .cache = false };
         try testing.expectEqualStrings("call 2", (try program.forward(ctx, input)).answer);
@@ -2038,7 +2102,7 @@ test "Predict cache overrides bypass storage and preserve the previous response"
         defer cache.deinit();
         var program: Predict(Sig) = .{};
         program.state.config = &.{ .cache = false };
-        var ctx: Context = .{ .arena = arena, .lm = cache.lm() };
+        var ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = cache.lm() };
         try testing.expectEqualStrings("call 1", (try program.forward(ctx, input)).answer);
         ctx.predict_config = &.{ .cache = true };
         try testing.expectEqualStrings("call 2", (try program.forward(ctx, input)).answer);
@@ -2067,7 +2131,7 @@ test "per-call candidate count overrides configured fanout without leaking into 
     };
     var program: Predict(Sig) = .{};
     program.state.config = &.{ .n = 2, .temperature = 0.1 };
-    var ctx: Context = .{ .arena = arena, .lm = model.lm(), .predict_config = &.{ .n = 1 } };
+    var ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = model.lm(), .predict_config = &.{ .n = 1 } };
     const input: Sig.Input = .{ .question = "Capital of France?" };
     _ = try program.forwardPrediction(ctx, input);
     try testing.expectEqual(@as(usize, 1), history.requests.items.len);
@@ -2099,8 +2163,8 @@ test "a zero-shot predictor invocation does not discard stored demos" {
     var program: Predict(Sig) = .{};
     program.state.demos = &.{stored};
     const input: Sig.Input = .{ .question = "Capital of France?" };
-    const zero_shot = try program.forward(.{ .arena = arena, .lm = model.lm(), .demos_override = &.{} }, input);
-    const few_shot = try program.forward(.{ .arena = arena, .lm = model.lm() }, input);
+    const zero_shot = try program.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = model.lm(), .demos_override = &.{} }, input);
+    const few_shot = try program.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = model.lm() }, input);
     try testing.expectEqualStrings("Paris", zero_shot.answer);
     try testing.expectEqualStrings("Paris", few_shot.answer);
     for (history.requests.items[0].messages) |message|
@@ -2119,7 +2183,7 @@ test "record prediction renders and traces omitted defaults without replacing ex
     var history: lm_mod.History = .{ .arena = arena };
     var model: lm_mod.KeywordLM = .{ .rules = &.{}, .default = "<answer>1</answer>", .history = &history };
     var trace: Trace = .{ .arena = arena };
-    const ctx: Context = .{ .arena = arena, .lm = model.lm(), .trace = &trace };
+    const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = model.lm(), .trace = &trace };
     const program: Predict(Sig) = .{};
     var input: Record = .empty;
 
@@ -2148,9 +2212,9 @@ test "bound LM precedence includes explicit null and fanout and resets without c
     var program: Predict(Sig) = .{};
     program.state.lm = bound.lm();
     const input: Sig.Input = .{ .question = "q" };
-    try testing.expectEqual(@as(i64, 1), (try program.forward(.{ .arena = arena, .lm = fallback.lm() }, input)).answer);
+    try testing.expectEqual(@as(i64, 1), (try program.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = fallback.lm() }, input)).answer);
     try testing.expectEqual(@as(i64, 3), (try program.forward(.{ .arena = arena, .lm_override = override.lm() }, input)).answer);
-    try testing.expectEqual(@as(i64, 2), (try program.forward(.{ .arena = arena, .lm = fallback.lm(), .lm_override_present = true }, input)).answer);
+    try testing.expectEqual(@as(i64, 2), (try program.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = fallback.lm(), .lm_override_present = true }, input)).answer);
     const inputs = try value.toRecord(arena, Sig.Input, input);
     const many = try program.state.callMany(.{ .arena = arena }, &inputs, 2);
     try testing.expectEqual(@as(i64, 4), many[0].get("answer").?.integer);
@@ -2161,7 +2225,7 @@ test "bound LM precedence includes explicit null and fanout and resets without c
     try testing.expectError(error.NoLM, program.forward(.{ .arena = arena, .parse_failure = &capture }, input));
     try testing.expectEqual(@as(u32, 0), capture.expected_count);
     try testing.expectEqual(@as(i64, 6), (try copy.forward(.{ .arena = arena }, input)).answer);
-    try testing.expectEqual(@as(i64, 2), (try program.forward(.{ .arena = arena, .lm = fallback.lm() }, input)).answer);
+    try testing.expectEqual(@as(i64, 2), (try program.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = fallback.lm() }, input)).answer);
 }
 
 fn testPromptTokens(arena: Allocator, usage: ?Graph.Value) !i64 {
@@ -2199,7 +2263,7 @@ test "module calls scope usage onto the returned prediction instance unless a tr
         .metadata = &.{ one, one, one, one, one, one },
     };
     var storage: usage_mod.Storage = .{ .arena = arena, .io = testing.io };
-    const plain: Context = .{ .arena = arena, .lm = engine.lm() };
+    const plain: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = engine.lm() };
     var tracked = plain;
     tracked.track_usage = .{ .storage = &storage, .limits = .{ .models = 1, .entries = 2 } };
     const input: Sig.Input = .{ .question = "q" };
@@ -2376,7 +2440,7 @@ test "TwoStepAdapter parse failure never retries the main LM" {
     var extraction_lm: lm_mod.ScriptedLM = .{ .responses = &.{ "bad chat", "bad json" } };
     const two_step: TwoStepAdapter = .{ .extraction_model = extraction_lm.lm() };
     var trace: Trace = .{ .arena = arena };
-    const ctx = two_step.context(.{ .arena = arena, .lm = main_lm.lm(), .trace = &trace });
+    const ctx = two_step.context(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = main_lm.lm(), .trace = &trace });
     const program: Predict(FailureSignature) = .{};
     try testing.expectError(error.AdapterParse, program.forward(ctx, .{ .question = "q" }));
     try testing.expectEqual(@as(usize, 1), main_lm.index);
@@ -2425,7 +2489,7 @@ test "predict and chain of thought run through the adapter with trace" {
         "{\"plan\": \"r\", \"answer\": \"Lyon\"}",
     } };
     var trace: Trace = .{ .arena = arena.allocator() };
-    const ctx: Context = .{ .arena = arena.allocator(), .lm = script.lm(), .trace = &trace };
+    const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena.allocator(), .lm = script.lm(), .trace = &trace };
     const cot: ChainOfThought(QA) = .{};
     const out = try cot.forward(ctx, .{ .question = "Capital of France?" });
     try testing.expectEqualStrings("Paris", out.answer);
@@ -2486,7 +2550,7 @@ test "Predict consumes returned tool calls independently of request negotiation"
         .{ .json, "{\"answer\":5,\"calls\":null}", 5 },
     }) |case| {
         var script: lm_mod.ScriptedLM = .{ .responses = &.{case[1]}, .tool_calls = &.{returned} };
-        var ctx: Context = .{ .arena = arena, .lm = script.lm(), .adapter = case[0], .use_native_function_calling = true };
+        var ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = script.lm(), .adapter = case[0], .use_native_function_calling = true };
         const input: Sig.Input = .{ .question = "q" };
         try testing.expectError(error.MissingToolInput, program.forward(ctx, input));
         try testing.expectEqual(0, script.index);
@@ -2530,7 +2594,7 @@ test "native negotiation leaves a second ToolCalls output in the text signature"
         .supports_function_calling = true,
     };
     const inputs = try value.toRecord(arena, Sig.Input, .{ .tools = &.{} });
-    const rows = try program.state.callMany(.{ .arena = arena, .lm = script.lm() }, &inputs, 2);
+    const rows = try program.state.callMany(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = script.lm() }, &inputs, 2);
     try testing.expectEqual(2, rows.len);
     for (rows) |row| {
         const calls = try tool_mod.ToolCalls.fromValue(arena, row.get("calls").?);
@@ -2553,7 +2617,7 @@ test "Predict consumes the per-call trace control only after inference" {
         "<answer>D</answer>",
     } };
     var trace: Trace = .{ .arena = arena };
-    const ctx: Context = .{ .arena = arena, .lm = script.lm(), .trace = &trace };
+    const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = script.lm(), .trace = &trace };
     const program: Predict(QA) = .{};
     var input: Record = .empty;
     try input.put(arena, "question", .{ .string = "q" });
@@ -2749,7 +2813,7 @@ test "default XML CoT distinguishes off from none for native reasoning adaptatio
         };
         var lm = model.lm();
         lm.supports_reasoning = true;
-        const result = try cot.forward(.{ .arena = arena, .lm = lm, .lm_options = case.options }, .{ .question = "Explain?" });
+        const result = try cot.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = lm, .lm_options = case.options }, .{ .question = "Explain?" });
 
         try testing.expectEqual(@as(usize, 1), history.requests.items.len);
         const request = history.requests.items[0];
@@ -2857,7 +2921,7 @@ test "CoT keeps prior rationale in History when the fallback name collides" {
         .history = &requests,
     };
     const cot: ChainOfThought(Conversation) = .{};
-    const out = try cot.forward(.{ .arena = arena, .lm = model.lm(), .json_fallback = false }, .{
+    const out = try cot.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = model.lm(), .json_fallback = false }, .{
         .question = "new question",
         .plan = "new task plan",
         .history = .{ .messages = &.{event} },
@@ -2934,7 +2998,7 @@ test "published fields prevent retrying a broken stream with JSON" {
     var program: Predict(S) = .{};
     for ([_][]const u8{ "unstructured text", "<answer>\nalready sent\n</answer>\n" }, [_]bool{ false, true }) |body, publishes| {
         var model: Model = .{ .body = body };
-        const ctx: Context = .{ .arena = arena, .lm = .{
+        const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = .{
             .ptr = &model,
             .vtable = &.{ .complete = Model.complete, .complete_stream = Model.completeStream },
         } };
@@ -2966,7 +3030,7 @@ test "in-memory retriever ranks by overlap" {
     defer arena.deinit();
     const corpus: InMemoryRetriever = .{ .passages = &.{ "Berlin is in Germany.", "Paris is the capital of France.", "France has wine." } };
     var script: lm_mod.ScriptedLM = .{ .responses = &.{} };
-    const ctx: Context = .{ .arena = arena.allocator(), .lm = script.lm(), .retriever = corpus.retriever() };
+    const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena.allocator(), .lm = script.lm(), .retriever = corpus.retriever() };
     const r: Retrieve = .{ .k = 2 };
     const got = try r.forward(ctx, "What is the capital of France?");
     try testing.expectEqualStrings("Paris is the capital of France.", got[0]);

@@ -21,9 +21,27 @@ const Record = value.Record;
 /// DSPy uses uuid4().hex; DSZig uses a nonzero process-unique counter.
 pub const CallId = u64;
 
+/// A payload's JSON form for exporters (OpenInference `input.value` and
+/// `output.value`), written on demand into the caller's bounded writer.
+pub const Json = struct {
+    ptr: *const anyopaque,
+    write_fn: *const fn (*const anyopaque, std.mem.Allocator, *std.json.Stringify) anyerror!void,
+
+    pub fn write(self: Json, scratch: std.mem.Allocator, json: *std.json.Stringify) anyerror!void {
+        return self.write_fn(self.ptr, scratch, json);
+    }
+};
+
 pub const Start = union(enum) {
     /// `name` is the program type name.
-    module: struct { instance: status.View, inputs: status.View, name: []const u8 },
+    module: struct {
+        instance: status.View,
+        inputs: status.View,
+        name: []const u8,
+        /// Source class name (`ReAct`, `Predict`), as tracing spans name it.
+        class_name: []const u8 = "",
+        inputs_json: ?Json = null,
+    },
     /// `request.messages` is the prompt.
     lm: struct { instance: lm.LM, request: *const lm.Request },
     adapter_format: struct { adapter: Adapter, signature: *const adapter.View, demos: []const Record, inputs: *const Record },
@@ -52,11 +70,23 @@ pub const Event = struct {
     /// DSPy ACTIVE_CALL_ID at start time; null at the outermost call.
     parent_call_id: ?CallId,
     phase: union(enum) { start: Start, end: End },
+    /// JSON of a module end's output, when the program's type has one.
+    output_json: ?Json = null,
 };
 
 /// Borrowed views are valid only during on_event. Handlers cannot fail (DSPy
 /// logs and swallows handler exceptions); they must not allocate from
 /// ctx.arena. Concurrent evaluation calls handlers from several threads.
+/// Source `instance.__class__.__name__`: a `dspy_class_name` decl, else the
+/// type's name without its namespace or generic arguments.
+pub fn shortName(comptime T: type) []const u8 {
+    if (@typeInfo(T) == .@"struct" and @hasDecl(T, "dspy_class_name")) return T.dspy_class_name;
+    const full = @typeName(T);
+    const generic = std.mem.indexOfScalar(u8, full, '(') orelse full.len;
+    const dot = std.mem.lastIndexOfScalar(u8, full[0..generic], '.') orelse return full[0..generic];
+    return full[dot + 1 .. generic];
+}
+
 pub const Callback = struct {
     context: *anyopaque,
     on_event: *const fn (context: *anyopaque, event: *const Event) void,
@@ -80,7 +110,11 @@ pub const Call = struct {
     instance: []const Callback,
 
     pub fn end(call: Call, outcome: End) void {
-        call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome } });
+        call.endJson(outcome, null);
+    }
+
+    pub fn endJson(call: Call, outcome: End, output_json: ?Json) void {
+        call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome }, .output_json = output_json });
     }
 
     fn dispatch(call: Call, event: *const Event) void {

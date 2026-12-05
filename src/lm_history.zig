@@ -210,8 +210,15 @@ pub const Entry = struct {
     /// When formatted for display, use the caller's real-clock instant in UTC.
     /// The string has no zone suffix, and omits a zero fractional part.
     pub fn timestampIso(self: *const Entry, buffer: *[26]u8) error{InvalidHistoryTimestamp}![]const u8 {
+        return formatIso(self.timestamp.nanoseconds, buffer);
+    }
+};
+
+/// Python `datetime.isoformat()` of a UTC instant: microseconds only when
+/// nonzero.
+pub fn formatIso(ns: i96, buffer: *[26]u8) error{InvalidHistoryTimestamp}![]const u8 {
+    {
         const epoch = std.time.epoch;
-        const ns = self.timestamp.nanoseconds;
         const seconds = @divFloor(ns, std.time.ns_per_s);
         if (seconds < epoch.clr or seconds >= 253402300800) return error.InvalidHistoryTimestamp;
         // Gregorian calendars repeat every 400 years. Normalize to one cycle
@@ -233,7 +240,7 @@ pub const Entry = struct {
         assert(fraction.len == 7);
         return buffer;
     }
-};
+}
 
 fn newUuid(io: std.Io) error{HistoryEntropyUnavailable}![36]u8 {
     var bytes: [16]u8 = undefined;

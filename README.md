@@ -17,7 +17,7 @@ Use the repository-pinned Zig 0.17.0 toolchain. From your Zig project,
 check out the release using Git credentials with access to this repository:
 
 ```sh
-git clone --depth 1 --branch 'v3.5.0+dszig.3' https://github.com/SamuelLHuber/dszig.git vendor/dszig
+git clone --depth 1 --branch 'v3.5.0+dszig.4' https://github.com/SamuelLHuber/dszig.git vendor/dszig
 ```
 
 Add `.dszig = .{ .path = "vendor/dszig" },` to `.dependencies` in
@@ -4596,28 +4596,28 @@ Transcript: `tests/fixtures/dspy_3_5_0_mock_suite.json`, 687 LM calls; DSZig fas
 
 | Segment | DSPy ms | DSZig ms | Speedup |
 |---|---:|---:|---:|
-| cases | 23.3 | 0.10 | 240x |
-| rag | 52.3 | 0.21 | 250x |
-| dates | 115.3 | 0.40 | 291x |
-| dates_search | 394.0 | 1.28 | 307x |
-| dates_mipro | 442.3 | 1.49 | 298x |
-| dates_mipro_aware | 213.2 | 0.82 | 261x |
-| rag_react | 163.3 | 1.26 | 129x |
-| dates_copro | 367.9 | 1.17 | 313x |
-| dates_simba | 286.5 | 1.49 | 193x |
-| dates_gepa | 271.1 | 1.27 | 213x |
-| total | 2283.0 | 9.57 | 239x |
+| cases | 30.1 | 0.12 | 253x |
+| rag | 67.6 | 0.24 | 284x |
+| dates | 151.1 | 0.46 | 327x |
+| dates_search | 437.4 | 1.54 | 284x |
+| dates_mipro | 511.1 | 1.78 | 287x |
+| dates_mipro_aware | 270.3 | 0.97 | 279x |
+| rag_react | 213.7 | 0.83 | 258x |
+| dates_copro | 479.9 | 1.42 | 339x |
+| dates_simba | 361.1 | 2.02 | 179x |
+| dates_gepa | 360.8 | 1.65 | 218x |
+| total | 2970.4 | 11.15 | 266x |
 
 | Metric | DSPy | DSZig |
 |---|---:|---:|
-| Throughput (LM calls/s of framework work) | 301 | 71,770 |
-| Per-call overhead p50 (us) | 2,992.2 | 11.8 |
-| Per-call overhead p99 (us) | 8,468.9 | 65.6 |
-| Startup: `import dspy` vs none (ms) | 389 | 0 |
+| Throughput (LM calls/s of framework work) | 231 | 61,624 |
+| Per-call overhead p50 (us) | 3,714.1 | 14.1 |
+| Per-call overhead p99 (us) | 11,040.5 | 42.4 |
+| Startup: `import dspy` vs none (ms) | 499 | 0 |
 | Peak heap, one run (MiB) | 6.5 (tracemalloc) | 2.2 (requested, upper bound) |
-| Heap reserved incl. fixed suite arena (MiB) | n/a | 32.2 |
+| Heap reserved incl. fixed suite arena (MiB) | n/a | 40.0 |
 | Fixed suite arena used / reserved at startup (MiB) | n/a | 2.9 / 32 |
-| Peak RSS, process (MiB) | 124 | 21 |
+| Peak RSS, process (MiB) | 124 | 20 |
 
 Real-model accuracy and latency come from the live transcripts (see Real
 inference); there the model dominates latency in both runtimes.
@@ -4740,7 +4740,7 @@ Regenerate this table with
 | `dspy.enable_logging` (`utils/logging_utils.py`) | missing | – | – | – |
 | `dspy.ensure_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | – |
 | `dspy.infer_prefix` (`signatures/signature.py`) | partial | `signature.zig` | format_cases.json | – |
-| `dspy.inspect_history` (`clients/base_lm.py`) | missing | – | – | – |
+| `dspy.inspect_history` (`clients/base_lm.py`) | native | `history_log.zig`, `lm_history.zig` | DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig) | – |
 | `dspy.is_retryable_lm_error` (`utils/exceptions.py`) | partial | `http.zig` | transport retry tests | – |
 | `dspy.load` (`utils/saving.py`) | native | `state.zig` | check_artifact.py (DSPy loads and re-saves DSZig artifacts) | – |
 | `dspy.load_settings` (`dsp/utils/settings.py`) | missing | – | – | – |
@@ -4752,6 +4752,62 @@ Regenerate this table with
 | `dspy.syncify` (`utils/syncify.py`) | missing | – | – | – |
 | `dspy.track_usage` (–) | partial | `usage_tracker.zig`, `lm_usage.zig` | native unit tests in usage_tracker.zig; no committed DSPy oracle | – |
 
+
+## Observability
+
+DSZig has the same three layers DSPy 3.5.0 has, on caller-reserved memory.
+
+| Layer | DSPy 3.5.0 | DSZig | Leaves the process? | Check |
+|---|---|---|---|---|
+| History | `dspy.inspect_history()`, global list capped at 10,000 | `HistoryLog` on `Context.history`: FIFO over a fixed byte buffer and at most 10,000 entry slots; `inspect` renders, `dump`/`restore` persist JSONL | No (unless you `dump`) | Byte-exact `pretty_print_history` fixture, plain and colored |
+| Callbacks | `dspy.configure(callbacks=[...])`, `BaseCallback` | `callback.Callback` list on `Context.callbacks` (plus per-instance `callbacks`); each `Event` is a start or end of `module`, `lm`, `adapter_format`, `adapter_parse`, `tool` or `evaluate`, DSPy's `on_*_start/end` hooks | Only through your handler | `tests/callback.zig` replays DSPy 3.5.0 callback fixtures; nesting and failure tests in `otel.zig` |
+| OTLP | OpenInference `DSPyInstrumentor` (Langfuse, Phoenix); MLflow autolog | `otel.Exporter`, a `callback.Callback` that sends OTLP/HTTP protobuf with OpenInference attributes | Yes | `otel_oracle.py`: same span tree, kinds, status and attribute keys as DSPyInstrumentor on DSPy 3.5.0 |
+
+Callback semantics follow `dspy/utils/callback.py`: settings callbacks run
+before instance callbacks, in registration order; each call gets an id and its
+parent's id; end events run on success and failure; handlers return nothing,
+so they cannot replace the result. `Module.__call__` (`dszig.call`, `Predict.call`) and each
+sub-predictor call inside a composite module (e.g. ReAct) report a module call,
+as Source does; a bare `forward` does not.
+
+```zig
+var bytes: [8 * 1024 * 1024]u8 = undefined;
+var slots: [dszig.history_log.max_entries]dszig.history_log.Span = undefined;
+var history: dszig.HistoryLog = .init(io, &bytes, &slots);
+
+var client: std.http.Client = .{ .allocator = gpa, .io = io };
+var phoenix: dszig.otel.HttpSink = .{ .client = &client, .endpoint = "http://localhost:6006/v1/traces" };
+var exporter: dszig.otel.Exporter = try .init(gpa, io, phoenix.sink(), .{ .service_name = "my-app" });
+defer exporter.deinit();
+const callbacks = [_]dszig.Callback{exporter.callback()};
+
+ctx.history = &history;
+ctx.callbacks = &callbacks;
+_ = try dszig.call(&program, ctx, input);
+try history.inspect(stdout, 1, true, &scratch); // dspy.inspect_history(n=1)
+```
+
+- **Langfuse:** endpoint `https://cloud.langfuse.com/api/public/otel/v1/traces`
+  with header `Authorization: Basic base64(public_key:secret_key)`.
+- **Phoenix:** `http://<host>:6006/v1/traces`.
+- **MLflow:** an MLflow tracking server's OTLP endpoint `/v1/traces` with header
+  `x-mlflow-experiment-id`. MLflow reads OpenInference spans; DSZig does not
+  reproduce `mlflow.dspy.autolog()`'s own span layout.
+
+**Memory:** `Exporter.init` reserves everything once: `spans_max` open-span
+slots of `span_bytes_max` attribute bytes, one batch of `batch_bytes_max`
+finished spans, and one request frame. Nothing grows afterwards. A full batch is
+sent before the next span is added. Attributes that do not fit their slot are
+counted in the span's `dropped_attributes_count`, input and output values are
+cut at `value_bytes_max` on a UTF-8 boundary, and spans beyond `spans_max` are
+counted in `dropped_spans`. A failed export is counted in `export_failures` and
+logged; it never fails the traced program. `deinit` sends the last batch.
+
+**Differences from DSPyInstrumentor:** native signatures have no class name,
+so the inner Predict span is always `Predict(StringSignature).forward`.
+LM spans are named `LM.__call__`. Native ReAct sends tool turns as text, so LM
+spans carry no `message.tool_calls` attributes. Token counts are set only when
+the provider reports them.
 
 ## Native LM bindings and program state
 
