@@ -4596,28 +4596,28 @@ Transcript: `tests/fixtures/dspy_3_5_0_mock_suite.json`, 687 LM calls; DSZig fas
 
 | Segment | DSPy ms | DSZig ms | Speedup |
 |---|---:|---:|---:|
-| cases | 23.3 | 0.10 | 240x |
-| rag | 52.3 | 0.21 | 250x |
-| dates | 115.3 | 0.40 | 291x |
-| dates_search | 394.0 | 1.28 | 307x |
-| dates_mipro | 442.3 | 1.49 | 298x |
-| dates_mipro_aware | 213.2 | 0.82 | 261x |
-| rag_react | 163.3 | 1.26 | 129x |
-| dates_copro | 367.9 | 1.17 | 313x |
-| dates_simba | 286.5 | 1.49 | 193x |
-| dates_gepa | 271.1 | 1.27 | 213x |
-| total | 2283.0 | 9.57 | 239x |
+| cases | 30.1 | 0.12 | 253x |
+| rag | 67.6 | 0.24 | 284x |
+| dates | 151.1 | 0.46 | 327x |
+| dates_search | 437.4 | 1.54 | 284x |
+| dates_mipro | 511.1 | 1.78 | 287x |
+| dates_mipro_aware | 270.3 | 0.97 | 279x |
+| rag_react | 213.7 | 0.83 | 258x |
+| dates_copro | 479.9 | 1.42 | 339x |
+| dates_simba | 361.1 | 2.02 | 179x |
+| dates_gepa | 360.8 | 1.65 | 218x |
+| total | 2970.4 | 11.15 | 266x |
 
 | Metric | DSPy | DSZig |
 |---|---:|---:|
-| Throughput (LM calls/s of framework work) | 301 | 71,770 |
-| Per-call overhead p50 (us) | 2,992.2 | 11.8 |
-| Per-call overhead p99 (us) | 8,468.9 | 65.6 |
-| Startup: `import dspy` vs none (ms) | 389 | 0 |
+| Throughput (LM calls/s of framework work) | 231 | 61,624 |
+| Per-call overhead p50 (us) | 3,714.1 | 14.1 |
+| Per-call overhead p99 (us) | 11,040.5 | 42.4 |
+| Startup: `import dspy` vs none (ms) | 499 | 0 |
 | Peak heap, one run (MiB) | 6.5 (tracemalloc) | 2.2 (requested, upper bound) |
-| Heap reserved incl. fixed suite arena (MiB) | n/a | 32.2 |
+| Heap reserved incl. fixed suite arena (MiB) | n/a | 40.0 |
 | Fixed suite arena used / reserved at startup (MiB) | n/a | 2.9 / 32 |
-| Peak RSS, process (MiB) | 124 | 21 |
+| Peak RSS, process (MiB) | 124 | 20 |
 
 Real-model accuracy and latency come from the live transcripts (see Real
 inference); there the model dominates latency in both runtimes.
