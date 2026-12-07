@@ -174,8 +174,10 @@ pub const EnvConfig = struct {
             const key = std.mem.trim(u8, pair[0..eq], " \t");
             const value = std.mem.trim(u8, pair[eq + 1 ..], " \t");
             if (key.len == 0) return error.InvalidOtelHeaders;
+            for (key) |byte| if (!isTokenByte(byte)) return error.InvalidOtelHeaders;
             const name = try self.copy(key);
             const decoded = std.Uri.percentDecodeInPlace(try self.copy(value));
+            for (decoded) |byte| if (byte != '\t' and (byte < 0x20 or byte == 0x7f)) return error.InvalidOtelHeaders;
             const header: std.http.Header = .{ .name = name, .value = decoded };
             for (self.headers[0..self.headers_len]) |*existing| {
                 if (std.ascii.eqlIgnoreCase(existing.name, name)) {
@@ -188,6 +190,11 @@ pub const EnvConfig = struct {
                 self.headers_len += 1;
             }
         }
+    }
+
+    /// RFC 9110 `tchar`: std.http asserts header names are tokens.
+    fn isTokenByte(byte: u8) bool {
+        return std.ascii.isAlphanumeric(byte) or std.mem.indexOfScalar(u8, "!#$%&'*+-.^_`|~", byte) != null;
     }
 
     fn copy(self: *EnvConfig, bytes: []const u8) Error![]u8 {
@@ -1212,6 +1219,9 @@ test "OTEL env config rejects what the exporter cannot do" {
         .{ .key = "OTEL_TRACES_EXPORTER", .value = "zipkin", .err = error.UnsupportedOtelExporter },
         .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "novalue", .err = error.InvalidOtelHeaders },
         .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "=x", .err = error.InvalidOtelHeaders },
+        .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "Authorization:=x", .err = error.InvalidOtelHeaders },
+        .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "a b=x", .err = error.InvalidOtelHeaders },
+        .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "a=x%0D%0AInjected: y", .err = error.InvalidOtelHeaders },
         .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "a=1,b=2,c=3,d=4,e=5,f=6,g=7,h=8,i=9,j=10,k=11,l=12,m=13,n=14,o=15,p=16,q=17", .err = error.OtelEnvTooLong },
     };
     for (cases) |case| {
