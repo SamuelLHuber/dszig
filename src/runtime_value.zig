@@ -4,7 +4,7 @@ const ParseOptions = std.json.ParseOptions;
 const ParseError = std.json.ParseError;
 const Writer = std.Io.Writer;
 
-pub const ObjectMap = std.array_hash_map.String(Value);
+pub const ObjectMap = std.array_hash_map.Custom([]const u8, Value, std.array_hash_map.StringContext, false);
 pub const Array = std.array_list.Managed(Value);
 pub const JsonStyle = enum { compact, minified, indent2, orjson_indent2 };
 pub const CustomError = error{ParseValue} || Allocator.Error;
