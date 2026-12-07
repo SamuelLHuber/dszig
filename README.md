@@ -6173,6 +6173,43 @@ execution backing and reuses example storage, but the current evaluation core
 still makes allocator calls against that backing. The wrong-answer switch is
 an explicit test-only negative control, not a production-runtime modification.
 
+## Trace-seeded adapter differential fuzzing
+
+`tools/dspy_reference/adapter_fuzz.py` turns committed executable transcripts
+into a deterministic adapter fuzz corpus. It extracts the typed and indented
+assistant completions from the 687-request mock recording and the two
+DSPy-recorded gpt-5.6/6-luna live transcripts, then applies seeded mutations:
+truncation, prose/code-fence wrapping, Unicode insertion, malformed chat
+markers, malformed or repaired JSON, type confusions, duplicate/missing/extra
+fields, malformed XML tags and cross-adapter inputs.
+
+The default gate is 1,000 cases for each fixed seed 0, 1 and 2 (3,000 cases).
+DSPy 3.5.0 executes every case through the real `ChatAdapter.parse`,
+`JSONAdapter.parse` or `XMLAdapter.parse`; `tools/adapter_fuzz_consumer.zig`
+executes the same input through DSZig's public adapter API. Successful output
+values compare losslessly, including integer width, binary64 bits, container
+order and Unicode. Failures compare broad categories (`adapter_parse` versus
+success); Python exception classes/messages are not reproduced as Zig error
+types. Every mismatch report includes the seed, transcript source case,
+mutation and complete mutated completion needed to replay it.
+
+```sh
+# Normally run as part of tools/dspy_reference/check.sh. Direct local run:
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/adapter_fuzz.py generate /tmp/adapter_fuzz.json
+zig build-exe -fllvm --dep dszig -Mroot=tools/adapter_fuzz_consumer.zig \
+  -Mdszig=src/root.zig -femit-bin=/tmp/adapter_fuzz_consumer
+/tmp/adapter_fuzz_consumer /tmp/adapter_fuzz.json /tmp/adapter_fuzz_native.json
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/adapter_fuzz.py compare /tmp/adapter_fuzz.json /tmp/adapter_fuzz_native.json
+```
+
+This is parser/adapter evidence only. It does not replace full-suite transcript
+replay, provider wire fuzzing, optimizer-stream differential fuzzing or
+concurrent deterministic simulation. Generation is byte-reproducible for the
+same commits and pinned Python environment; a corrupted native-output negative
+control exits nonzero and writes `zig-out/adapter_fuzz_mismatches.json`.
+
 ## Cross-runtime verification
 
 ```sh

@@ -208,7 +208,7 @@
    "dszig": [
     "adapter.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -470,7 +470,7 @@
     "adapter.zig",
     "json_repair.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -1038,7 +1038,7 @@
     "xml.zig",
     "xml_schema.zig"
    ],
-   "checks": "xml.json",
+   "checks": "xml.json, adapter_fuzz.py",
    "bench": [
     "cases"
    ],

@@ -5,7 +5,9 @@
 #      trace MIPROv2 relies on, and positional multi-hop trace selections)
 #      reproduces the committed ones;
 #   2. DSPy loads the DSZig-compiled program and re-saves it byte-for-byte;
-#   3. Both runtimes replay the independently recorded 3.5.0 deterministic mock
+#   3. Seeded mutations of real/mock transcript completions produce the same
+#      adapter parse outputs and failure categories in both runtimes.
+#   4. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
 #      Immutable 3.4.1 live recordings remain historical, not 3.5.0 proof.
@@ -24,6 +26,10 @@ uv run --locked check_optimizer_exports.py
 uv run --locked canonical_retry_oracle.py
 uv run --locked probe_simba_prompt_lm.py
 uv run --locked bootstrap_teacher_oracle.py
+uv run --locked adapter_fuzz.py generate "$tmp/adapter_fuzz.json"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/adapter_fuzz_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/adapter_fuzz_consumer")
+"$tmp/adapter_fuzz_consumer" "$tmp/adapter_fuzz.json" "$tmp/adapter_fuzz_native.json"
+uv run --locked adapter_fuzz.py compare "$tmp/adapter_fuzz.json" "$tmp/adapter_fuzz_native.json"
 if ! uv run --locked fewshot_options_oracle.py "$tmp/fewshot_options.json" >"$tmp/fewshot_options.log" 2>&1; then
   cat "$tmp/fewshot_options.log" >&2
   exit 1
