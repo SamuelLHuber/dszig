@@ -43,6 +43,11 @@ for _ in $(seq 600); do [ -s "$tmp/otlp.port" ] && break; sleep 0.1; done
   OTEL_SERVICE_NAME="dszig env check" \
   zig run "${zig_backend[@]}" --dep dszig -Mroot=tools/otel_consumer.zig -Mdszig=src/root.zig -- --env)
 wait "$receiver"
+# Disabled export must not need, or contact, a backend.
+(cd "$root" && env -u OTEL_EXPORTER_OTLP_TRACES_ENDPOINT -u OTEL_TRACES_EXPORTER \
+  OTEL_SDK_DISABLED=true OTEL_EXPORTER_OTLP_PROTOCOL=grpc OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:9" \
+  zig run "${zig_backend[@]}" --dep dszig -Mroot=tools/otel_consumer.zig -Mdszig=src/root.zig -- --env)
+echo "OTLP env config: OTEL_SDK_DISABLED=true exported nothing"
 uv run --locked gen_fixtures.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_optuna.py "$tmp/fixtures"
 uv run --locked gen_trace_selection.py "$tmp/fixtures"

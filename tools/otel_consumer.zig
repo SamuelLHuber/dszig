@@ -66,7 +66,7 @@ pub fn main(init: std.process.Init) !void {
         .lm = script.lm(),
         .adapter = .json,
         .json_fallback = false,
-        .callbacks = &handlers,
+        .callbacks = if (from_env and env.disabled) &.{} else &handlers,
     }, .{ .question = "Capital of France?" });
     if (!std.mem.eql(u8, result.fields().answer, "Paris")) return error.WrongAnswer;
     exporter.flush();
@@ -74,6 +74,7 @@ pub fn main(init: std.process.Init) !void {
     const failures = exporter.export_failures;
     exporter.deinit();
     if (from_env) {
+        if (env.disabled) return if (exported == 0 and failures == 0) {} else error.OtlpExportFailed;
         if (exported != 1 or failures != 0) return error.OtlpExportFailed;
         return;
     }

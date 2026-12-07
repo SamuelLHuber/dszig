@@ -4784,7 +4784,7 @@ defer exporter.deinit();
 const callbacks = [_]dszig.Callback{exporter.callback()};
 
 ctx.history = &history;
-ctx.callbacks = &callbacks;
+ctx.callbacks = if (env.disabled) &.{} else &callbacks; // OTEL_SDK_DISABLED / OTEL_TRACES_EXPORTER=none
 _ = try dszig.call(&program, ctx, input);
 try history.inspect(stdout, 1, true, &scratch); // dspy.inspect_history(n=1)
 ```
