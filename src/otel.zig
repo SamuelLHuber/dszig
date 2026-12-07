@@ -103,8 +103,8 @@ pub const EnvConfig = struct {
             .headers = undefined,
             .headers_len = 0,
         };
-        if (env.get("OTEL_SDK_DISABLED")) |text| self.disabled = std.ascii.eqlIgnoreCase(std.mem.trim(u8, text, " "), "true");
-        if (env.get("OTEL_TRACES_EXPORTER")) |text| {
+        if (setting(env, "OTEL_SDK_DISABLED")) |text| self.disabled = std.ascii.eqlIgnoreCase(text, "true");
+        if (setting(env, "OTEL_TRACES_EXPORTER")) |text| {
             var names = std.mem.tokenizeAny(u8, text, ", ");
             while (names.next()) |name| {
                 if (std.mem.eql(u8, name, "none")) {
@@ -112,23 +112,23 @@ pub const EnvConfig = struct {
                 } else if (!std.mem.eql(u8, name, "otlp")) return error.UnsupportedOtelExporter;
             }
         }
-        const protocol = env.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL") orelse env.get("OTEL_EXPORTER_OTLP_PROTOCOL") orelse "http/protobuf";
-        if (!std.mem.eql(u8, std.mem.trim(u8, protocol, " "), "http/protobuf")) return error.UnsupportedOtlpProtocol;
+        const protocol = setting(env, "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL") orelse setting(env, "OTEL_EXPORTER_OTLP_PROTOCOL") orelse "http/protobuf";
+        if (!std.mem.eql(u8, protocol, "http/protobuf")) return error.UnsupportedOtlpProtocol;
 
         var url_out: Writer = .fixed(&self.endpoint_bytes);
-        if (env.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")) |url| {
-            url_out.writeAll(std.mem.trim(u8, url, " ")) catch return error.OtelEnvTooLong;
-        } else if (env.get("OTEL_EXPORTER_OTLP_ENDPOINT")) |url| {
-            const base = std.mem.trimEnd(u8, std.mem.trim(u8, url, " "), "/");
+        if (setting(env, "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")) |url| {
+            url_out.writeAll(url) catch return error.OtelEnvTooLong;
+        } else if (setting(env, "OTEL_EXPORTER_OTLP_ENDPOINT")) |url| {
+            const base = std.mem.trimEnd(u8, url, "/");
             url_out.print("{s}/v1/traces", .{base}) catch return error.OtelEnvTooLong;
         } else url_out.writeAll(default_endpoint) catch unreachable;
         self.endpoint_len = url_out.end;
 
-        if (env.get("OTEL_EXPORTER_OTLP_HEADERS")) |text| try self.addHeaders(text);
-        if (env.get("OTEL_EXPORTER_OTLP_TRACES_HEADERS")) |text| try self.addHeaders(text);
+        if (setting(env, "OTEL_EXPORTER_OTLP_HEADERS")) |text| try self.addHeaders(text);
+        if (setting(env, "OTEL_EXPORTER_OTLP_TRACES_HEADERS")) |text| try self.addHeaders(text);
 
-        var service: []const u8 = env.get("OTEL_SERVICE_NAME") orelse "";
-        if (service.len == 0) if (env.get("OTEL_RESOURCE_ATTRIBUTES")) |text| {
+        var service: []const u8 = setting(env, "OTEL_SERVICE_NAME") orelse "";
+        if (service.len == 0) if (setting(env, "OTEL_RESOURCE_ATTRIBUTES")) |text| {
             var pairs = std.mem.splitScalar(u8, text, ',');
             while (pairs.next()) |pair| {
                 const eq = std.mem.indexOfScalar(u8, pair, '=') orelse continue;
@@ -140,6 +140,12 @@ pub const EnvConfig = struct {
         const decoded = std.Uri.percentDecodeInPlace(self.service_bytes[0..service.len]);
         std.mem.copyForwards(u8, &self.service_bytes, decoded);
         self.service_len = decoded.len;
+    }
+
+    /// The spec treats an empty value like an unset variable.
+    fn setting(env: *const std.process.Environ.Map, name: []const u8) ?[]const u8 {
+        const text = std.mem.trim(u8, env.get(name) orelse return null, " \t");
+        return if (text.len == 0) null else text;
     }
 
     pub fn endpoint(self: *const EnvConfig) []const u8 {
@@ -1235,6 +1241,22 @@ test "OTEL env config rejects what the exporter cannot do" {
     defer map.deinit();
     var env: EnvConfig = undefined;
     try testing.expectError(error.OtelEnvTooLong, env.read(&map));
+}
+
+test "OTEL env config treats empty variables as unset" {
+    var map = try testEnv(&.{
+        .{ "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "" },
+        .{ "OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector:4318" },
+        .{ "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", " " },
+        .{ "OTEL_EXPORTER_OTLP_PROTOCOL", "" },
+        .{ "OTEL_TRACES_EXPORTER", "" },
+        .{ "OTEL_SERVICE_NAME", "" },
+    });
+    defer map.deinit();
+    var env: EnvConfig = undefined;
+    try env.read(&map);
+    try testing.expectEqualStrings("http://collector:4318/v1/traces", env.endpoint());
+    try testing.expectEqualStrings("dszig", env.config(.{}).service_name);
 }
 
 test "OTEL env config disables export" {
