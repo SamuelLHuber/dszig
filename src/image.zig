@@ -15,6 +15,10 @@ const Writer = std.Io.Writer;
 
 pub const Image = struct {
     url: []const u8,
+    /// Caller-owned encoded media bytes (for example PNG bytes), valid only for
+    /// the caller's request/context lifetime. `url` is empty for this form.
+    borrowed_bytes: ?[]const u8 = null,
+    borrowed_media_type: ?[]const u8 = null,
 
     pub const model_name = "Image";
     pub const Error = error{ InvalidImage, InvalidImageDataUri, InvalidImageBase64 };
@@ -77,6 +81,25 @@ pub const Image = struct {
                 else => error.InvalidImage,
             };
         return .{ .url = document.file_data.? };
+    }
+
+    /// Borrow already-encoded media bytes (such as PNG bytes) without building
+    /// their base64 data URI. Formatting encodes at the output boundary; runtime
+    /// clones and raw model projections materialize an owned URI instead of
+    /// retaining a dangling borrow.
+    pub fn fromBorrowedEncodedBytes(
+        bytes: []const u8,
+        media_type: []const u8,
+        max_bytes: usize,
+    ) (Error || error{StreamTooLong})!Image {
+        if (bytes.len > max_bytes) return error.StreamTooLong;
+        if (media_type.len == 0 or std.mem.indexOfScalar(u8, media_type, ',') != null or
+            !std.unicode.utf8ValidateSlice(media_type)) return error.InvalidImage;
+        return .{
+            .url = "",
+            .borrowed_bytes = bytes,
+            .borrowed_media_type = media_type,
+        };
     }
 
     /// Download caller-trusted HTTP(S) media. Redirect targets must also be
@@ -163,9 +186,13 @@ pub const Image = struct {
 
     /// Round-trip model projection; the map is allocated but its URL is borrowed.
     pub fn toValue(self: Image, arena: Allocator) Allocator.Error!Value {
+        const url = if (self.borrowed_bytes) |bytes|
+            try @import("file.zig").dataUriFromBytes(arena, self.borrowed_media_type orelse default_media_type, bytes)
+        else
+            self.url;
         var object: runtime.ObjectMap = .empty;
         errdefer object.deinit(arena);
-        try object.put(arena, "url", .{ .string = self.url });
+        try object.put(arena, "url", .{ .string = url });
         return .{ .object = object };
     }
 
@@ -190,7 +217,13 @@ pub const Image = struct {
         try object.ensureTotalCapacity(arena, 3);
         object.putAssumeCapacity("type", .{ .string = "image" });
         object.putAssumeCapacity("media_type", .{ .string = image_part.media_type });
-        object.putAssumeCapacity(@tagName(image_part.address_key), .{ .string = image_part.address });
+        if (image_part.borrowed_bytes) |bytes| {
+            object.putAssumeCapacity(@tagName(image_part.address_key), .{
+                .custom = try @import("data_uri.zig").EncodedBytes.custom(arena, bytes),
+            });
+        } else {
+            object.putAssumeCapacity(@tagName(image_part.address_key), .{ .string = image_part.address });
+        }
         var array: runtime.Array = .init(arena);
         try array.ensureTotalCapacityPrecise(1);
         array.appendAssumeCapacity(.{ .object = object });
@@ -221,21 +254,37 @@ pub const Image = struct {
 
     const default_media_type = "image/png";
     const base64_suffix = ";base64";
+
     const Part = struct {
         media_type: []const u8,
         address_key: enum { url, data },
-        address: []const u8,
+        address: []const u8 = "",
+        borrowed_bytes: ?[]const u8 = null,
 
         fn write(self: Part, writer: *Writer) Writer.Error!void {
             try writer.writeAll(marker_start ++ "[{\"type\": \"image\", \"media_type\": ");
             try pyjson.writeJsonString(writer, self.media_type);
             try writer.writeAll(if (self.address_key == .data) ", \"data\": " else ", \"url\": ");
-            try pyjson.writeJsonString(writer, self.address);
+            if (self.borrowed_bytes) |bytes| {
+                try writer.writeByte('"');
+                try @import("file.zig").writeBase64Payload(writer, bytes);
+                try writer.writeByte('"');
+            } else {
+                try pyjson.writeJsonString(writer, self.address);
+            }
             try writer.writeAll("}]" ++ marker_end);
         }
     };
 
     fn part(self: Image, arena: Allocator) (Error || Allocator.Error)!Part {
+        if (self.borrowed_bytes) |bytes| {
+            if (bytes.len == 0) return error.InvalidImageDataUri;
+            return .{
+                .media_type = self.borrowed_media_type orelse default_media_type,
+                .address_key = .data,
+                .borrowed_bytes = bytes,
+            };
+        }
         if (!std.unicode.utf8ValidateSlice(self.url)) return error.InvalidImage;
         if (std.mem.startsWith(u8, self.url, "data:")) {
             const body = self.url[5..];
@@ -318,7 +367,15 @@ pub const Image = struct {
     }
 
     fn writeRuntimeRepr(writer: *Writer, ptr: *const anyopaque, _: u32) runtime.CustomWriteError!void {
-        const url = runtimeImage(ptr).url;
+        const image = runtimeImage(ptr);
+        if (image.borrowed_bytes) |bytes| {
+            try writer.print("Image(url=data:{s};base64,<IMAGE_BASE_64_ENCODED({d})>)", .{
+                image.borrowed_media_type orelse "image/png",
+                std.base64.standard.Encoder.calcSize(bytes.len),
+            });
+            return;
+        }
+        const url = image.url;
         if (std.mem.indexOf(u8, url, "base64") != null) {
             const separator = "base64,";
             const start = std.mem.indexOf(u8, url, separator) orelse return error.ParseValue;
@@ -339,7 +396,23 @@ pub const Image = struct {
     }
 
     fn writeRuntimeJson(writer: *std.json.Stringify, ptr: *const anyopaque) Writer.Error!void {
-        try writer.write(runtimeImage(ptr).*);
+        const image = runtimeImage(ptr);
+        try writer.beginObject();
+        try writer.objectField("url");
+        if (image.borrowed_bytes) |bytes| {
+            try writer.beginWriteRaw();
+            const mime_type = image.borrowed_media_type orelse "image/png";
+            try writer.writer.writeAll("\"data:");
+            var escaped: pyjson.StringContentsWriter = .{ .destination = writer.writer };
+            try escaped.writer.writeAll(mime_type);
+            try writer.writer.writeAll(";base64,");
+            try @import("file.zig").writeBase64Payload(writer.writer, bytes);
+            try writer.writer.writeByte('"');
+            writer.endWriteRaw();
+        } else {
+            try writer.write(image.url);
+        }
+        try writer.endObject();
     }
 
     fn writeRuntimeSerializedJson(
@@ -362,7 +435,12 @@ pub const Image = struct {
         const arena = context.allocator;
         const box = try arena.create(Image);
         errdefer arena.destroy(box);
-        box.* = .{ .url = try arena.dupe(u8, runtimeImage(ptr).url) };
+        const source = runtimeImage(ptr);
+        const url = if (source.borrowed_bytes) |bytes|
+            try @import("file.zig").dataUriFromBytes(arena, source.borrowed_media_type orelse "image/png", bytes)
+        else
+            try arena.dupe(u8, source.url);
+        box.* = .{ .url = url };
         return .{ .ptr = box, .vtable = &runtime_vtable, .owns_data = true };
     }
 
@@ -373,7 +451,39 @@ pub const Image = struct {
     }
 
     fn equalRuntime(left: *const anyopaque, right: *const anyopaque) runtime.CustomError!bool {
-        return std.mem.eql(u8, runtimeImage(left).url, runtimeImage(right).url);
+        const a = runtimeImage(left);
+        const b = runtimeImage(right);
+        if (a.borrowed_bytes) |bytes| {
+            if (b.borrowed_bytes) |other| {
+                return std.mem.eql(u8, a.borrowed_media_type orelse "image/png", b.borrowed_media_type orelse "image/png") and
+                    std.mem.eql(u8, bytes, other);
+            }
+            return borrowedMatchesUri(bytes, a.borrowed_media_type orelse "image/png", b.url);
+        }
+        if (b.borrowed_bytes) |bytes|
+            return borrowedMatchesUri(bytes, b.borrowed_media_type orelse "image/png", a.url);
+        return std.mem.eql(u8, a.url, b.url);
+    }
+
+    fn borrowedMatchesUri(bytes: []const u8, media_type: []const u8, uri: []const u8) bool {
+        if (!std.mem.startsWith(u8, uri, "data:")) return false;
+        const comma = std.mem.indexOfScalar(u8, uri, ',') orelse return false;
+        const head = uri[5..comma];
+        if (head.len != media_type.len + ";base64".len or
+            !std.mem.startsWith(u8, head, media_type) or
+            !std.mem.endsWith(u8, head, ";base64")) return false;
+        const payload = uri[comma + 1 ..];
+        if (payload.len != std.base64.standard.Encoder.calcSize(bytes.len)) return false;
+        var offset: usize = 0;
+        var encoded: [4 * 1024]u8 = undefined;
+        while (offset < bytes.len) {
+            const chunk = bytes[offset..@min(bytes.len, offset + 3 * 1024)];
+            const size = std.base64.standard.Encoder.calcSize(chunk.len);
+            _ = std.base64.standard.Encoder.encode(encoded[0..size], chunk);
+            if (!std.mem.eql(u8, payload[offset * 4 / 3 ..][0..size], encoded[0..size])) return false;
+            offset += chunk.len;
+        }
+        return true;
     }
 };
 
@@ -759,4 +869,33 @@ fn exerciseImageAllocations(allocator: Allocator) !void {
     defer parts.items[0].object.deinit(allocator);
     var raw = (try image.toValue(allocator)).object;
     defer raw.deinit(allocator);
+}
+
+test "borrowed encoded Image renders identically and materializes at ownership boundaries" {
+    const testing = std.testing;
+    var scratch: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    const bytes = "abcde";
+    const borrowed = try Image.fromBorrowedEncodedBytes(bytes, "image/png", bytes.len);
+    const owning = try Image.fromEncodedBytes(arena, bytes, "image/png", bytes.len);
+    try testing.expectError(error.StreamTooLong, Image.fromBorrowedEncodedBytes(bytes, "image/png", bytes.len - 1));
+    try testing.expectEqualStrings("", borrowed.url);
+    try testing.expectEqual(bytes.ptr, borrowed.borrowed_bytes.?.ptr);
+    try testing.expectEqualStrings(try owning.serialize(arena), try borrowed.serialize(arena));
+    var direct: Writer.Allocating = .init(arena);
+    try borrowed.writeSerialized(&direct.writer);
+    try testing.expectEqualStrings(try owning.serialize(arena), direct.written());
+
+    const raw = try borrowed.toValue(arena);
+    try testing.expectEqualStrings(owning.url, raw.object.get("url").?.string);
+    const runtime_value = try borrowed.toRuntime(arena);
+    try testing.expectEqualStrings(
+        "{\"url\":\"data:image/png;base64,YWJjZGU=\"}",
+        try std.json.Stringify.valueAlloc(arena, runtime_value, .{}),
+    );
+    const clone = try runtime_value.custom.clone(testing.allocator);
+    defer clone.deinit(testing.allocator);
+    try testing.expectEqualStrings(owning.url, clone.get(Image).?.url);
+    try testing.expect(try clone.eql(runtime_value.custom));
 }

@@ -72,6 +72,7 @@ in
       zig-out/fast/bin/bench "$transcript" "''${DSZIG_BENCH_REPS:-20}" > "$out/dszig.json"
       (cd tools/dspy_reference && uv run --locked bench.py "$transcript" "''${DSPY_BENCH_REPS:-5}" 2>/dev/null) > "$out/dspy.json"
       python3 tools/dspy_reference/bench_report.py "$out/dszig.json" "$out/dspy.json"
+      (cd tools/dspy_reference && uv run --locked media_bench.py ../../zig-out/fast/bin/media_bench "''${DSZIG_MEDIA_BENCH_REPS:-3}") | tee "$out/media.txt"
     '';
     # Fails when DSPy exports a name or changes a source file that features.json has not reviewed.
     dz-upstream.exec = ''(cd tools/dspy_reference && uv run --locked upstream_report.py)'';

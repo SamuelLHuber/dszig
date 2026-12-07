@@ -14,9 +14,14 @@ pub const HeaderProvider = struct {
 
 /// Payload preparation follows credential refresh on every attempt. The
 /// context and returned bytes must survive until that attempt completes.
+/// A provider with stream/write never materializes the body: content_length
+/// measures one serialization and write repeats the same serialization into
+/// the transport. Retries therefore re-stream from the provider's source.
 pub const BodyProvider = struct {
     context: *anyopaque,
     prepare: *const fn (*anyopaque, Allocator) anyerror![]const u8,
+    content_length: ?*const fn (*anyopaque) anyerror!usize = null,
+    write: ?*const fn (*anyopaque, *std.Io.Writer) anyerror!void = null,
 };
 
 /// A successful response can be consumed incrementally without retaining its
@@ -67,8 +72,13 @@ pub const Request = struct {
         var prepared = self.*;
         if (headers) |provider|
             prepared.headers = try provider.prepare(provider.context, arena, self.headers);
-        if (self.body_provider) |provider|
-            prepared.body = try provider.prepare(provider.context, arena);
+        if (self.body_provider) |provider| {
+            std.debug.assert((provider.content_length == null) == (provider.write == null));
+            prepared.body = if (provider.write == null)
+                try provider.prepare(provider.context, arena)
+            else
+                null;
+        }
         return prepared;
     }
 };
@@ -228,6 +238,7 @@ pub const Transport = struct {
                 current.method = .GET;
             if (remove_body) {
                 current.body = null;
+                current.body_provider = null;
                 current.content_type = null;
             }
             current.url = try std.fmt.allocPrint(arena, "{f}", .{resolved});
@@ -275,13 +286,31 @@ pub const Transport = struct {
     }
 
     fn transferRequest(self: *const Transport, arena: Allocator, request: *std.http.Client.Request, input: *const Request) !WireResponse {
-        if (input.body != null or request.method.requestHasBody()) {
-            const bytes = input.body orelse "";
-            request.transfer_encoding = .{ .content_length = bytes.len };
-            var payload = try request.sendBodyUnflushed(&.{});
-            try payload.writer.writeAll(bytes);
-            try payload.end();
-            try request.connection.?.flush();
+        if (input.body != null or input.body_provider != null or request.method.requestHasBody()) {
+            if (input.body_provider) |provider| {
+                if (provider.write) |write_body| {
+                    const length = try provider.content_length.?(provider.context);
+                    request.transfer_encoding = .{ .content_length = length };
+                    var payload = try request.sendBodyUnflushed(&.{});
+                    try write_body(provider.context, &payload.writer);
+                    try payload.end();
+                    try request.connection.?.flush();
+                } else {
+                    const bytes = input.body orelse "";
+                    request.transfer_encoding = .{ .content_length = bytes.len };
+                    var payload = try request.sendBodyUnflushed(&.{});
+                    try payload.writer.writeAll(bytes);
+                    try payload.end();
+                    try request.connection.?.flush();
+                }
+            } else {
+                const bytes = input.body orelse "";
+                request.transfer_encoding = .{ .content_length = bytes.len };
+                var payload = try request.sendBodyUnflushed(&.{});
+                try payload.writer.writeAll(bytes);
+                try payload.end();
+                try request.connection.?.flush();
+            }
         } else {
             try request.sendBodiless();
         }

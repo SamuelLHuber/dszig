@@ -2626,7 +2626,7 @@ pub const OpenAI = struct {
         const response = self.sendRequest(arena, .{
             .url = url,
             .method = .POST,
-            .body_provider = .{ .context = &wire, .prepare = wire_module.Prepared.prepareBody },
+            .body_provider = .{ .context = &wire, .prepare = wire_module.Prepared.prepareBody, .content_length = wire_module.Prepared.bodyLength, .write = wire_module.Prepared.writeBody },
             .response_consumer = &consumer,
             .classify_failure = classifyGenerationFailure,
             .content_type = "application/json",
@@ -3095,7 +3095,7 @@ pub const OpenAI = struct {
         var input: http.Request = .{
             .url = url,
             .method = .POST,
-            .body_provider = .{ .context = &wire, .prepare = @import("openai_request.zig").Prepared.prepareBody },
+            .body_provider = .{ .context = &wire, .prepare = @import("openai_request.zig").Prepared.prepareBody, .content_length = @import("openai_request.zig").Prepared.bodyLength, .write = @import("openai_request.zig").Prepared.writeBody },
             .classify_failure = classifyGenerationFailure,
             .content_type = "application/json",
             .authorization = auth,
@@ -3334,7 +3334,7 @@ pub const OpenAI = struct {
         const reply = self.sendRequest(arena, .{
             .url = url,
             .method = .POST,
-            .body_provider = .{ .context = &wire, .prepare = wire_mod.Prepared.prepareBody },
+            .body_provider = .{ .context = &wire, .prepare = wire_mod.Prepared.prepareBody, .content_length = wire_mod.Prepared.bodyLength, .write = wire_mod.Prepared.writeBody },
             .content_type = "application/json",
             .authorization = auth,
         }) catch |err| return sdkCodecError(err);
@@ -6046,4 +6046,29 @@ test "canonical stream rejects trailing events without changing the owned partia
     fragment[0] = 'x';
     try testing.expectEqualStrings("ok", result.after_end.fields.message.parts[0].text.text);
     try testing.expectEqual(FinishReason.length, result.after_end.fields.finish_reason);
+}
+
+test "OpenAI inline media streams one lazy data URI with exact length" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var client: std.http.Client = .{ .allocator = testing.allocator, .io = testing.io };
+    defer client.deinit();
+    const model: OpenAI = .{ .client = &client, .base_url = "https://example.invalid/v1", .model = "vision" };
+    const image_part = try OpenAI.parseJson(arena,
+        \\{"type":"image","media_type":"image/png","data":"YWJjZGU="}
+    );
+    const messages = [_]Message{.{ .role = .user, .content = .{ .parts = &.{image_part} } }};
+    const canonical = try model.predictionRequest(arena, .{ .messages = &messages });
+    defer canonical.release();
+    const prepared = try model.prepareRequest(arena, canonical, false);
+    var out: std.Io.Writer.Allocating = .init(arena);
+    try @import("openai_request.zig").Prepared.writeBody(@constCast(&prepared), &out.writer);
+    try testing.expectEqual(out.written().len, try @import("openai_request.zig").Prepared.bodyLength(@constCast(&prepared)));
+    const body = try OpenAI.parseJson(arena, out.written());
+    const content_rows = body.object.get("messages").?.array.items[0].object.get("content").?.array.items;
+    try testing.expectEqualStrings(
+        "data:image/png;base64,YWJjZGU=",
+        content_rows[0].object.get("image_url").?.object.get("url").?.string,
+    );
 }

@@ -176,7 +176,7 @@ fn openAIChatFile(arena: Allocator, io: std.Io, part: Value) !Value {
         }
     }
     const data = part.object.get("data") orelse Value.null;
-    const uri = if (data == .null) local_file: {
+    const file_data: Value = if (data == .null) local_file: {
         const path = part.object.get("path") orelse return error.InvalidContent;
         if (path != .string) return error.InvalidContent;
         // An empty filename avoids copying a basename the provider name ignores.
@@ -184,19 +184,27 @@ fn openAIChatFile(arena: Allocator, io: std.Io, part: Value) !Value {
             .mime_type = media_type.string,
             .filename = "",
         });
-        break :local_file loaded.file_data.?;
+        break :local_file .{ .string = loaded.file_data.? };
     } else inline_data: {
-        if (data != .string) return error.InvalidContent;
+        const data_uri = @import("data_uri.zig");
+        const encoded = if (data == .custom and data_uri.EncodedBytes.is(data.custom))
+            try data_uri.EncodedBytes.materialize(arena, data.custom)
+        else if (data == .string)
+            data.string
+        else
+            return error.InvalidContent;
         // Do not decode and re-encode: the SDK keeps the original base64 spelling.
-        break :inline_data try std.fmt.allocPrint(arena, "data:{s};base64,{s}", .{
-            media_type.string, data.string,
-        });
+        // This projection is public runtime data, so materialize the historical
+        // string representation instead of leaking an internal lazy scalar.
+        break :inline_data .{ .string = try std.fmt.allocPrint(arena, "data:{s};base64,{s}", .{
+            media_type.string, encoded,
+        }) };
     };
-    std.debug.assert(std.mem.startsWith(u8, uri, "data:"));
+    std.debug.assert(file_data != .string or std.mem.startsWith(u8, file_data.string, "data:"));
     // The provider filename comes from the MIME type alone, never the local path.
     const extension = @import("mime_types.zig").guessExtension(media_type.string, true);
     try file.ensureTotalCapacity(arena, 2);
-    file.putAssumeCapacity("file_data", .{ .string = uri });
+    file.putAssumeCapacity("file_data", file_data);
     file.putAssumeCapacity("filename", .{
         .string = try std.fmt.allocPrint(arena, "file{s}", .{extension orelse ".bin"}),
     });
@@ -417,6 +425,23 @@ test "toOpenAIChatValue projects text, inline documents and file ids" {
     // The canonical view is unchanged by the provider projection.
     const canonical = continued.toValue(arena).array.items[0].object;
     try std.testing.expect(canonical.get("continuation") != null);
+}
+
+test "toOpenAIChatValue materializes lazy inline document data as a string" {
+    var scratch: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    var part: @import("runtime_value.zig").ObjectMap = .empty;
+    try part.ensureTotalCapacity(arena, 3);
+    part.putAssumeCapacity("type", .{ .string = "document" });
+    part.putAssumeCapacity("media_type", .{ .string = "application/pdf" });
+    part.putAssumeCapacity("data", .{ .custom = try @import("data_uri.zig").EncodedBytes.custom(arena, "abcde") });
+    const content: Content = .{ .parts = &.{.{ .object = part }} };
+    const projected = try content.toOpenAIChatValue(arena, std.testing.io);
+    const file = projected.array.items[0].object.get("file").?.object;
+    const file_data = file.get("file_data").?;
+    try std.testing.expect(file_data == .string);
+    try std.testing.expectEqualStrings("data:application/pdf;base64,YWJjZGU=", file_data.string);
 }
 
 // Goal: filenames follow pinned CPython mimetypes.guess_extension(strict=True).

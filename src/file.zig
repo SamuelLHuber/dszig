@@ -16,6 +16,10 @@ pub const File = struct {
     file_data: ?[]const u8 = null,
     file_id: ?[]const u8 = null,
     filename: ?[]const u8 = null,
+    /// Caller-owned raw media for borrowed construction. These bytes are never
+    /// freed by File and are valid only for the caller's request/context lifetime.
+    borrowed_bytes: ?[]const u8 = null,
+    borrowed_mime_type: ?[]const u8 = null,
 
     pub const Error = error{ InvalidFile, InvalidFileDataUri, InvalidFileBase64 };
     pub const Options = struct {
@@ -156,6 +160,19 @@ pub const File = struct {
         return .{ .file_data = uri, .filename = filename };
     }
 
+    /// Borrow caller-owned raw media instead of eagerly materializing its base64
+    /// data URI. The bytes and filename must outlive the request/context using
+    /// this File. Formatting encodes at the output boundary; runtime clones and
+    /// raw model projections materialize an owned URI so they cannot dangle.
+    pub fn fromBorrowedBytes(bytes: []const u8, options: Options) Error!File {
+        if (!std.unicode.utf8ValidateSlice(options.mime_type)) return error.InvalidFile;
+        return .{
+            .borrowed_bytes = bytes,
+            .borrowed_mime_type = options.mime_type,
+            .filename = try field(optionalString(options.filename)),
+        };
+    }
+
     /// Read a real regular file (following symlinks), with pinned POSIX basename
     /// and CPython MIME defaults. Both the URI and filename belong to arena.
     /// I/O errors after the isfile-equivalent check retain their native errors;
@@ -272,7 +289,23 @@ pub const File = struct {
     }
 
     fn writeRuntimeJson(writer: *std.json.Stringify, ptr: *const anyopaque) Writer.Error!void {
-        try writer.write(runtimeFile(ptr).*);
+        const file = runtimeFile(ptr);
+        try writer.beginObject();
+        try writer.objectField("file_data");
+        if (file.file_data) |data| {
+            try writer.write(data);
+        } else if (file.borrowed_bytes) |bytes| {
+            try writer.beginWriteRaw();
+            try writeBorrowedDataUriJson(writer.writer, file.borrowed_mime_type orelse "application/octet-stream", bytes);
+            writer.endWriteRaw();
+        } else {
+            try writer.write(null);
+        }
+        try writer.objectField("file_id");
+        try writer.write(file.file_id);
+        try writer.objectField("filename");
+        try writer.write(file.filename);
+        try writer.endObject();
     }
 
     fn writeRuntimeSerializedJson(writer: *Writer, ptr: *const anyopaque, _: runtime.JsonStyle, _: usize) runtime.CustomWriteError!void {
@@ -293,7 +326,13 @@ pub const File = struct {
             }
             arena.destroy(copy);
         }
-        inline for (.{ "file_data", "file_id", "filename" }) |name| {
+        copy.file_data = if (source.file_data) |text|
+            try arena.dupe(u8, text)
+        else if (source.borrowed_bytes) |bytes|
+            try dataUriFromBytes(arena, source.borrowed_mime_type orelse "application/octet-stream", bytes)
+        else
+            null;
+        inline for (.{ "file_id", "filename" }) |name| {
             @field(copy.*, name) = if (@field(source.*, name)) |text| try arena.dupe(u8, text) else null;
         }
         return .{ .ptr = copy, .vtable = &runtime_vtable, .owns_data = true };
@@ -312,7 +351,8 @@ pub const File = struct {
     fn equalRuntime(left: *const anyopaque, right: *const anyopaque) runtime.CustomError!bool {
         const a = runtimeFile(left);
         const b = runtimeFile(right);
-        inline for (.{ "file_data", "file_id", "filename" }) |name| {
+        if (!fileDataEqual(a.*, b.*)) return false;
+        inline for (.{ "file_id", "filename" }) |name| {
             const av = @field(a.*, name);
             const bv = @field(b.*, name);
             if (av == null or bv == null) {
@@ -322,12 +362,57 @@ pub const File = struct {
         return true;
     }
 
+    fn fileDataEqual(a: File, b: File) bool {
+        if (a.borrowed_bytes) |bytes| {
+            const mime = a.borrowed_mime_type orelse "application/octet-stream";
+            if (b.borrowed_bytes) |other| {
+                return std.mem.eql(u8, mime, b.borrowed_mime_type orelse "application/octet-stream") and
+                    std.mem.eql(u8, bytes, other);
+            }
+            const uri = b.file_data orelse return false;
+            return borrowedMatchesUri(bytes, mime, uri);
+        }
+        if (b.borrowed_bytes) |bytes| {
+            const uri = a.file_data orelse return false;
+            return borrowedMatchesUri(bytes, b.borrowed_mime_type orelse "application/octet-stream", uri);
+        }
+        if (a.file_data == null or b.file_data == null) return a.file_data == null and b.file_data == null;
+        return std.mem.eql(u8, a.file_data.?, b.file_data.?);
+    }
+
+    fn borrowedMatchesUri(bytes: []const u8, mime_type: []const u8, uri: []const u8) bool {
+        if (!std.mem.startsWith(u8, uri, "data:")) return false;
+        const comma = std.mem.indexOfScalar(u8, uri, ',') orelse return false;
+        const head = uri[5..comma];
+        if (head.len != mime_type.len + ";base64".len or
+            !std.mem.startsWith(u8, head, mime_type) or
+            !std.mem.endsWith(u8, head, ";base64")) return false;
+        const payload = uri[comma + 1 ..];
+        if (payload.len != std.base64.standard.Encoder.calcSize(bytes.len)) return false;
+        var offset: usize = 0;
+        var encoded: [4 * 1024]u8 = undefined;
+        while (offset < bytes.len) {
+            const chunk = bytes[offset..@min(bytes.len, offset + 3 * 1024)];
+            const size = std.base64.standard.Encoder.calcSize(chunk.len);
+            _ = std.base64.standard.Encoder.encode(encoded[0..size], chunk);
+            if (!std.mem.eql(u8, payload[offset * 4 / 3 ..][0..size], encoded[0..size])) return false;
+            offset += chunk.len;
+        }
+        return true;
+    }
+
     /// Round-trip model dump: all three RAW nullable fields, never a marker.
     /// Container storage is allocated in arena; field strings remain borrowed.
     pub fn toValue(self: File, arena: Allocator) Allocator.Error!Value {
+        const data = if (self.file_data) |uri|
+            uri
+        else if (self.borrowed_bytes) |bytes|
+            try dataUriFromBytes(arena, self.borrowed_mime_type orelse "application/octet-stream", bytes)
+        else
+            null;
         var object: @import("runtime_value.zig").ObjectMap = .empty;
         try object.ensureTotalCapacity(arena, 3);
-        object.putAssumeCapacity("file_data", optionalString(self.file_data));
+        object.putAssumeCapacity("file_data", optionalString(data));
         object.putAssumeCapacity("file_id", optionalString(self.file_id));
         object.putAssumeCapacity("filename", optionalString(self.filename));
         return .{ .object = object };
@@ -342,9 +427,15 @@ pub const File = struct {
         try object.ensureTotalCapacity(arena, 3);
         object.putAssumeCapacity("type", .{ .string = "document" });
         object.putAssumeCapacity("media_type", .{ .string = part.media_type });
-        object.putAssumeCapacity(if (part.file_id != null) "file_id" else "data", .{
-            .string = part.file_id orelse part.data.?,
-        });
+        if (part.borrowed_bytes) |bytes| {
+            object.putAssumeCapacity("data", .{
+                .custom = try @import("data_uri.zig").EncodedBytes.custom(arena, bytes),
+            });
+        } else {
+            object.putAssumeCapacity(if (part.file_id != null) "file_id" else "data", .{
+                .string = part.file_id orelse part.data.?,
+            });
+        }
         var array: @import("runtime_value.zig").Array = .init(arena);
         try array.ensureTotalCapacity(1);
         array.appendAssumeCapacity(.{ .object = object });
@@ -369,7 +460,13 @@ pub const File = struct {
         try writer.writeAll(marker_start ++ "[{\"type\": \"document\", \"media_type\": ");
         try pyjson.writeJsonString(writer, part.media_type);
         try writer.writeAll(if (part.file_id != null) ", \"file_id\": " else ", \"data\": ");
-        try pyjson.writeJsonString(writer, part.file_id orelse part.data.?);
+        if (part.borrowed_bytes) |bytes| {
+            try writer.writeByte('"');
+            try writeBase64Payload(writer, bytes);
+            try writer.writeByte('"');
+        } else {
+            try pyjson.writeJsonString(writer, part.file_id orelse part.data.?);
+        }
         try writer.writeAll("}]" ++ marker_end);
     }
 
@@ -393,6 +490,15 @@ pub const File = struct {
             }
             separator = ", ";
         }
+        if (self.borrowed_bytes) |bytes| {
+            if (self.file_data == null) {
+                try writer.print("file_data=<DATA_URI({s}, {d} chars)>", .{
+                    self.borrowed_mime_type orelse "application/octet-stream",
+                    std.base64.standard.Encoder.calcSize(bytes.len),
+                });
+                separator = ", ";
+            }
+        }
         if (self.file_id) |id| {
             try writer.print("{s}file_id='{s}'", .{ separator, id });
             separator = ", ";
@@ -405,11 +511,21 @@ pub const File = struct {
         media_type: []const u8,
         data: ?[]const u8 = null,
         file_id: ?[]const u8 = null,
+        borrowed_bytes: ?[]const u8 = null,
     };
 
     fn documentPart(self: File) Error!Document {
         if (self.file_id) |id| {
             if (id.len != 0) return .{ .media_type = "application/pdf", .file_id = id };
+        }
+        if (self.borrowed_bytes) |bytes| {
+            if (bytes.len == 0) return error.InvalidFileDataUri;
+            const mime_type = self.borrowed_mime_type orelse return error.InvalidFileDataUri;
+            if (!std.unicode.utf8ValidateSlice(mime_type)) return error.InvalidFile;
+            return .{
+                .media_type = if (mime_type.len == 0) "application/pdf" else mime_type,
+                .borrowed_bytes = bytes,
+            };
         }
         const uri = self.file_data orelse return error.InvalidFileDataUri;
         if (!std.mem.startsWith(u8, uri, "data:")) return error.InvalidFileDataUri;
@@ -463,6 +579,42 @@ fn uriSize(mime_len: usize, bytes_len: usize) Allocator.Error!usize {
     const encoded_len = std.math.mul(usize, groups, 4) catch return error.OutOfMemory;
     const prefix_len = std.math.add(usize, mime_len, 13) catch return error.OutOfMemory;
     return std.math.add(usize, prefix_len, encoded_len) catch error.OutOfMemory;
+}
+
+/// Encode memory in 3 KiB groups so every group except the final one is
+/// aligned to base64 quantum boundaries. No payload-sized temporary exists.
+pub fn writeBase64Payload(writer: *Writer, bytes: []const u8) Writer.Error!void {
+    const chunk_bytes = 3 * 1024;
+    var encoded: [4 * 1024]u8 = undefined;
+    var offset: usize = 0;
+    while (offset < bytes.len) {
+        const chunk = bytes[offset..@min(bytes.len, offset + chunk_bytes)];
+        const size = std.base64.standard.Encoder.calcSize(chunk.len);
+        _ = std.base64.standard.Encoder.encode(encoded[0..size], chunk);
+        try writer.writeAll(encoded[0..size]);
+        offset += chunk.len;
+    }
+}
+
+/// Materialize the owning data-URI form at an explicit ownership boundary.
+pub fn dataUriFromBytes(arena: Allocator, mime_type: []const u8, bytes: []const u8) Allocator.Error![]const u8 {
+    const size = try uriSize(mime_type.len, bytes.len);
+    const uri = try arena.alloc(u8, size);
+    @memcpy(uri[0..5], "data:");
+    @memcpy(uri[5..][0..mime_type.len], mime_type);
+    const suffix = 5 + mime_type.len;
+    @memcpy(uri[suffix..][0..8], ";base64,");
+    _ = std.base64.standard.Encoder.encode(uri[suffix + 8 ..], bytes);
+    return uri;
+}
+
+fn writeBorrowedDataUriJson(writer: *Writer, mime_type: []const u8, bytes: []const u8) Writer.Error!void {
+    try writer.writeAll("\"data:");
+    var escaped: pyjson.StringContentsWriter = .{ .destination = writer };
+    try escaped.writer.writeAll(mime_type);
+    try writer.writeAll(";base64,");
+    try writeBase64Payload(writer, bytes);
+    try writer.writeByte('"');
 }
 
 fn codepointCount(text: []const u8) usize {
@@ -704,4 +856,38 @@ test "all-null File constructs but rejects when formatted" {
     try std.testing.expectError(error.ParseValue, value.serializedValue(arena, runtime_value));
     var streamed: Writer.Allocating = .init(arena);
     try std.testing.expectError(error.ParseValue, pyjson.writeJson(&streamed.writer, runtime_value, .compact));
+}
+
+test "borrowed File renders identically and materializes at ownership boundaries" {
+    const testing = std.testing;
+    var scratch: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    const bytes = "abcde";
+    const borrowed = try File.fromBorrowedBytes(bytes, .{
+        .mime_type = "text/plain",
+        .filename = "note.txt",
+    });
+    const owning = try File.fromBytes(arena, bytes, .{
+        .mime_type = "text/plain",
+        .filename = "note.txt",
+    });
+    try testing.expectEqual(null, borrowed.file_data);
+    try testing.expectEqual(bytes.ptr, borrowed.borrowed_bytes.?.ptr);
+    try testing.expectEqualStrings(try owning.serialize(arena), try borrowed.serialize(arena));
+    var direct: Writer.Allocating = .init(arena);
+    try borrowed.writeSerialized(&direct.writer);
+    try testing.expectEqualStrings(try owning.serialize(arena), direct.written());
+
+    const raw = try borrowed.toValue(arena);
+    try testing.expectEqualStrings(owning.file_data.?, raw.object.get("file_data").?.string);
+    const runtime_value = try borrowed.toRuntime(arena);
+    try testing.expectEqualStrings(
+        "{\"file_data\":\"data:text/plain;base64,YWJjZGU=\",\"file_id\":null,\"filename\":\"note.txt\"}",
+        try std.json.Stringify.valueAlloc(arena, runtime_value, .{}),
+    );
+    const clone = try runtime_value.custom.clone(testing.allocator);
+    defer clone.deinit(testing.allocator);
+    try testing.expectEqualStrings(owning.file_data.?, clone.get(File).?.file_data.?);
+    try testing.expect(try clone.eql(runtime_value.custom));
 }

@@ -138,6 +138,13 @@ pub const Cache = struct {
     pub const GetError = Allocator.Error || Io.Cancelable;
     pub const PutError = Allocator.Error || Io.Cancelable || error{InvalidMaxEntries};
 
+    /// Reserve the complete configured entry-table capacity once. Callers that
+    /// need startup-only table allocation call this after choosing max_entries;
+    /// payload bytes remain separately owned because response sizes are data-dependent.
+    pub fn reserve(self: *Cache) Allocator.Error!void {
+        try self.entries.ensureTotalCapacity(self.gpa, self.max_entries);
+    }
+
     /// Releases the cache's references; outstanding payloads stay valid.
     pub fn deinit(self: *Cache) void {
         for (self.entries.values()) |payload| payload.release();
@@ -202,6 +209,18 @@ fn testKey(byte: u8) Key {
 
 fn testTags(root: json_graph.Value) *json_graph.Array {
     return root.array.items[0].object.get("meta").?.object.get("tags").?.array;
+}
+
+test "reserved entry table keeps fixed capacity across eviction" {
+    var cache: Cache = .{ .gpa = testing.allocator, .io = testing.io, .max_entries = 2 };
+    defer cache.deinit();
+    try cache.reserve();
+    const capacity = cache.entries.capacity();
+    const payload = try testPayload(testing.allocator, "{\"v\":1}");
+    defer payload.release();
+    for (0..8) |i| try cache.put(testKey(@intCast(i)), payload);
+    try testing.expectEqual(capacity, cache.entries.capacity());
+    try testing.expectEqual(@as(usize, 2), cache.entries.count());
 }
 
 test "raw put keeps caller mutations visible while hits are isolated copies" {

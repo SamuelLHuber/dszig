@@ -1942,11 +1942,18 @@ retain the actual continuation and raw provider response independently.
 | Voting | `Ensemble`, `EnsembleWithReducer`, `ensemble.majority`, `ensemble.majorityWithOptions` with inferred field and custom or disabled normalization; Python numeric equality and source-order fallback |
 | Answer metrics | `metrics.emScore`, `f1Score`, `hotpotF1Score`, `precisionScore`, multi-reference `em`/`f1`/`hotpotF1`, thresholded and record-based answer matching, DPR-token passage matching |
 | LM boundary | `LM`, native `lm.OpenAI` Chat Completions/Responses and `lm.TypeSafe` SystemOne, shared bounded `http.Transport`, scripted/keyword LMs, recording/replay wrappers and typed native protocol metadata |
-| Cache | `CachedLM`, whole public candidate-group/request identity, LRU eviction and rich-response JSON dump/load; engine-group failures are not cached |
+| Cache | `CachedLM`, whole public candidate-group/request identity, binary SHA-256 keys, contiguous LRU entries with optional startup `reserve()`, and rich-response JSON dump/load; engine-group failures are not cached |
 | State | `state.save`, `saveAlloc`, `load`/`loadState` with explicit load options, native OpenAI configuration reconstruction, DSPy 3.5.0 dependency metadata and program JSON artifact comparisons |
 
 A named surface in this table is not a claim that every Python option or provider
 route is implemented. The limits below are part of the compatibility contract.
+
+`CachedLM.reserve()` and request-cache `Cache.reserve()` preallocate the full
+configured entry-table capacity after the caller chooses `max_entries`; insertion
+and eviction then reuse that contiguous table instead of growing it. Entry keys
+are binary SHA-256 digests, with hexadecimal spelling only in persisted JSON.
+Payload/completion bytes remain data-dependent allocations because cached Python
+graphs and rich responses are variable-sized.
 
 ### Fixed-size native signature fields
 
@@ -3311,6 +3318,11 @@ Its constructors are explicit:
 - `File.fromBytes(arena, bytes, .{ .mime_type = ..., .filename = ... })` allocates
   an encoded data URI and optional filename in the arena. Its default MIME type
   is `application/octet-stream`.
+- `File.fromBorrowedBytes(bytes, .{ .mime_type = ..., .filename = ... })` retains
+  caller-owned bytes without allocating media-sized storage at construction.
+  The bytes must outlive the request/context using the File. Formatting writes
+  the same wire data as `fromBytes`; runtime clones and raw model projections
+  materialize owned data so they cannot dangle.
 - `File.fromPath(arena, io, path, options)` reads a regular file, following
   symlinks; it uses the basename and MIME guess unless overridden, with
   `application/octet-stream` as the unknown-type fallback. The resulting data URI
@@ -4619,6 +4631,29 @@ Transcript: `tests/fixtures/dspy_3_5_0_mock_suite.json`, 687 LM calls; DSZig fas
 | Fixed suite arena used / reserved at startup (MiB) | n/a | 2.9 / 32 |
 | Peak RSS, process (MiB) | 124 | 20 |
 
+### Inline media memory
+
+`dz-bench` also sends the same caller-owned PNG bytes as one inline image
+through both runtimes against a local OpenAI-compatible server. There is no
+network beyond loopback; the server counts exact request bytes. DSPy is
+measured with `tracemalloc`; DSZig with a counting allocator in front of its
+arena and HTTP client. Input bytes are allocated before measurement because
+`Image.fromBorrowedEncodedBytes` models caller-owned media. Both runtimes warm
+lazy client state before the measured repetitions. Measured in this workspace on
+2026-12-07:
+
+| media bytes | wire DSPy | wire DSZig | body SHA-256 match | peak DSPy | peak DSZig | median time DSPy | median time DSZig |
+| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 1 MiB | 1,398,942 | 1,398,942 | yes | 8,407,930 | 2,128,148 | 0.034s | 0.036s |
+| 8 MiB | 11,185,650 | 11,185,650 | yes | 67,128,242 | 16,808,210 | 0.276s | 0.274s |
+| 32 MiB | 44,740,082 | 44,740,082 | yes | 268,454,306 | 67,139,858 | 1.206s | 1.151s |
+
+The request bodies are byte-identical. DSZig keeps one encoded media copy at
+the owning SDK boundary and streams it twice (once to measure exact
+`Content-Length`, once onto the socket) without materializing the body. Its
+measured peak still includes arena chunk over-reservation; it is requested
+heap, not a whole-runtime static-memory proof.
+
 Real-model accuracy and latency come from the live transcripts (see Real
 inference); there the model dominates latency in both runtimes.
 
@@ -4667,12 +4702,12 @@ Regenerate this table with
 | `dspy.Ensemble` (`teleprompt/ensemble.py`) | native | `ensemble.zig` | ensemble.json | – |
 | `dspy.Evaluate` (`evaluate/evaluate.py`) | partial | `optimize.zig`, `parallel.zig` | bootstrap_rag_eval scores, suite replay (serial); `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig | rag: 52 ms → 0.24 ms; dates: 116 ms → 0.43 ms |
 | `dspy.Example` (`primitives/example.py`) | partial | `predict.zig` | suite replay | – |
-| `dspy.File` (`adapters/types/file.py`) | native | `file.zig` | file_oracle.py | – |
+| `dspy.File` (`adapters/types/file.py`) | native | `file.zig` | file_oracle.py; borrowed media wire equality in file/adapter tests | media peak: 4.0x lower than DSPy at 1-32 MiB |
 | `dspy.FinalOutput` (`primitives/code_interpreter.py`) | missing | – | – | – |
 | `dspy.Flex` (`predict/flex/flex.py`) | missing | – | – | – |
 | `dspy.GEPA` (`teleprompt/gepa/gepa.py`) | partial | `gepa.zig` | gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay | dates_gepa: 264 ms → 1.64 ms |
 | `dspy.History` (`adapters/types/history.py`) | native | `history.zig` | react.json | – |
-| `dspy.Image` (`adapters/types/image.py`) | partial | `image.zig`, `media_download.zig` | native unit tests in image.zig; no committed DSPy oracle | – |
+| `dspy.Image` (`adapters/types/image.py`) | partial | `image.zig`, `media_download.zig` | native unit tests in image.zig; borrowed media wire equality in image/adapter tests; no committed DSPy oracle | media peak: 4.0x lower than DSPy at 1-32 MiB |
 | `dspy.InferRules` (`teleprompt/infer_rules.py`) | native | `infer_rules.zig` | infer_rules_oracle.py | – |
 | `dspy.InputField` (`signatures/field.py`) | partial | `signature.zig` | compile-fail cases, format_cases.json | – |
 | `dspy.InterpreterPool` (`primitives/interpreter_pool.py`) | missing | – | – | – |
@@ -6881,7 +6916,10 @@ target. The bundled live smoke is not an application acceptance test.
   status messages.
   Typed `Image` and `Audio` can produce canonical input parts from encoded media.
   `Image.fromEncodedBytes` and both `fromPath` helpers accept explicit byte
-  limits; path helpers require caller-trusted paths. `Image.fromUrl` and
+  limits. `Image.fromBorrowedEncodedBytes` retains caller-owned bytes for the
+  caller's request/context lifetime and renders the same wire data while
+  materializing owned data at clone/model-projection boundaries. Path helpers
+  require caller-trusted paths. `Image.fromUrl` and
   `Audio.fromUrl` explicitly download caller-trusted HTTP(S) media with a
   required decompressed byte cap, configurable inactivity timeout and redirect
   limit, and the caller's TLS trust. These helpers do not enforce an SSRF

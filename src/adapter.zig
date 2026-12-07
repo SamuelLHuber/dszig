@@ -146,8 +146,8 @@ pub const Adapter = enum {
             const history = try History.fromValue(arena, history_value);
             try messages.appendSlice(arena, try history.formatWithRenames(adapter, arena, current_view, renames));
         }
-        const content = try userMessage(adapter, arena, current_view, inputs, "", true);
-        if (content.len > 0) try messages.append(arena, .{ .role = .user, .content = try renderedContent(arena, content) });
+        const content = try userMessageContent(adapter, arena, current_view, inputs, "", true);
+        if (!content.isEmpty()) try messages.append(arena, .{ .role = .user, .content = content });
         return messages.items;
     }
 
@@ -743,6 +743,119 @@ pub fn formatUser(adapter: Adapter, arena: Allocator, view: View, inputs: *const
     return userMessage(adapter, arena, view, inputs, "", main_request);
 }
 
+/// Render the current user turn directly into canonical content when a field
+/// is a media model. DSPy's marker string is only a transport between the
+/// formatter and content parser; carrying the canonical part avoids several
+/// media-sized copies while producing the same part sequence and text.
+fn userMessageContent(adapter: Adapter, arena: Allocator, view: View, inputs: *const Record, prefix: []const u8, main_request: bool) Error!Content {
+    if (adapter == .two_step or adapter == .xml)
+        return renderedContent(arena, try userMessage(adapter, arena, view, inputs, prefix, main_request));
+    var has_media = false;
+    for (view.inputs) |field| {
+        const input = inputs.get(field.name) orelse continue;
+        if (directMedia(input)) |_| {
+            has_media = true;
+            break;
+        }
+    }
+    if (!has_media)
+        return renderedContent(arena, try userMessage(adapter, arena, view, inputs, prefix, main_request));
+
+    var text: Writer.Allocating = .init(arena);
+    var parts: std.ArrayList(Value) = .empty;
+    text.writer.writeAll(prefix) catch return error.OutOfMemory;
+    for (view.inputs) |field| {
+        const input = inputs.get(field.name) orelse continue;
+        text.writer.print("\n\n[[ ## {s} ## ]]\n", .{field.name}) catch return error.OutOfMemory;
+        if (directMedia(input)) |media| {
+            try flushMediaText(arena, &parts, &text);
+            const formatted = media.format(arena) catch |err| return switch (err) {
+                error.OutOfMemory => error.OutOfMemory,
+                else => error.AdapterParse,
+            };
+            std.debug.assert(formatted == .array);
+            for (formatted.array.items) |part| try parts.append(arena, part);
+        } else {
+            try writeFieldValue(arena, &text.writer, field, input);
+        }
+    }
+    if (main_request) {
+        text.writer.writeAll("\n\n") catch return error.OutOfMemory;
+        outputRequirements(adapter, &text.writer, view) catch return error.OutOfMemory;
+    }
+    text.writer.writeAll("\n\n") catch return error.OutOfMemory;
+    try flushMediaText(arena, &parts, &text);
+    std.debug.assert(parts.items.len != 0);
+    trimRenderedBoundaryText(parts.items);
+    return .{ .parts = try parts.toOwnedSlice(arena) };
+}
+
+const DirectMedia = union(enum) {
+    file: @import("file.zig").File,
+    image: @import("image.zig").Image,
+
+    fn format(self: DirectMedia, arena: Allocator) !Value {
+        return switch (self) {
+            .file => |file| file.format(arena),
+            .image => |image| image.format(arena),
+        };
+    }
+};
+
+fn directMedia(input: Value) ?DirectMedia {
+    if (input != .custom) return null;
+    if (input.custom.get(@import("file.zig").File)) |file| return .{ .file = file.* };
+    if (input.custom.get(@import("image.zig").Image)) |image| return .{ .image = image.* };
+    return null;
+}
+
+fn flushMediaText(arena: Allocator, parts: *std.ArrayList(Value), text: *Writer.Allocating) Error!void {
+    if (text.written().len == 0) return;
+    var object: @import("runtime_value.zig").ObjectMap = .empty;
+    try object.ensureTotalCapacity(arena, 2);
+    object.putAssumeCapacity("type", .{ .string = "text" });
+    object.putAssumeCapacity("text", .{ .string = text.written() });
+    try parts.append(arena, .{ .object = object });
+    text.* = .init(arena);
+}
+
+fn trimRenderedBoundaryText(parts: []Value) void {
+    if (parts.len == 0) return;
+    if (textValue(&parts[0])) |text| text.string = stripLeading(text.string);
+    if (textValue(&parts[parts.len - 1])) |text| text.string = stripTrailing(text.string);
+}
+
+fn textValue(part: *Value) ?*Value {
+    if (part.* != .object) return null;
+    const kind = part.object.get("type") orelse return null;
+    if (kind != .string or !std.mem.eql(u8, kind.string, "text")) return null;
+    return part.object.getPtr("text");
+}
+
+fn stripLeading(text: []const u8) []const u8 {
+    var start: usize = 0;
+    while (start < text.len) {
+        const len = std.unicode.utf8ByteSequenceLength(text[start]) catch break;
+        if (len > text.len - start) break;
+        const cp = std.unicode.utf8Decode(text[start..][0..len]) catch break;
+        if (!unicode.isSpace(cp)) break;
+        start += len;
+    }
+    return text[start..];
+}
+
+fn stripTrailing(text: []const u8) []const u8 {
+    var end = text.len;
+    while (end > 0) {
+        var first = end - 1;
+        while (first > 0 and text[first] & 0xc0 == 0x80) first -= 1;
+        const cp = std.unicode.utf8Decode(text[first..end]) catch break;
+        if (!unicode.isSpace(cp)) break;
+        end = first;
+    }
+    return text[0..end];
+}
+
 /// Render the declared answer fields, defaulting absent values to Python None.
 /// Native-tool history passes an explicitly filtered view; TwoStep alone omits
 /// absent fields, matching its separate upstream assistant formatter.
@@ -1247,4 +1360,79 @@ test "adapter defaults follow signature order and preserve explicit null" {
         } else try testing.expect(supplied.get("first").? == .null);
         try testing.expectEqualStrings("provided", supplied.get("required").?.string);
     }
+}
+
+test "media inputs keep canonical payloads borrowed through prompt formatting" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const Image = @import("image.zig").Image;
+    const Sig = signature.Signature(struct {
+        pub const Input = struct {
+            question: []const u8,
+            photo: Image,
+        };
+        pub const Output = struct { answer: []const u8 };
+    });
+    const view: View = .{ .instructions = "Answer.", .inputs = Sig.input_fields_list, .outputs = Sig.output_fields_list };
+    const image = try Image.fromEncodedBytes(arena, "abc", "image/png", 3);
+    const boxed = try image.toRuntime(arena);
+    var inputs: Record = .empty;
+    try inputs.put(arena, "question", .{ .string = "what is this?" });
+    try inputs.put(arena, "photo", boxed);
+
+    const messages = try Adapter.chat.format(arena, view, &.{}, &inputs);
+    try testing.expectEqual(@as(usize, 2), messages.len);
+    const expected = try renderedContent(arena, try userMessage(.chat, arena, view, &inputs, "", true));
+    try testing.expect(try Content.eql(expected, messages[1].content));
+
+    try testing.expect(messages[1].content == .parts);
+    const payload_start = std.mem.indexOfScalar(u8, image.url, ',').? + 1;
+    const payload = image.url[payload_start..];
+    var found = false;
+    for (messages[1].content.parts) |part| {
+        if (part != .object) continue;
+        const data = part.object.get("data") orelse continue;
+        try testing.expectEqualStrings(payload, data.string);
+        try testing.expectEqual(payload.ptr, data.string.ptr);
+        found = true;
+    }
+    try testing.expect(found);
+}
+
+test "borrowed media inputs render the same canonical prompt parts" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const Image = @import("image.zig").Image;
+    const Sig = signature.Signature(struct {
+        pub const Input = struct {
+            question: []const u8,
+            photo: Image,
+        };
+        pub const Output = struct { answer: []const u8 };
+    });
+    const view: View = .{ .instructions = "Answer.", .inputs = Sig.input_fields_list, .outputs = Sig.output_fields_list };
+    const bytes = "abcde";
+    const borrowed_image = try Image.fromBorrowedEncodedBytes(bytes, "image/png", bytes.len);
+    const owning_image = try Image.fromEncodedBytes(arena, bytes, "image/png", bytes.len);
+    const boxed = try borrowed_image.toRuntime(arena);
+    var inputs: Record = .empty;
+    try inputs.put(arena, "question", .{ .string = "what is this?" });
+    try inputs.put(arena, "photo", boxed);
+
+    const messages = try Adapter.chat.format(arena, view, &.{}, &inputs);
+    const expected = try renderedContent(arena, try userMessage(.chat, arena, view, &inputs, "", true));
+    try testing.expect(try Content.eql(expected, messages[1].content));
+    const owning_parts = try owning_image.format(arena);
+    var found = false;
+    for (messages[1].content.parts) |part| {
+        if (part != .object) continue;
+        const data = part.object.get("data") orelse continue;
+        try testing.expect(data == .custom);
+        const materialized = try @import("data_uri.zig").EncodedBytes.materialize(arena, data.custom);
+        try testing.expectEqualStrings(owning_parts.array.items[0].object.get("data").?.string, materialized);
+        found = true;
+    }
+    try testing.expect(found);
 }

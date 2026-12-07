@@ -601,7 +601,15 @@ pub fn jsonEqual(a: anytype, b: @TypeOf(a)) runtime.CustomError!bool {
         const frame = &frames[depth - 1];
         const left = frame.left;
         const right = frame.right;
-        if (std.meta.activeTag(left) != std.meta.activeTag(right)) return false;
+        if (std.meta.activeTag(left) != std.meta.activeTag(right)) {
+            if (Node == Value) {
+                if (left == .custom and left.custom.vtable.eql_value != null)
+                    return left.custom.vtable.eql_value.?(left.custom.ptr, right);
+                if (right == .custom and right.custom.vtable.eql_value != null)
+                    return right.custom.vtable.eql_value.?(right.custom.ptr, left);
+            }
+            return false;
+        }
         const equal = switch (left) {
             .null => true,
             .bool => |x| x == right.bool,
