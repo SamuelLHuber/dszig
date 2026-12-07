@@ -40,11 +40,19 @@ pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
     if (args.len != 2) {
-        std.log.err("usage: otel_consumer <out.pb>", .{});
+        std.log.err("usage: otel_consumer <out.pb> | otel_consumer --env", .{});
         return error.InvalidArguments;
     }
+    const from_env = std.mem.eql(u8, args[1], "--env");
     var sink: FileSink = .{ .arena = arena };
-    var exporter: dszig.otel.Exporter = try .init(init.gpa, init.io, .{ .ptr = &sink, .send = FileSink.send }, .{ .service_name = "dszig-otel-oracle" });
+    var env: dszig.otel.EnvConfig = undefined;
+    try env.read(init.environ_map);
+    var client: std.http.Client = .{ .allocator = init.gpa, .io = init.io };
+    defer client.deinit();
+    var http = env.httpSink(&client);
+    const target: dszig.otel.Sink = if (from_env) http.sink() else .{ .ptr = &sink, .send = FileSink.send };
+    const config: dszig.otel.Config = if (from_env) env.config(.{}) else .{ .service_name = "dszig-otel-oracle" };
+    var exporter: dszig.otel.Exporter = try .init(init.gpa, init.io, target, config);
     const handlers = [_]dszig.callback.Callback{exporter.callback()};
     var script: dszig.lm.ScriptedLM = .{ .responses = &.{
         "{\"next_thought\":\"Look up.\",\"tool_calls\":{\"tool_calls\":[{\"name\":\"lookup\",\"args\":{\"city\":\"France\"}}]}}",
@@ -61,7 +69,14 @@ pub fn main(init: std.process.Init) !void {
         .callbacks = &handlers,
     }, .{ .question = "Capital of France?" });
     if (!std.mem.eql(u8, result.fields().answer, "Paris")) return error.WrongAnswer;
+    exporter.flush();
+    const exported = exporter.exported;
+    const failures = exporter.export_failures;
     exporter.deinit();
+    if (from_env) {
+        if (exported != 1 or failures != 0) return error.OtlpExportFailed;
+        return;
+    }
     if (sink.count != 1) return error.UnexpectedBatchCount;
     try std.Io.Dir.cwd().writeFile(init.io, .{ .sub_path = args[1], .data = sink.bodies[0] });
 }

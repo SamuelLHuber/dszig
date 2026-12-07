@@ -50,7 +50,8 @@ pub const HttpSink = struct {
     fn send(ptr: *anyopaque, body: []const u8) anyerror!void {
         const self: *HttpSink = @ptrCast(@alignCast(ptr));
         var redirect: [8 * 1024]u8 = undefined;
-        var discard: Writer.Discarding = .init(&.{});
+        var discard_buffer: [256]u8 = undefined;
+        var discard: Writer.Discarding = .init(&discard_buffer);
         const result = try self.client.fetch(.{
             .location = .{ .url = self.endpoint },
             .method = .POST,
@@ -61,6 +62,140 @@ pub const HttpSink = struct {
             .extra_headers = self.headers,
         });
         if (result.status.class() != .success) return error.OtlpExportRejected;
+    }
+};
+
+/// The OpenTelemetry SDK environment variables for an OTLP trace exporter
+/// (opentelemetry-specification `protocol/exporter.md` and
+/// `configuration/sdk-environment-variables.md`), copied once into fixed
+/// storage. Signal-specific `OTEL_EXPORTER_OTLP_TRACES_*` values take
+/// precedence over `OTEL_EXPORTER_OTLP_*`; only `http/protobuf` is supported.
+///
+///     var env: dszig.otel.EnvConfig = undefined;
+///     try env.read(init.environ_map);
+///     var http: dszig.otel.HttpSink = env.httpSink(&client);
+///     var exporter: dszig.otel.Exporter = try .init(gpa, io, http.sink(), env.config(.{}));
+pub const EnvConfig = struct {
+    pub const headers_max = 16;
+    pub const default_endpoint = "http://localhost:4318/v1/traces";
+    pub const Error = error{ OtelEnvTooLong, InvalidOtelHeaders, UnsupportedOtlpProtocol, UnsupportedOtelExporter };
+
+    /// `OTEL_SDK_DISABLED=true` or `OTEL_TRACES_EXPORTER=none`: register no exporter.
+    disabled: bool,
+    endpoint_bytes: [2048]u8,
+    endpoint_len: usize,
+    service_bytes: [256]u8,
+    service_len: usize,
+    header_bytes: [8 * 1024]u8,
+    header_bytes_len: usize,
+    headers: [headers_max]std.http.Header,
+    headers_len: usize,
+
+    pub fn read(self: *EnvConfig, env: *const std.process.Environ.Map) Error!void {
+        self.* = .{
+            .disabled = false,
+            .endpoint_bytes = undefined,
+            .endpoint_len = 0,
+            .service_bytes = undefined,
+            .service_len = 0,
+            .header_bytes = undefined,
+            .header_bytes_len = 0,
+            .headers = undefined,
+            .headers_len = 0,
+        };
+        if (env.get("OTEL_SDK_DISABLED")) |text| self.disabled = std.ascii.eqlIgnoreCase(std.mem.trim(u8, text, " "), "true");
+        if (env.get("OTEL_TRACES_EXPORTER")) |text| {
+            var names = std.mem.tokenizeAny(u8, text, ", ");
+            while (names.next()) |name| {
+                if (std.mem.eql(u8, name, "none")) {
+                    self.disabled = true;
+                } else if (!std.mem.eql(u8, name, "otlp")) return error.UnsupportedOtelExporter;
+            }
+        }
+        const protocol = env.get("OTEL_EXPORTER_OTLP_TRACES_PROTOCOL") orelse env.get("OTEL_EXPORTER_OTLP_PROTOCOL") orelse "http/protobuf";
+        if (!std.mem.eql(u8, std.mem.trim(u8, protocol, " "), "http/protobuf")) return error.UnsupportedOtlpProtocol;
+
+        var url_out: Writer = .fixed(&self.endpoint_bytes);
+        if (env.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")) |url| {
+            url_out.writeAll(std.mem.trim(u8, url, " ")) catch return error.OtelEnvTooLong;
+        } else if (env.get("OTEL_EXPORTER_OTLP_ENDPOINT")) |url| {
+            const base = std.mem.trimEnd(u8, std.mem.trim(u8, url, " "), "/");
+            url_out.print("{s}/v1/traces", .{base}) catch return error.OtelEnvTooLong;
+        } else url_out.writeAll(default_endpoint) catch unreachable;
+        self.endpoint_len = url_out.end;
+
+        if (env.get("OTEL_EXPORTER_OTLP_HEADERS")) |text| try self.addHeaders(text);
+        if (env.get("OTEL_EXPORTER_OTLP_TRACES_HEADERS")) |text| try self.addHeaders(text);
+
+        var service: []const u8 = env.get("OTEL_SERVICE_NAME") orelse "";
+        if (service.len == 0) if (env.get("OTEL_RESOURCE_ATTRIBUTES")) |text| {
+            var pairs = std.mem.splitScalar(u8, text, ',');
+            while (pairs.next()) |pair| {
+                const eq = std.mem.indexOfScalar(u8, pair, '=') orelse continue;
+                if (std.mem.eql(u8, std.mem.trim(u8, pair[0..eq], " "), "service.name")) service = std.mem.trim(u8, pair[eq + 1 ..], " ");
+            }
+        };
+        if (service.len > self.service_bytes.len) return error.OtelEnvTooLong;
+        @memcpy(self.service_bytes[0..service.len], service);
+        const decoded = std.Uri.percentDecodeInPlace(self.service_bytes[0..service.len]);
+        std.mem.copyForwards(u8, &self.service_bytes, decoded);
+        self.service_len = decoded.len;
+    }
+
+    pub fn endpoint(self: *const EnvConfig) []const u8 {
+        return self.endpoint_bytes[0..self.endpoint_len];
+    }
+
+    pub fn headerList(self: *const EnvConfig) []const std.http.Header {
+        return self.headers[0..self.headers_len];
+    }
+
+    /// `base` with `service_name` from `OTEL_SERVICE_NAME` (else the
+    /// `service.name` resource attribute) when set.
+    pub fn config(self: *const EnvConfig, base: Config) Config {
+        var result = base;
+        if (self.service_len > 0) result.service_name = self.service_bytes[0..self.service_len];
+        return result;
+    }
+
+    /// Borrows `self`, which must outlive the sink.
+    pub fn httpSink(self: *const EnvConfig, client: *std.http.Client) HttpSink {
+        return .{ .client = client, .endpoint = self.endpoint(), .headers = self.headerList() };
+    }
+
+    /// W3C-baggage-style `key=value` pairs, comma separated, values
+    /// percent-decoded; a later key replaces an earlier one.
+    fn addHeaders(self: *EnvConfig, text: []const u8) Error!void {
+        var pairs = std.mem.splitScalar(u8, text, ',');
+        while (pairs.next()) |raw| {
+            const pair = std.mem.trim(u8, raw, " \t");
+            if (pair.len == 0) continue;
+            const eq = std.mem.indexOfScalar(u8, pair, '=') orelse return error.InvalidOtelHeaders;
+            const key = std.mem.trim(u8, pair[0..eq], " \t");
+            const value = std.mem.trim(u8, pair[eq + 1 ..], " \t");
+            if (key.len == 0) return error.InvalidOtelHeaders;
+            const name = try self.copy(key);
+            const decoded = std.Uri.percentDecodeInPlace(try self.copy(value));
+            const header: std.http.Header = .{ .name = name, .value = decoded };
+            for (self.headers[0..self.headers_len]) |*existing| {
+                if (std.ascii.eqlIgnoreCase(existing.name, name)) {
+                    existing.* = header;
+                    break;
+                }
+            } else {
+                if (self.headers_len == headers_max) return error.OtelEnvTooLong;
+                self.headers[self.headers_len] = header;
+                self.headers_len += 1;
+            }
+        }
+    }
+
+    fn copy(self: *EnvConfig, bytes: []const u8) Error![]u8 {
+        if (bytes.len > self.header_bytes.len - self.header_bytes_len) return error.OtelEnvTooLong;
+        const out = self.header_bytes[self.header_bytes_len..][0..bytes.len];
+        @memcpy(out, bytes);
+        self.header_bytes_len += bytes.len;
+        return out;
     }
 };
 
@@ -1012,4 +1147,92 @@ test "OTLP request envelope fits any full batch" {
 
 test "HttpSink posts OTLP protobuf" {
     _ = &HttpSink.send;
+}
+
+fn testEnv(pairs: []const [2][]const u8) !std.process.Environ.Map {
+    var map: std.process.Environ.Map = .init(testing.allocator);
+    errdefer map.deinit();
+    for (pairs) |pair| try map.put(pair[0], pair[1]);
+    return map;
+}
+
+test "OTEL env config points the exporter at Langfuse" {
+    var map = try testEnv(&.{
+        .{ "OTEL_EXPORTER_OTLP_ENDPOINT", "https://cloud.langfuse.com/api/public/otel/" },
+        .{ "OTEL_EXPORTER_OTLP_HEADERS", "Authorization=Basic%20cGs6c2s=, x-langfuse-ingestion-version = 4" },
+        .{ "OTEL_SERVICE_NAME", "my-app" },
+    });
+    defer map.deinit();
+    var env: EnvConfig = undefined;
+    try env.read(&map);
+    try testing.expect(!env.disabled);
+    try testing.expectEqualStrings("https://cloud.langfuse.com/api/public/otel/v1/traces", env.endpoint());
+    const headers = env.headerList();
+    try testing.expectEqual(@as(usize, 2), headers.len);
+    try testing.expectEqualStrings("Authorization", headers[0].name);
+    try testing.expectEqualStrings("Basic cGs6c2s=", headers[0].value);
+    try testing.expectEqualStrings("x-langfuse-ingestion-version", headers[1].name);
+    try testing.expectEqualStrings("4", headers[1].value);
+    try testing.expectEqualStrings("my-app", env.config(.{}).service_name);
+    var client: std.http.Client = .{ .allocator = testing.allocator, .io = testing.io };
+    defer client.deinit();
+    const http = env.httpSink(&client);
+    try testing.expectEqualStrings(env.endpoint(), http.endpoint);
+}
+
+test "OTEL env config: traces-specific values win and defaults follow the spec" {
+    var map = try testEnv(&.{
+        .{ "OTEL_EXPORTER_OTLP_ENDPOINT", "http://collector:4318" },
+        .{ "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "http://phoenix:6006/v1/traces" },
+        .{ "OTEL_EXPORTER_OTLP_HEADERS", "authorization=generic,a=1" },
+        .{ "OTEL_EXPORTER_OTLP_TRACES_HEADERS", "Authorization=traces" },
+        .{ "OTEL_RESOURCE_ATTRIBUTES", "deployment.environment=prod,service.name=svc%20one" },
+    });
+    defer map.deinit();
+    var env: EnvConfig = undefined;
+    try env.read(&map);
+    try testing.expectEqualStrings("http://phoenix:6006/v1/traces", env.endpoint());
+    try testing.expectEqual(@as(usize, 2), env.headerList().len);
+    try testing.expectEqualStrings("traces", env.headerList()[0].value);
+    try testing.expectEqualStrings("svc one", env.config(.{}).service_name);
+
+    var empty = try testEnv(&.{});
+    defer empty.deinit();
+    try env.read(&empty);
+    try testing.expectEqualStrings(EnvConfig.default_endpoint, env.endpoint());
+    try testing.expectEqual(@as(usize, 0), env.headerList().len);
+    try testing.expectEqualStrings("dszig", env.config(.{}).service_name);
+    try testing.expect(!env.disabled);
+}
+
+test "OTEL env config rejects what the exporter cannot do" {
+    const cases = [_]struct { key: []const u8, value: []const u8, err: EnvConfig.Error }{
+        .{ .key = "OTEL_EXPORTER_OTLP_PROTOCOL", .value = "grpc", .err = error.UnsupportedOtlpProtocol },
+        .{ .key = "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL", .value = "http/json", .err = error.UnsupportedOtlpProtocol },
+        .{ .key = "OTEL_TRACES_EXPORTER", .value = "zipkin", .err = error.UnsupportedOtelExporter },
+        .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "novalue", .err = error.InvalidOtelHeaders },
+        .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "=x", .err = error.InvalidOtelHeaders },
+        .{ .key = "OTEL_EXPORTER_OTLP_HEADERS", .value = "a=1,b=2,c=3,d=4,e=5,f=6,g=7,h=8,i=9,j=10,k=11,l=12,m=13,n=14,o=15,p=16,q=17", .err = error.OtelEnvTooLong },
+    };
+    for (cases) |case| {
+        var map = try testEnv(&.{.{ case.key, case.value }});
+        defer map.deinit();
+        var env: EnvConfig = undefined;
+        try testing.expectError(case.err, env.read(&map));
+    }
+    var long: [3000]u8 = @splat('a');
+    var map = try testEnv(&.{.{ "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", &long }});
+    defer map.deinit();
+    var env: EnvConfig = undefined;
+    try testing.expectError(error.OtelEnvTooLong, env.read(&map));
+}
+
+test "OTEL env config disables export" {
+    for ([_][2][]const u8{ .{ "OTEL_SDK_DISABLED", "TRUE" }, .{ "OTEL_TRACES_EXPORTER", "none" } }) |pair| {
+        var map = try testEnv(&.{pair});
+        defer map.deinit();
+        var env: EnvConfig = undefined;
+        try env.read(&map);
+        try testing.expect(env.disabled);
+    }
 }

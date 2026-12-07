@@ -4761,7 +4761,7 @@ DSZig has the same three layers DSPy 3.5.0 has, on caller-reserved memory.
 |---|---|---|---|---|
 | History | `dspy.inspect_history()`, global list capped at 10,000 | `HistoryLog` on `Context.history`: FIFO over a fixed byte buffer and at most 10,000 entry slots; `inspect` renders, `dump`/`restore` persist JSONL | No (unless you `dump`) | Byte-exact `pretty_print_history` fixture, plain and colored |
 | Callbacks | `dspy.configure(callbacks=[...])`, `BaseCallback` | `callback.Callback` list on `Context.callbacks` (plus per-instance `callbacks`); each `Event` is a start or end of `module`, `lm`, `adapter_format`, `adapter_parse`, `tool` or `evaluate`, DSPy's `on_*_start/end` hooks | Only through your handler | `tests/callback.zig` replays DSPy 3.5.0 callback fixtures; nesting and failure tests in `otel.zig` |
-| OTLP | OpenInference `DSPyInstrumentor` (Langfuse, Phoenix); MLflow autolog | `otel.Exporter`, a `callback.Callback` that sends OTLP/HTTP protobuf with OpenInference attributes | Yes | `otel_oracle.py`: same span tree, kinds, status and attribute keys as DSPyInstrumentor on DSPy 3.5.0 |
+| OTLP | OpenInference `DSPyInstrumentor` (Langfuse, Phoenix); MLflow autolog | `otel.Exporter`, a `callback.Callback` that sends OTLP/HTTP protobuf with OpenInference attributes; `otel.EnvConfig` reads the standard `OTEL_*` variables | Yes | `otel_oracle.py`: same span tree, kinds, status and attribute keys as DSPyInstrumentor on DSPy 3.5.0; `otlp_env_receiver.py`: endpoint, headers and service name from `OTEL_*` reach a local OTLP receiver |
 
 Callback semantics follow `dspy/utils/callback.py`: settings callbacks run
 before instance callbacks, in registration order; each call gets an id and its
@@ -4775,9 +4775,11 @@ var bytes: [8 * 1024 * 1024]u8 = undefined;
 var slots: [dszig.history_log.max_entries]dszig.history_log.Span = undefined;
 var history: dszig.HistoryLog = .init(io, &bytes, &slots);
 
+var env: dszig.otel.EnvConfig = undefined; // fixed storage; must outlive the sink
+try env.read(init.environ_map); // OTEL_EXPORTER_OTLP_*, OTEL_SERVICE_NAME
 var client: std.http.Client = .{ .allocator = gpa, .io = io };
-var phoenix: dszig.otel.HttpSink = .{ .client = &client, .endpoint = "http://localhost:6006/v1/traces" };
-var exporter: dszig.otel.Exporter = try .init(gpa, io, phoenix.sink(), .{ .service_name = "my-app" });
+var http = env.httpSink(&client);
+var exporter: dszig.otel.Exporter = try .init(gpa, io, http.sink(), env.config(.{}));
 defer exporter.deinit();
 const callbacks = [_]dszig.Callback{exporter.callback()};
 
@@ -4787,12 +4789,42 @@ _ = try dszig.call(&program, ctx, input);
 try history.inspect(stdout, 1, true, &scratch); // dspy.inspect_history(n=1)
 ```
 
-- **Langfuse:** endpoint `https://cloud.langfuse.com/api/public/otel/v1/traces`
-  with header `Authorization: Basic base64(public_key:secret_key)`.
-- **Phoenix:** `http://<host>:6006/v1/traces`.
-- **MLflow:** an MLflow tracking server's OTLP endpoint `/v1/traces` with header
-  `x-mlflow-experiment-id`. MLflow reads OpenInference spans; DSZig does not
-  reproduce `mlflow.dspy.autolog()`'s own span layout.
+`HttpSink` also takes an explicit `endpoint` and `headers` if you configure in
+code instead.
+
+**Environment variables** (OpenTelemetry SDK spec, as the Python OTLP exporter
+reads them; copied once into the fixed `EnvConfig`, 2 KiB endpoint, 16 headers
+in 8 KiB, 256-byte service name, else `error.OtelEnvTooLong`):
+
+| Variable | Effect |
+|---|---|
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | Full traces URL, used as is |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Base URL; DSZig appends `/v1/traces`. Default `http://localhost:4318/v1/traces` |
+| `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | `key=value,key2=value2`, values percent-decoded; traces headers override same-named general ones |
+| `OTEL_SERVICE_NAME` | `service.name` resource attribute; else `service.name` from `OTEL_RESOURCE_ATTRIBUTES`; else `Config.service_name` |
+| `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` | Only `http/protobuf` (the default); `grpc` and `http/json` fail with `error.UnsupportedOtlpProtocol` |
+| `OTEL_SDK_DISABLED=true`, `OTEL_TRACES_EXPORTER=none` | Sets `env.disabled`; skip registering the exporter. Exporters other than `otlp` fail with `error.UnsupportedOtelExporter` |
+
+Timeout, compression, certificate and other `OTEL_*` variables are not read:
+export is synchronous, uncompressed and uses `std.http.Client`'s TLS defaults.
+Only traces are exported; DSZig sends no OTLP metrics or logs.
+
+**Langfuse** (EU shown; US is `https://us.cloud.langfuse.com/api/public/otel`):
+
+```sh
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://cloud.langfuse.com/api/public/otel"
+export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20$(printf '%s' "$LANGFUSE_PUBLIC_KEY:$LANGFUSE_SECRET_KEY" | base64 -w0)"
+export OTEL_SERVICE_NAME=my-app
+```
+
+Langfuse takes OTLP over HTTP only, which is what DSZig sends.
+
+- **Phoenix:** `OTEL_EXPORTER_OTLP_ENDPOINT=http://<host>:6006`.
+- **MLflow:** `OTEL_EXPORTER_OTLP_ENDPOINT=<tracking server>` and
+  `OTEL_EXPORTER_OTLP_HEADERS=x-mlflow-experiment-id=<id>`. MLflow reads
+  OpenInference spans; DSZig does not reproduce `mlflow.dspy.autolog()`'s own
+  span layout.
+- **Any OpenTelemetry Collector:** the default `http://localhost:4318`.
 
 **Memory:** `Exporter.init` reserves everything once: `spans_max` open-span
 slots of `span_bytes_max` attribute bytes, one batch of `batch_bytes_max`

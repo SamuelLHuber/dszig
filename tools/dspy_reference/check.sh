@@ -33,6 +33,16 @@ fi
 uv run --locked gepa_restart_oracle.py "$tmp/gepa_restart_consumer"
 (cd "$root" && zig run "${zig_backend[@]}" --dep dszig -Mroot=tools/otel_consumer.zig -Mdszig=src/root.zig -- "$tmp/otel.pb")
 uv run --locked otel_oracle.py "$tmp/otel.pb"
+uv run --locked otlp_env_receiver.py "$tmp/otlp.port" &
+receiver=$!
+for _ in $(seq 600); do [ -s "$tmp/otlp.port" ] && break; sleep 0.1; done
+(cd "$root" && env -u OTEL_EXPORTER_OTLP_TRACES_ENDPOINT -u OTEL_EXPORTER_OTLP_TRACES_HEADERS \
+  -u OTEL_EXPORTER_OTLP_PROTOCOL -u OTEL_EXPORTER_OTLP_TRACES_PROTOCOL -u OTEL_SDK_DISABLED -u OTEL_TRACES_EXPORTER \
+  OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:$(cat "$tmp/otlp.port")/api/public/otel" \
+  OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20cGstbGYtdGVzdDpzay1sZi10ZXN0,x-langfuse-ingestion-version=4" \
+  OTEL_SERVICE_NAME="dszig env check" \
+  zig run "${zig_backend[@]}" --dep dszig -Mroot=tools/otel_consumer.zig -Mdszig=src/root.zig -- --env)
+wait "$receiver"
 uv run --locked gen_fixtures.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_optuna.py "$tmp/fixtures"
 uv run --locked gen_trace_selection.py "$tmp/fixtures"
