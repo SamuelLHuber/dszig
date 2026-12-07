@@ -10,7 +10,6 @@ const View = dszig.adapter.View;
 const Record = dszig.ObjectMap;
 const Message = dszig.adapter.Message;
 const Request = dszig.lm.Request;
-const Key = dszig.cache.Key;
 
 const Meter = struct {
     live: usize = 0,
@@ -361,6 +360,54 @@ fn makeStoreCase(arena: Allocator, count: usize, capacity: usize) !StoreCase {
     return .{ .requests = requests, .responses = responses, .capacity = capacity };
 }
 
+const PersistSignature = dszig.Signature(struct {
+    pub const Input = struct { question: []const u8 };
+    pub const Output = struct { answer: []const u8 };
+});
+const PersistProgram = dszig.Predict(PersistSignature);
+
+const PersistCase = struct {
+    demos: []const Record,
+};
+
+fn runProgramPersist(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+    const case: *PersistCase = @ptrCast(@alignCast(context));
+    var program: PersistProgram = .{};
+    program.state.demos = case.demos;
+    program.compiled = true;
+    const artifact = try dszig.state.saveAlloc(arena, &program);
+    var reloaded: PersistProgram = .{};
+    try dszig.state.load(arena, &reloaded, artifact, .{});
+    var digest: [32]u8 = undefined;
+    var hasher: std.crypto.hash.sha2.Sha256 = .init(.{});
+    digestUsize(&hasher, artifact.len);
+    hasher.update(artifact);
+    digestUsize(&hasher, reloaded.state.demos.len);
+    digestUsize(&hasher, @intFromBool(reloaded.compiled));
+    hasher.final(&digest);
+    return digest;
+}
+
+fn makePersistCase(arena: Allocator, count: usize) !PersistCase {
+    const demos = try arena.alloc(Record, count);
+    for (demos, 0..) |*demo, index| {
+        demo.* = .empty;
+        try demo.put(arena, "question", .{ .string = try std.fmt.allocPrint(arena, "saved question {d}", .{index}) });
+        try demo.put(arena, "answer", .{ .string = try std.fmt.allocPrint(arena, "saved answer {d}", .{index}) });
+    }
+    return .{ .demos = demos };
+}
+
+fn persistenceBenchmark(arena: Allocator, gpa: Allocator, io: std.Io, reps: usize, out: anytype) !void {
+    var results: std.ArrayList(CaseResult) = .empty;
+    for ([_]usize{ 0, 10, 100 }) |count| {
+        var case = try makePersistCase(arena, count);
+        const name = try std.fmt.allocPrint(arena, "program_save_load_d{d}", .{count});
+        try results.append(arena, try measure(arena, gpa, io, name, reps, &case, runProgramPersist));
+    }
+    try writeResults(out, "persistence", results.items);
+}
+
 const parallel_count = 128;
 const parallel_iterations = 65536;
 
@@ -581,7 +628,7 @@ pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
     if (args.len < 3) {
-        std.log.err("usage: perf_bench adapter|cache|parallel <reps> | perf_bench wire <base-url> <reps>", .{});
+        std.log.err("usage: perf_bench adapter|cache|parallel|persistence <reps> | perf_bench wire <base-url> <reps>", .{});
         return error.InvalidArguments;
     }
     const reps_index: usize = if (std.mem.eql(u8, args[1], "wire")) 3 else 2;
@@ -596,6 +643,8 @@ pub fn main(init: std.process.Init) !void {
         try cacheBenchmark(arena, init.gpa, io, reps, out);
     } else if (std.mem.eql(u8, args[1], "parallel")) {
         try parallelBenchmark(arena, init.gpa, io, reps, out);
+    } else if (std.mem.eql(u8, args[1], "persistence")) {
+        try persistenceBenchmark(arena, init.gpa, io, reps, out);
     } else if (std.mem.eql(u8, args[1], "wire")) {
         if (args.len != 4) return error.InvalidArguments;
         try wireBenchmark(arena, init.gpa, io, args[2], reps, out);

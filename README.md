@@ -4659,13 +4659,15 @@ heap, not a whole-runtime static-memory proof.
 
 `dz-perf` builds ReleaseFast, runs `examples/perf_bench.zig` through
 `tools/dspy_reference/perf_bench.py`, prints the Markdown report and writes
-`zig-out/bench/perf.json`. It covers four areas:
+`zig-out/bench/perf.json`. Optimizer evolution remains covered end-to-end by
+`dz-bench`; this suite isolates the five lower-level areas below:
 
 | Area | Cases |
 |---|---|
 | Adapter | chat/json/xml format+parse with 0/10/100 demos, plus nested-object input at 10 demos |
 | Cache | streaming canonical-key hashing at 1 KiB/1 MiB/8 MiB, steady-state hit, 128 inserts into capacity 64, dump/load of 32 entries |
 | Parallel | identical 128-task compute workload serially and on 1/4/16 startup-created workers |
+| Persistence | compiled-program save/load with 0/10/100 demos |
 | Wire | loopback OpenAI Chat Completions with small request/response, 8 MiB request, and 1 MiB response |
 
 Every case runs one warmup and then seven measured repetitions by default
@@ -4684,10 +4686,10 @@ The JSON artifact has `schema_version`, commit SHA, repetition count, machine
 metadata, workload parameters, raw arrays for seconds, peak heap, allocation
 counts and allocation bytes, plus p50/p99/p100 time and median memory summaries.
 Keep those artifacts by commit for trend analysis. Timing is noisy, so compare
-base and head back-to-back on the same machine. Adapter, cache and parallel
-heap/allocation measurements are deterministic for a fixed commit and workload;
-wire request/response memory can vary per repetition with TCP segmentation, so
-compare its medians and p100 rather than requiring every network-buffer growth
+base and head back-to-back on the same machine. Adapter, cache, parallel and
+persistence heap/allocation measurements are deterministic for a fixed commit
+and workload; wire request/response memory can vary per repetition with TCP
+segmentation, so compare its medians and p100 rather than requiring every network-buffer growth
 to be byte-identical. Correctness digests, wire byte counts and wire SHA-256
 must always reproduce exactly.
 Measured in this workspace on 2026-12-07:
@@ -4716,6 +4718,9 @@ Measured in this workspace on 2026-12-07:
 | parallel | `parallel_workers_1` | 13.190 | 13.331 | 13.331 | 0 | 0 | 0 |
 | parallel | `parallel_workers_4` | 3.549 | 3.833 | 3.833 | 0 | 0 | 0 |
 | parallel | `parallel_workers_16` | 1.965 | 2.159 | 2.159 | 0 | 0 | 0 |
+| persistence | `program_save_load_d0` | 0.005 | 0.007 | 0.007 | 11,944 | 12 | 35,442 |
+| persistence | `program_save_load_d10` | 0.012 | 0.014 | 0.014 | 27,316 | 10 | 47,552 |
+| persistence | `program_save_load_d100` | 0.106 | 0.113 | 0.113 | 174,044 | 8 | 203,438 |
 | wire | `wire-in-1024-out-1024` | 0.612 | 0.821 | 0.821 | 82,522 | 7 | 85,282 |
 | wire | `wire-in-8388608-out-1024` | 63.315 | 72.902 | 72.902 | 12,592,896 | 5 | 12,595,656 |
 | wire | `wire-in-1024-out-1048576` | 10.235 | 11.258 | 11.258 | 12,765,190 | 11 | 12,767,950 |

@@ -118,7 +118,12 @@ def main():
     if reps < 1:
         raise SystemExit("reps must be positive")
 
-    benchmarks = [run_mode(binary, "adapter", reps), run_mode(binary, "cache", reps), run_mode(binary, "parallel", reps)]
+    benchmarks = [
+        run_mode(binary, "adapter", reps),
+        run_mode(binary, "cache", reps),
+        run_mode(binary, "parallel", reps),
+        run_mode(binary, "persistence", reps),
+    ]
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -160,6 +165,7 @@ def main():
             "adapter": {"adapters": ["chat", "json", "xml"], "histories": [0, 10, 100], "nested_history": 10},
             "cache": {"key_bytes": [1024, 1048576, 8388608], "eviction": {"inserts": 128, "capacity": 64}, "dump_load_entries": 32},
             "parallel": {"tasks": 128, "iterations_per_task": 65536, "workers": [1, 4, 16]},
+            "persistence": {"demo_counts": [0, 10, 100]},
             "wire": {"cases": [{"input": 1024, "output": 1024}, {"input": 8388608, "output": 1024}, {"input": 1024, "output": 1048576}]},
         },
         "benchmarks": benchmarks,
