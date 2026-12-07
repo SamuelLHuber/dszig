@@ -6488,7 +6488,7 @@ devenv shell -- dz-live-document-smoke  # one typed File prediction on Responses
 devenv shell -- dz-live-tool-smoke /tmp/dszig-tool-smoke.json
 devenv shell -- dz-live-optimization-smoke /tmp/dszig-bootstrap-smoke.json
 devenv shell -- dz-live-verify /tmp/dszig-release-receipts # directory must not exist
-devenv shell -- dz-live                 # DSPy and DSZig recordings on gpt-5.6-luna and gpt-6-luna, cross-replayed
+devenv shell -- dz-live                 # DSPy and DSZig recordings on gpt-5.6-luna and gpt-6-luna (or DSZIG_LIVE_MODELS / DSZIG_LIVE_MODEL), cross-replayed
 ```
 
 These managed commands use `OPENAI_API_KEY` and pin `OPENAI_BASE_URL` to
