@@ -23,7 +23,7 @@ const Completion = lm_mod.Completion;
 const sdk = @import("sdk_response.zig");
 const results = @import("call_result.zig");
 
-pub const Key = [64]u8;
+pub const Key = [32]u8;
 
 pub const CachedLM = struct {
     gpa: Allocator,
@@ -40,6 +40,14 @@ pub const CachedLM = struct {
         /// Native text-only calls need no public output/metadata projection.
         record: ?sdk.PayloadValue = null,
     };
+
+    /// Reserve the complete configured entry-table capacity once. Callers that
+    /// need startup-only table allocation call this after choosing max_entries;
+    /// completion/record bytes remain separately owned because response sizes
+    /// are data-dependent.
+    pub fn reserve(self: *CachedLM) Allocator.Error!void {
+        try self.entries.ensureTotalCapacity(self.gpa, self.max_entries);
+    }
 
     pub fn deinit(self: *CachedLM) void {
         for (self.entries.values()) |entry| self.freeEntry(entry);
@@ -156,7 +164,8 @@ pub const CachedLM = struct {
         try w.writeByte('{');
         for (self.entries.keys(), self.entries.values(), 0..) |k, entry, i| {
             if (i > 0) try w.writeAll(", ");
-            try pyjson.writeJsonString(w, &k);
+            const hex = std.fmt.bytesToHex(k, .lower);
+            try pyjson.writeJsonString(w, &hex);
             try w.writeAll(": {\"completions\": [");
             for (entry.completions, 0..) |c, j| {
                 if (j > 0) try w.writeAll(", ");
@@ -211,7 +220,9 @@ pub const CachedLM = struct {
                     else => error.InvalidCache,
                 };
             }
-            if (self.entries.contains(entry.key_ptr.*[0..64].*)) continue;
+            var k: Key = undefined;
+            _ = std.fmt.hexToBytes(&k, entry.key_ptr.*) catch return error.InvalidCache;
+            if (self.entries.contains(k)) continue;
             const encoded_record = entry.value_ptr.object.get("record") orelse return error.InvalidCache;
             const record = if (encoded_record != .null) block: {
                 if (encoded_record != .object) return error.InvalidCache;
@@ -232,7 +243,7 @@ pub const CachedLM = struct {
                 };
             } else null;
             defer if (record) |value| value.free();
-            self.insert(entry.key_ptr.*[0..64].*, completions, record) catch |err| return switch (err) {
+            self.insert(k, completions, record) catch |err| return switch (err) {
                 error.OutOfMemory => error.OutOfMemory,
                 else => error.InvalidCache,
             };
@@ -260,13 +271,15 @@ fn dupeCompletions(a: Allocator, completions: []const Completion, responses: ?[]
     return out;
 }
 
-/// Hex SHA-256 of the request as canonical JSON.
+/// Binary SHA-256 of the request as canonical JSON. The serializer feeds the
+/// digest directly, so media-sized requests do not materialize a second copy;
+/// hex is used only at the persistence boundary.
 pub fn key(arena: Allocator, request: Request) Allocator.Error!Key {
-    var aw: Writer.Allocating = .init(arena);
-    writeCanonical(&aw.writer, request) catch return error.OutOfMemory;
+    _ = arena;
     var hash: [32]u8 = undefined;
     var hasher: std.crypto.hash.sha2.Sha256 = .init(.{});
-    hasher.update(aw.written());
+    var hashed: @import("io_writers.zig").Sha256Writer = .init(&hasher);
+    writeCanonical(&hashed.writer, request) catch return error.OutOfMemory;
     // JSON cannot contain this raw separator. Preserve existing single-call
     // keys while separating canonical groups with different candidate counts.
     if (request.execution) |execution| {
@@ -277,7 +290,7 @@ pub fn key(arena: Allocator, request: Request) Allocator.Error!Key {
         }
     }
     hasher.final(&hash);
-    return std.fmt.bytesToHex(hash, .lower);
+    return hash;
 }
 
 fn writeCanonical(w: *Writer, request: Request) Writer.Error!void {
@@ -305,6 +318,19 @@ fn writeCanonical(w: *Writer, request: Request) Writer.Error!void {
 }
 
 const testing = std.testing;
+
+test "cache keys stream canonical requests without allocator scratch" {
+    var backing: [0]u8 = .{};
+    var fixed: std.heap.FixedBufferAllocator = .init(&backing);
+    const messages = [_]adapter.Message{.{ .role = .user, .content = .{ .text = "streamed key" } }};
+    const digest = try key(fixed.allocator(), .{ .messages = &messages });
+    var expected: Key = undefined;
+    var canonical: Writer.Allocating = .init(testing.allocator);
+    defer canonical.deinit();
+    try writeCanonical(&canonical.writer, .{ .messages = &messages });
+    std.crypto.hash.sha2.Sha256.hash(canonical.written(), &expected, .{});
+    try testing.expectEqual(expected, digest);
+}
 
 test "CachedLM serves repeats from memory and keys on options" {
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
@@ -381,6 +407,24 @@ test "successful responses stay cached when final usage accounting refuses" {
     try testing.expectEqualStrings("second", hit[1].text.?);
     try testing.expectEqual(@as(usize, 2), engine.index);
     try testing.expectEqual(@as(u32, 0), tracker.entry_count);
+}
+
+test "CachedLM reserved entry table keeps fixed capacity across eviction" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var scripted: lm_mod.ScriptedLM = .{ .responses = &.{ "0", "1", "2", "3" } };
+    var cache: CachedLM = .{ .gpa = testing.allocator, .inner = scripted.lm(), .max_entries = 2 };
+    defer cache.deinit();
+    try cache.reserve();
+    const capacity = cache.entries.capacity();
+    for (0..4) |i| {
+        const texts = [_][]const u8{ "zero", "one", "two", "three" };
+        const messages = [_]adapter.Message{.{ .role = .user, .content = .{ .text = texts[i] } }};
+        _ = try cache.lm().completeResponses(arena, .{ .messages = &messages });
+    }
+    try testing.expectEqual(capacity, cache.entries.capacity());
+    try testing.expectEqual(@as(usize, 2), cache.entries.count());
 }
 
 test "CachedLM evicts the least recently used entry and round-trips dump/load" {

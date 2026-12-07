@@ -772,6 +772,18 @@ pub const Prepared = struct {
         const self: *const Prepared = @ptrCast(@alignCast(context));
         return self.body(arena);
     }
+
+    pub fn bodyLength(context: *anyopaque) anyerror!usize {
+        const self: *const Prepared = @ptrCast(@alignCast(context));
+        var counting: @import("io_writers.zig").CountingWriter = .{};
+        self.payload.writeJsonMinified(&counting.writer) catch |err| return mapError(err);
+        return counting.count;
+    }
+
+    pub fn writeBody(context: *anyopaque, writer: *std.Io.Writer) anyerror!void {
+        const self: *const Prepared = @ptrCast(@alignCast(context));
+        self.payload.writeJsonMinified(writer) catch |err| return mapError(err);
+    }
 };
 
 pub fn build(arena: Allocator, io: std.Io, request: *const sdk.Request, options: Options) Error!Wire {

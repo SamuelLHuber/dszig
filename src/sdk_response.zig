@@ -9,6 +9,7 @@ const pyjson = @import("pyjson.zig");
 const json = @import("sdk_json.zig");
 const graph = @import("json_graph.zig");
 const Payload = @import("request_cache.zig").Payload;
+const data_uri = @import("data_uri.zig");
 pub const JsonValue = json.Value;
 /// The same graph and payload owner, without the JSON-field restriction.
 pub const PayloadValue = json.Value;
@@ -827,10 +828,12 @@ fn readAs(comptime projection: Projection, comptime T: type, allocator: Allocato
         else
             error.InvalidResponse,
         .optional => |info| if (input == .null) null else try readAs(projection, info.child, allocator, input, native, owner),
-        .pointer => |info| if (info.child == u8)
-            if (input == .string) try allocator.dupe(u8, input.string) else error.InvalidResponse
-        else
-            readSlice(projection, T, allocator, input, native, owner),
+        .pointer => |info| if (info.child == u8) blk: {
+            if (input == .string) break :blk try allocator.dupe(u8, input.string);
+            if (projection == .runtime and input == .custom and data_uri.EncodedBytes.is(input.custom))
+                break :blk try data_uri.EncodedBytes.materialize(allocator, input.custom);
+            break :blk error.InvalidResponse;
+        } else readSlice(projection, T, allocator, input, native, owner),
         .@"struct" => readRecord(projection, T, allocator, input, native, false, owner),
         .@"union" => readPart(projection, T, allocator, input, native, owner),
         else => @compileError("unsupported SDK field: " ++ @typeName(T)),

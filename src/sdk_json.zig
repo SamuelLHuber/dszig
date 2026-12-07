@@ -6,6 +6,7 @@ const std = @import("std");
 const graph = @import("json_graph.zig");
 const runtime = @import("runtime_value.zig");
 const pyjson = @import("pyjson.zig");
+const data_uri = @import("data_uri.zig");
 const Payload = @import("request_cache.zig").Payload;
 const Allocator = std.mem.Allocator;
 pub const Error = Allocator.Error || error{InvalidResponse};
@@ -182,6 +183,7 @@ fn Walker(comptime Node: type, comptime python_containers: bool) type {
                     }
                     switch (node) {
                         .null, .bool, .integer, .float, .number_string, .string => return .{ .scalar = node },
+                        .custom => |custom| if (data_uri.isLazyString(custom)) return .{ .scalar = node } else return error.InvalidResponse,
                         else => return error.InvalidResponse,
                     }
                 }
@@ -231,6 +233,7 @@ pub fn validate(input: anytype, depth: u32) Error!void {
 fn validateScalar(input: anytype) Error!void {
     switch (input) {
         .null, .bool, .integer, .string => {},
+        .custom => |custom| if (!data_uri.isLazyString(custom)) return error.InvalidResponse,
         .float => |number| if (!std.math.isFinite(number)) return error.InvalidResponse,
         .number_string => |text| {
             if (!@import("value.zig").isJsonNumber(text)) return error.InvalidResponse;
@@ -274,6 +277,15 @@ fn writePython(input: graph.Value, writer: *std.Io.Writer, depth: u32, comptime 
                 const scalar = @unionInit(runtime.Value, @tagName(tag), value);
                 try pyjson.writeJsonDepth(writer, scalar, style, 0, ascii);
             },
+            .custom => |custom| custom.vtable.write_serialized_json(writer, custom.ptr, switch (style) {
+                .compact => .compact,
+                .minified => .minified,
+                .indent2 => .indent2,
+                .orjson_indent2 => .orjson_indent2,
+            }, 0) catch |err| return switch (err) {
+                error.WriteFailed => error.WriteFailed,
+                else => error.ParseValue,
+            },
             else => unreachable,
         },
     };
@@ -295,6 +307,7 @@ fn write(input: graph.Value, stream: *std.json.Stringify, depth: u32) std.Io.Wri
             .null => try stream.write(null),
             .number_string => |value| try stream.print("{s}", .{value}),
             inline .bool, .integer, .float, .string => |value| try stream.write(value),
+            .custom => |custom| try custom.vtable.write_json(stream, custom.ptr),
             else => unreachable,
         },
     };

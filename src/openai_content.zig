@@ -5,6 +5,7 @@ const std = @import("std");
 const sdk = @import("sdk_response.zig");
 const runtime = @import("runtime_value.zig");
 const pyjson = @import("pyjson.zig");
+const data_uri = @import("data_uri.zig");
 const Allocator = std.mem.Allocator;
 const Value = runtime.Value;
 const Array = runtime.Array;
@@ -317,9 +318,10 @@ const Codec = struct {
     fn chatImage(self: *const Codec, image: *const sdk.MediaPart) Error!Value {
         if (image.file_id != null) return error.LMFailure;
         var spec: Object = .empty;
-        try spec.put(self.arena, "url", .{
-            .string = image.url orelse try self.mediaData(image, true),
-        });
+        try spec.put(self.arena, "url", if (image.url) |url|
+            .{ .string = url }
+        else
+            try self.mediaData(image, true));
         if (image.detail) |detail|
             try spec.put(self.arena, "detail", .{ .string = @tagName(detail) });
         var block: Object = .empty;
@@ -370,7 +372,7 @@ const Codec = struct {
         } else if (media.file_id) |id| {
             try block.put(self.arena, "file_id", .{ .string = id });
         } else if (part.* == .audio) {
-            try block.put(self.arena, "audio", .{ .string = try self.mediaData(media, false) });
+            try block.put(self.arena, "audio", try self.mediaData(media, false));
             const subtype = mediaSubtype(media.media_type, "audio/wav");
             const format = if (std.mem.eql(u8, subtype, "mpeg") or
                 std.mem.eql(u8, subtype, "mp3")) "mp3" else subtype;
@@ -388,7 +390,7 @@ const Codec = struct {
             try block.put(self.arena, if (part.* == .image) "image_url" else if (part.* == .video)
                 "video_data"
             else
-                "file_data", .{ .string = try self.mediaData(media, true) });
+                "file_data", try self.mediaData(media, true));
         }
         if (part.* == .image and media.file_id == null) {
             if (media.detail) |detail|
@@ -397,11 +399,11 @@ const Codec = struct {
         return .{ .object = block };
     }
 
-    fn mediaData(self: *const Codec, media: *const sdk.MediaPart, with_prefix: bool) Error![]const u8 {
-        if (media.data) |data| return if (with_prefix)
-            std.fmt.allocPrint(self.arena, "data:{s};base64,{s}", .{ media.media_type, data })
-        else
-            data;
+    fn mediaData(self: *const Codec, media: *const sdk.MediaPart, with_prefix: bool) Error!Value {
+        if (media.data) |data| {
+            if (!with_prefix) return .{ .string = data };
+            return .{ .custom = try data_uri.DataUri.custom(self.arena, media.media_type, data) };
+        }
         const path = media.path orelse return error.LMFailure;
         const bytes = std.Io.Dir.cwd().readFileAlloc(
             self.io,
@@ -410,19 +412,11 @@ const Codec = struct {
             .limited(self.options.max_media_bytes),
         ) catch |err| return mapError(err);
         defer self.arena.free(bytes);
-        const prefix_size = if (with_prefix)
-            std.math.add(usize, "data:;base64,".len, media.media_type.len) catch return error.OutOfMemory
-        else
-            0;
         const size = std.base64.standard.Encoder.calcSize(bytes.len);
-        const total = std.math.add(usize, prefix_size, size) catch return error.OutOfMemory;
-        const encoded = try self.arena.alloc(u8, total);
-        if (with_prefix) {
-            const prefix = std.fmt.bufPrint(encoded[0..prefix_size], "data:{s};base64,", .{media.media_type}) catch unreachable;
-            std.debug.assert(prefix.len == prefix_size);
-        }
-        _ = std.base64.standard.Encoder.encode(encoded[prefix_size..], bytes);
-        return encoded;
+        const encoded = try self.arena.alloc(u8, size);
+        _ = std.base64.standard.Encoder.encode(encoded, bytes);
+        if (!with_prefix) return .{ .string = encoded };
+        return .{ .custom = try data_uri.DataUri.custom(self.arena, media.media_type, encoded) };
     }
 };
 

@@ -327,6 +327,7 @@ fn modelEntries(comptime S: type, comptime ordered_properties: bool) []const Ent
         for (info.field_names, info.field_types, 0..) |name, FT, i| {
             if (code.isCode(S) and !std.mem.eql(u8, name, "code")) continue;
             if (citation.isCitation(S) and std.mem.eql(u8, name, "runtime_origin")) continue;
+            if ((S == File or S == Image) and std.mem.startsWith(u8, name, "borrowed_")) continue;
             var e: []const Entry = entriesOf(FT) ++ &[_]Entry{.{ .key = "title", .val = quote(title(name)) }};
             if (isModel(FT) or (@typeInfo(FT) == .optional and isModel(@typeInfo(FT).optional.child))) e = entriesOf(FT);
             if (S == BoundingBox) e = e ++ &[_]Entry{.{ .key = "description", .val = quote(BoundingBox.edge_descriptions[i]) }};
@@ -348,7 +349,6 @@ fn modelEntries(comptime S: type, comptime ordered_properties: bool) []const Ent
             props[n_props] = .{ .key = name, .val = render(e) };
             n_props += 1;
         }
-        const final = props;
         const description: []const Entry = if (code.isCode(S) and S.schema_description_json.len > 0)
             &.{.{ .key = "description", .val = S.schema_description_json }}
         else if (@hasDecl(S, "schema_description"))
@@ -359,7 +359,7 @@ fn modelEntries(comptime S: type, comptime ordered_properties: bool) []const Ent
             &.{};
         return &[_]Entry{
             .{ .key = "type", .val = quote("object") },
-            .{ .key = "properties", .val = if (ordered_properties) renderOrdered(&final) else render(&final) },
+            .{ .key = "properties", .val = if (ordered_properties) renderOrdered(props[0..n_props]) else render(props[0..n_props]) },
         } ++ (if (n_required != 0) &[_]Entry{.{ .key = "required", .val = required ++ "]" }} else &[_]Entry{}) ++ &[_]Entry{
             .{ .key = "title", .val = quote(modelName(S)) },
         } ++ description ++ (if (S == BoundingBox or S == File or S == Image or S == Audio) &[_]Entry{.{ .key = "additionalProperties", .val = "false" }} else &[_]Entry{});
