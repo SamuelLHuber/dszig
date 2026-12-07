@@ -4803,7 +4803,7 @@ in 8 KiB, 256-byte service name, else `error.OtelEnvTooLong`):
 | `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_EXPORTER_OTLP_TRACES_HEADERS` | `key=value,key2=value2`, values percent-decoded; traces headers override same-named general ones |
 | `OTEL_SERVICE_NAME` | `service.name` resource attribute; else `service.name` from `OTEL_RESOURCE_ATTRIBUTES`; else `Config.service_name` |
 | `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` | Only `http/protobuf` (the default); `grpc` and `http/json` fail with `error.UnsupportedOtlpProtocol` |
-| `OTEL_SDK_DISABLED=true`, `OTEL_TRACES_EXPORTER=none` | Sets `env.disabled`; skip registering the exporter. Exporters other than `otlp` fail with `error.UnsupportedOtelExporter` |
+| `OTEL_SDK_DISABLED=true`, `OTEL_TRACES_EXPORTER=none` | Sets `env.disabled` and skips the remaining variables; skip registering the exporter. Exporters other than `otlp` fail with `error.UnsupportedOtelExporter`. Empty variables count as unset |
 
 Timeout, compression, certificate and other `OTEL_*` variables are not read:
 export is synchronous, uncompressed and uses `std.http.Client`'s TLS defaults.

@@ -104,12 +104,14 @@ pub const EnvConfig = struct {
             .headers_len = 0,
         };
         if (setting(env, "OTEL_SDK_DISABLED")) |text| self.disabled = std.ascii.eqlIgnoreCase(text, "true");
+        if (self.disabled) return;
         if (setting(env, "OTEL_TRACES_EXPORTER")) |text| {
             var names = std.mem.tokenizeAny(u8, text, ", ");
             while (names.next()) |name| {
-                if (std.mem.eql(u8, name, "none")) {
+                if (std.mem.eql(u8, name, "none")) return {
                     self.disabled = true;
-                } else if (!std.mem.eql(u8, name, "otlp")) return error.UnsupportedOtelExporter;
+                };
+                if (!std.mem.eql(u8, name, "otlp")) return error.UnsupportedOtelExporter;
             }
         }
         const protocol = setting(env, "OTEL_EXPORTER_OTLP_TRACES_PROTOCOL") orelse setting(env, "OTEL_EXPORTER_OTLP_PROTOCOL") orelse "http/protobuf";
@@ -1261,7 +1263,8 @@ test "OTEL env config treats empty variables as unset" {
 
 test "OTEL env config disables export" {
     for ([_][2][]const u8{ .{ "OTEL_SDK_DISABLED", "TRUE" }, .{ "OTEL_TRACES_EXPORTER", "none" } }) |pair| {
-        var map = try testEnv(&.{pair});
+        // Settings the exporter would reject must not fail a disabled setup.
+        var map = try testEnv(&.{ pair, .{ "OTEL_EXPORTER_OTLP_PROTOCOL", "grpc" }, .{ "OTEL_EXPORTER_OTLP_HEADERS", "bad" } });
         defer map.deinit();
         var env: EnvConfig = undefined;
         try env.read(&map);
