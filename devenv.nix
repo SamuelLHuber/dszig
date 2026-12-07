@@ -74,6 +74,14 @@ in
       python3 tools/dspy_reference/bench_report.py "$out/dszig.json" "$out/dspy.json"
       (cd tools/dspy_reference && uv run --locked media_bench.py ../../zig-out/fast/bin/media_bench "''${DSZIG_MEDIA_BENCH_REPS:-3}") | tee "$out/media.txt"
     '';
+    # Longitudinal microbenchmarks: adapter formatting/parsing, cache behavior and loopback wire codec.
+    dz-perf.exec = ''
+      set -euo pipefail
+      out="''${DSZIG_PERF_OUT:-zig-out/bench}"
+      mkdir -p "$out"
+      zig build -Doptimize=ReleaseFast --prefix zig-out/fast
+      python3 tools/dspy_reference/perf_bench.py zig-out/fast/bin/perf_bench "''${DSZIG_PERF_REPS:-7}" "$out/perf.json" | tee "$out/perf.md"
+    '';
     # Fails when DSPy exports a name or changes a source file that features.json has not reviewed.
     dz-upstream.exec = ''(cd tools/dspy_reference && uv run --locked upstream_report.py)'';
     # Re-record real-model transcripts (not run by CI). Credentials come from the
@@ -185,7 +193,7 @@ in
     ''
     + ''
       echo "dszig: zig $(zig version), $(python3 --version), uv $(uv --version | cut -d' ' -f2)"
-      echo "  dz-test, dz-examples, dz-dspy (cross-check with DSPy 3.5.0), dz-check (what CI runs), dz-bench, dz-release, dz-upstream, dz-live / dz-live-smoke (real model via SecretSpec)"
+      echo "  dz-test, dz-examples, dz-dspy (cross-check with DSPy 3.5.0), dz-check (what CI runs), dz-bench, dz-perf, dz-release, dz-upstream, dz-live / dz-live-smoke (real model via SecretSpec)"
     '';
 
   enterTest = ''

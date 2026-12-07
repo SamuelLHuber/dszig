@@ -51,7 +51,7 @@ def main():
     print("| Metric | DSPy | DSZig |")
     print("|---|---:|---:|")
     print(f"| Throughput (LM calls/s of framework work) | {py['calls'] / pm['total']:,.0f} | {zig['calls'] / zm['total']:,.0f} |")
-    for q in (0.5, 0.99):
+    for q in (0.5, 0.99, 1.0):
         print(f"| Per-call overhead p{int(q * 100)} (us) | {pct(pg, q) * 1e6:,.1f} | {pct(zg, q) * 1e6:,.1f} |")
     print(f"| Startup: `import dspy` vs none (ms) | {py['import_seconds'] * 1e3:,.0f} | 0 |")
     print(f"| Peak heap, one run (MiB) | {py['heap_peak_bytes'] / 2**20:,.1f} (tracemalloc) | {zig['heap_peak_bytes'] / 2**20:,.1f} (requested, upper bound) |")

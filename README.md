@@ -4602,34 +4602,35 @@ startup, so it never grows and a run that outgrows it fails with
 `OutOfMemory`; reserved heap counts that whole buffer. A full run uses about
 3 MiB of it on the mock transcript and 9 MiB on the gpt-5.6-luna and gpt-6-luna recordings. Untouched pages of the
 buffer are not resident, so they do not show in RSS.
-Measured 2026-11-23 on an 8-vCPU Intel Xeon Linux VM:
+Measured 2026-12-07 on an 8-vCPU Intel Xeon Linux VM:
 
 Transcript: `tests/fixtures/dspy_3_5_0_mock_suite.json`, 687 LM calls; DSZig fast x20, dspy 3.5.0 (Python 3.11.17) x5. Medians; no network.
 
 | Segment | DSPy ms | DSZig ms | Speedup |
 |---|---:|---:|---:|
-| cases | 30.1 | 0.12 | 253x |
-| rag | 67.6 | 0.24 | 284x |
-| dates | 151.1 | 0.46 | 327x |
-| dates_search | 437.4 | 1.54 | 284x |
-| dates_mipro | 511.1 | 1.78 | 287x |
-| dates_mipro_aware | 270.3 | 0.97 | 279x |
-| rag_react | 213.7 | 0.83 | 258x |
-| dates_copro | 479.9 | 1.42 | 339x |
-| dates_simba | 361.1 | 2.02 | 179x |
-| dates_gepa | 360.8 | 1.65 | 218x |
-| total | 2970.4 | 11.15 | 266x |
+| cases | 23.0 | 0.10 | 235x |
+| rag | 51.7 | 0.19 | 276x |
+| dates | 114.4 | 0.35 | 324x |
+| dates_search | 341.9 | 1.16 | 296x |
+| dates_mipro | 397.9 | 1.35 | 294x |
+| dates_mipro_aware | 207.3 | 0.74 | 278x |
+| rag_react | 159.0 | 0.65 | 246x |
+| dates_copro | 378.2 | 1.08 | 350x |
+| dates_simba | 283.7 | 1.50 | 189x |
+| dates_gepa | 277.8 | 1.29 | 216x |
+| total | 2419.7 | 8.61 | 281x |
 
 | Metric | DSPy | DSZig |
 |---|---:|---:|
-| Throughput (LM calls/s of framework work) | 231 | 61,624 |
-| Per-call overhead p50 (us) | 3,714.1 | 14.1 |
-| Per-call overhead p99 (us) | 11,040.5 | 42.4 |
-| Startup: `import dspy` vs none (ms) | 499 | 0 |
+| Throughput (LM calls/s of framework work) | 284 | 79,766 |
+| Per-call overhead p50 (us) | 2,966.6 | 10.8 |
+| Per-call overhead p99 (us) | 8,808.7 | 33.3 |
+| Per-call overhead p100 (us) | 110,404.4 | 1,223.1 |
+| Startup: `import dspy` vs none (ms) | 381 | 0 |
 | Peak heap, one run (MiB) | 6.5 (tracemalloc) | 2.2 (requested, upper bound) |
 | Heap reserved incl. fixed suite arena (MiB) | n/a | 40.0 |
 | Fixed suite arena used / reserved at startup (MiB) | n/a | 2.9 / 32 |
-| Peak RSS, process (MiB) | 124 | 20 |
+| Peak RSS, process (MiB) | 120 | 20 |
 
 ### Inline media memory
 
@@ -4653,6 +4654,71 @@ the owning SDK boundary and streams it twice (once to measure exact
 `Content-Length`, once onto the socket) without materializing the body. Its
 measured peak still includes arena chunk over-reservation; it is requested
 heap, not a whole-runtime static-memory proof.
+
+### Longitudinal microbenchmarks
+
+`dz-perf` builds ReleaseFast, runs `examples/perf_bench.zig` through
+`tools/dspy_reference/perf_bench.py`, prints the Markdown report and writes
+`zig-out/bench/perf.json`. It covers four areas:
+
+| Area | Cases |
+|---|---|
+| Adapter | chat/json/xml format+parse with 0/10/100 demos, plus nested-object input at 10 demos |
+| Cache | streaming canonical-key hashing at 1 KiB/1 MiB/8 MiB, steady-state hit, 128 inserts into capacity 64, dump/load of 32 entries |
+| Parallel | identical 128-task compute workload serially and on 1/4/16 startup-created workers |
+| Wire | loopback OpenAI Chat Completions with small request/response, 8 MiB request, and 1 MiB response |
+
+Every case runs one warmup and then seven measured repetitions by default
+(`DSZIG_PERF_REPS` overrides it). Each measured repetition gets a fresh arena.
+The harness hashes the semantic result and fails with `NonReproducibleDigest`
+if any repetition differs. For wire cases the Python server independently
+requires the warmup and measured request bodies to have one exact
+`Content-Length` and one SHA-256 per case. Allocation metrics come from a
+counting allocator: allocation/resizing events, cumulative requested bytes,
+and peak live requested heap. Parallel tasks use zero-byte fixed scratch, so
+zero allocations there is the intended result rather than missing
+instrumentation. Cache keys are streamed directly into SHA-256, so their zero
+heap is also intentional.
+
+The JSON artifact has `schema_version`, commit SHA, repetition count, machine
+metadata, workload parameters, raw arrays for seconds, peak heap, allocation
+counts and allocation bytes, plus p50/p99/p100 time and median memory summaries.
+Keep those artifacts by commit for trend analysis. Timing is noisy, so compare
+base and head back-to-back on the same machine. Adapter, cache and parallel
+heap/allocation measurements are deterministic for a fixed commit and workload;
+wire request/response memory can vary per repetition with TCP segmentation, so
+compare its medians and p100 rather than requiring every network-buffer growth
+to be byte-identical. Correctness digests, wire byte counts and wire SHA-256
+must always reproduce exactly.
+Measured in this workspace on 2026-12-07:
+
+| Benchmark | Case | p50 ms | p99 ms | p100 ms | Median peak heap B | Median alloc count | Median alloc bytes |
+|---|---|---:|---:|---:|---:|---:|---:|
+| adapter | `chat_simple_h0` | 0.005 | 0.007 | 0.007 | 3,554 | 4 | 3,862 |
+| adapter | `chat_simple_h10` | 0.025 | 0.026 | 0.026 | 24,774 | 9 | 32,430 |
+| adapter | `chat_simple_h100` | 0.250 | 0.263 | 0.263 | 135,594 | 13 | 171,704 |
+| adapter | `chat_nested_h10` | 0.031 | 0.037 | 0.037 | 28,668 | 10 | 40,374 |
+| adapter | `json_simple_h0` | 0.005 | 0.006 | 0.006 | 5,916 | 5 | 6,224 |
+| adapter | `json_simple_h10` | 0.026 | 0.027 | 0.027 | 15,410 | 7 | 17,408 |
+| adapter | `json_simple_h100` | 0.245 | 0.252 | 0.252 | 210,258 | 16 | 267,684 |
+| adapter | `json_nested_h10` | 0.030 | 0.031 | 0.031 | 28,236 | 9 | 36,684 |
+| adapter | `xml_simple_h0` | 0.006 | 0.007 | 0.007 | 6,596 | 6 | 8,594 |
+| adapter | `xml_simple_h10` | 0.026 | 0.027 | 0.027 | 26,872 | 7 | 27,180 |
+| adapter | `xml_simple_h100` | 0.265 | 0.288 | 0.288 | 190,778 | 9 | 191,086 |
+| adapter | `xml_nested_h10` | 0.033 | 0.033 | 0.033 | 26,842 | 7 | 27,150 |
+| cache | `cache_key_1024B` | 0.006 | 0.006 | 0.006 | 0 | 0 | 0 |
+| cache | `cache_key_1048576B` | 3.558 | 3.695 | 3.695 | 0 | 0 | 0 |
+| cache | `cache_key_8388608B` | 29.035 | 29.509 | 29.509 | 0 | 0 | 0 |
+| cache | `cache_hit` | 0.003 | 0.003 | 0.003 | 1,212 | 1 | 1,212 |
+| cache | `cache_eviction_128_to_64` | 0.562 | 0.769 | 0.769 | 481,556 | 25 | 1,163,476 |
+| cache | `cache_dump_load_32` | 0.373 | 0.426 | 0.426 | 984,658 | 20 | 1,206,634 |
+| parallel | `parallel_serial` | 13.132 | 16.879 | 16.879 | 0 | 0 | 0 |
+| parallel | `parallel_workers_1` | 13.190 | 13.331 | 13.331 | 0 | 0 | 0 |
+| parallel | `parallel_workers_4` | 3.549 | 3.833 | 3.833 | 0 | 0 | 0 |
+| parallel | `parallel_workers_16` | 1.965 | 2.159 | 2.159 | 0 | 0 | 0 |
+| wire | `wire-in-1024-out-1024` | 0.612 | 0.821 | 0.821 | 82,522 | 7 | 85,282 |
+| wire | `wire-in-8388608-out-1024` | 63.315 | 72.902 | 72.902 | 12,592,896 | 5 | 12,595,656 |
+| wire | `wire-in-1024-out-1048576` | 10.235 | 11.258 | 11.258 | 12,765,190 | 11 | 12,767,950 |
 
 Real-model accuracy and latency come from the live transcripts (see Real
 inference); there the model dominates latency in both runtimes.
