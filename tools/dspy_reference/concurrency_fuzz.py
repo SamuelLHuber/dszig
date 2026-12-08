@@ -74,6 +74,12 @@ def worker_class(count, num_threads):
     return "parallel" if isinstance(count, int) and 1 < count <= num_threads else "invalid"
 
 
+
+def concurrency_error(exc):
+    if type(exc) is Exception and str(exc) == "Execution cancelled due to errors or interruption.":
+        return "execution_canceled"
+    return mf.error_outcome(exc)
+
 def run_dspy(case):
     devset = [dspy.Example(**row).with_inputs("value", "program_fail", "correct") for row in case["rows"]]
     evaluator = dspy.Evaluate(
@@ -95,7 +101,7 @@ def run_dspy(case):
             })
         return len(thread_ids), {"ok": True, "value": mf.canonical({"score": result.score, "rows": rows})}
     except Exception as exc:  # noqa: BLE001
-        return len(thread_ids), {"ok": False, "error": mf.error_outcome(exc)}
+        return len(thread_ids), {"ok": False, "error": concurrency_error(exc)}
 
 
 def generate(path, cases, seeds):
@@ -127,6 +133,8 @@ def compare(receipt_path, native_path):
         want = case["dspy"]
         got = row["outcome"]
         same = want["ok"] == got["ok"] and (not want["ok"] or want["value"] == mf.canonical(got["value"]))
+        if same and not want["ok"] and want["error"] == "execution_canceled":
+            same = got.get("error") == "ExecutionCanceled"
 
         # Exact distinct-worker counts are scheduler-dependent even when every
         # worker is correctly configured. Normalize both sides to the stable

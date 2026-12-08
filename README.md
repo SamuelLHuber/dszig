@@ -6352,7 +6352,8 @@ cases use more than one and never more than `num_threads`; receipts store only
 that normalized worker-use class, keeping generation byte-reproducible while
 ignoring the case's worker count still fails comparison. Serial cases also use deterministic
 `max_errors` budgets of one, two or row-count-plus-one, so error-limit
-cancellation itself is part of the oracle. Parallel cases keep the budget above
+cancellation itself is part of the oracle; DSPy's cancellation exception and
+DSZig's `error.ExecutionCanceled` compare as one exact category. Parallel cases keep the budget above
 the row count because cancellation timing under concurrent scheduling cannot
 provide a stable cross-runtime oracle. The deterministic module uses no
 LM, isolating worker execution, result reassembly and aggregation rather than
