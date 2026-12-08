@@ -19,6 +19,28 @@ const max_depth = pyjson.max_depth;
 const empty_schema: Value = .{ .object = .empty };
 const reasoning_schema = @import("types.zig").schemaXml(signature.Reasoning);
 
+const reasoning_cache = struct {
+    var backing: [16 * 1024]u8 = undefined;
+    var fixed: std.heap.FixedBufferAllocator = undefined;
+    var parsed: ?Value = null;
+    var mutex: std.atomic.Mutex = .unlocked;
+};
+
+/// The Reasoning schema is immutable type metadata. Parse it once into
+/// static storage instead of decoding the same JSON for every completion.
+fn cachedReasoningSchema() Error!Value {
+    while (!reasoning_cache.mutex.tryLock()) std.atomic.spinLoopHint();
+    defer reasoning_cache.mutex.unlock();
+    if (reasoning_cache.parsed) |schema| return schema;
+    reasoning_cache.fixed = .init(&reasoning_cache.backing);
+    const schema = std.json.parseFromSliceLeaky(Value, reasoning_cache.fixed.allocator(), reasoning_schema, .{}) catch |err| return switch (err) {
+        error.OutOfMemory => error.OutOfMemory,
+        else => error.AdapterParse,
+    };
+    reasoning_cache.parsed = schema;
+    return schema;
+}
+
 fn get(node: Value, key: []const u8) Value {
     return if (node == .object) node.object.get(key) orelse .null else .null;
 }
@@ -215,10 +237,14 @@ pub const XmlAdapter = struct {
     }
 
     pub fn requirements(arena: Allocator, definitions: []const Field) Error![]const u8 {
+        return requirementsWithStructure(arena, definitions, null);
+    }
+
+    pub fn requirementsWithStructure(arena: Allocator, definitions: []const Field, cached_structure: ?[]const u8) Error![]const u8 {
         if (definitions.len == 0) return "";
         var out: Writer.Allocating = .init(arena);
         const w = &out.writer;
-        w.writeAll(try fieldStructure(arena, definitions)) catch return error.OutOfMemory;
+        w.writeAll(cached_structure orelse try fieldStructure(arena, definitions)) catch return error.OutOfMemory;
         w.writeAll("\n\nUse this format for text outputs. Put field tags on separate lines. Write string values literally, without XML or JSON escaping.") catch return error.OutOfMemory;
         var nullable = false;
         var mapping = false;
@@ -255,9 +281,9 @@ pub const XmlAdapter = struct {
         return unicode.strip(out.written());
     }
 
-    pub fn user(arena: Allocator, view: adapter.View, inputs: *const Record, prefix: []const u8, main_request: bool) Error![]const u8 {
+    pub fn user(arena: Allocator, view: adapter.View, inputs: *const Record, prefix: []const u8, main_request: bool, xml_structure: ?[]const u8) Error![]const u8 {
         const body = try fields(arena, view.inputs, inputs, false, null);
-        return unicode.strip(try std.mem.join(arena, "\n\n", &.{ prefix, body, if (main_request) try requirements(arena, view.outputs) else "" }));
+        return unicode.strip(try std.mem.join(arena, "\n\n", &.{ prefix, body, if (main_request) try requirementsWithStructure(arena, view.outputs, xml_structure) else "" }));
     }
 
     pub fn parse(arena: Allocator, view: adapter.View, completion: []const u8) Error!Record {
@@ -279,15 +305,15 @@ pub const XmlAdapter = struct {
     /// A requested failure receives `parsed_result` only for missing outputs,
     /// after every supplied field has been validated.
     fn parseFields(arena: Allocator, view: adapter.View, completion: []const u8, failure: ?*adapter.ParseFailure) Error!Record {
+        if (simpleStringFields(view)) {
+            if (try parseSimpleStringFields(arena, view, completion, failure)) |result| return result;
+        }
         var schemas: Record = .empty;
         for (view.outputs) |field| {
             // Unlike JSONAdapter's provider schema, XML parsing uses the
             // actual Reasoning model schema, including its required content.
             const schema = if (field.reasoning_type and field.kind == .str)
-                std.json.parseFromSliceLeaky(Value, arena, reasoning_schema, .{}) catch |err| switch (err) {
-                    error.OutOfMemory => return error.OutOfMemory,
-                    else => return error.AdapterParse,
-                }
+                try cachedReasoningSchema()
             else
                 try fieldSchema(arena, field);
             try schemas.put(arena, field.name, schema);
@@ -323,6 +349,93 @@ pub const XmlAdapter = struct {
         return result;
     }
 };
+
+/// Flat scalar string outputs are the common XML case. Recognize only the
+/// unambiguous subset here; anything nested, attributed, repeated, or malformed
+/// falls through to the schema-driven parser with unchanged semantics.
+fn simpleStringFields(view: adapter.View) bool {
+    if (view.outputs.len == 0) return false;
+    for (view.outputs) |field| {
+        const non_reasoning_custom = field.dspy_type and !field.reasoning_type;
+        if (field.kind != .str or field.code_type or non_reasoning_custom or field.optional_str) return false;
+    }
+    return true;
+}
+
+fn parseSimpleStringFields(arena: Allocator, view: adapter.View, completion: []const u8, failure: ?*adapter.ParseFailure) Error!?Record {
+    const text = try stripPrefix(view, completion);
+    var values = try arena.alloc(?[]const u8, view.outputs.len);
+    for (values) |*v| v.* = null;
+    var pos: usize = 0;
+    var tags: usize = 0;
+    while (true) {
+        pos = whitespace(text, pos);
+        if (pos == text.len) break;
+        if (text[pos] != '<') return null;
+        var parser: Parser = .{ .arena = arena, .text = text };
+        const opening_tag = (try parser.opening(pos, true)) orelse return null;
+        if (opening_tag.self_closing) return null;
+        const output_index = for (view.outputs, 0..) |field, index| {
+            if (std.mem.eql(u8, field.name, opening_tag.key)) break index;
+        } else return null;
+        if (values[output_index] != null) return null;
+        pos = opening_tag.end;
+        const multiline_start = newlineEnd(text, pos);
+        const scalar_start = multiline_start orelse pos;
+        const close = findSimpleClose(text, scalar_start, opening_tag.name, multiline_start != null) orelse return null;
+        const raw = text[scalar_start..close.value_end];
+        if (std.mem.indexOfScalar(u8, raw, '<') != null) return null;
+        const scalar = if (multiline_start == null) unicode.strip(raw) else raw;
+        // Reasoning is an object schema. The schema-driven parser decodes an
+        // empty leaf as an empty object rather than as a valid empty string,
+        // so only non-empty scalar text can use this fast path.
+        if (view.outputs[output_index].reasoning_type and unicode.strip(scalar).len == 0) return null;
+        values[output_index] = scalar;
+        pos = close.after;
+        tags += 1;
+    }
+    if (tags == 0) return null;
+    var result: Record = .empty;
+    var missing = false;
+    for (view.outputs, values) |field, scalar| {
+        const raw = scalar orelse {
+            const fallback = (try signature.outputDefault(arena, field)) orelse {
+                if (failure == null) return error.AdapterParse;
+                missing = true;
+                continue;
+            };
+            try result.put(arena, field.name, fallback);
+            continue;
+        };
+        try result.put(arena, field.name, try adapter.parseFieldValue(arena, field, .{ .string = raw }));
+    }
+    if (missing) {
+        failure.?.parsed_result = result;
+        return error.AdapterParse;
+    }
+    return result;
+}
+
+const SimpleClose = struct { value_end: usize, after: usize };
+
+fn findSimpleClose(text: []const u8, start: usize, name: []const u8, multiline: bool) ?SimpleClose {
+    var scan = start;
+    while (std.mem.indexOfScalarPos(u8, text, scan, '<')) |candidate| {
+        scan = candidate + 1;
+        const after = closeEnd(text, candidate, name, multiline) orelse continue;
+        const following = whitespace(text, after);
+        if (following != text.len and text[following] != '<') return null;
+        var value_end = candidate;
+        if (multiline) {
+            const line_start = if (std.mem.lastIndexOfScalar(u8, text[start..candidate], '\n')) |last| start + last + 1 else start;
+            if (std.mem.trim(u8, text[line_start..candidate], " \t").len == 0) value_end = line_start;
+            if (value_end > start and text[value_end - 1] == '\n') value_end -= 1;
+            if (value_end > start and text[value_end - 1] == '\r') value_end -= 1;
+        }
+        return .{ .value_end = value_end, .after = after };
+    }
+    return null;
+}
 
 fn parseField(arena: Allocator, field: Field, nodes: []const Node, schema: Value) Error!Value {
     const definitions = get(schema, "$defs");

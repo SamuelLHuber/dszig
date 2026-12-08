@@ -95,6 +95,124 @@ test "custom RLM retains observations across runtime buffer reuse and closes on 
     try testing.expectEqual(@as(u32, 2), runtime.closes);
 }
 
+test "multimodal ChainOfThought passes production-scale media to the model" {
+    const MediaQA = dszig.Signature(struct {
+        pub const instructions = "Inspect the image, audio clip, and document, then answer briefly.";
+        pub const Input = struct {
+            question: []const u8,
+            photo: dszig.Image,
+            clip: dszig.Audio,
+            document: dszig.File,
+        };
+        pub const Output = struct { answer: []const u8 };
+    });
+    const Capture = struct {
+        adapter: dszig.Adapter,
+        calls: usize = 0,
+        images: usize = 0,
+        audio_parts: usize = 0,
+        documents: usize = 0,
+        lazy_payloads: usize = 0,
+        image_payload_len: usize = 0,
+        audio_payload_len: usize = 0,
+        document_payload_len: usize = 0,
+
+        fn complete(
+            ptr: *anyopaque,
+            arena: Allocator,
+            request: dszig.lm.Request,
+        ) dszig.lm.Error![]const dszig.lm.Completion {
+            const self: *@This() = @ptrCast(@alignCast(ptr));
+            self.calls += 1;
+            if (request.messages.len < 2 or request.messages[1].content != .parts) return error.LMFailure;
+            for (request.messages[1].content.parts) |part| {
+                if (part != .object) continue;
+                const object = part.object;
+                const kind_value = object.get("type") orelse continue;
+                if (kind_value != .string) return error.LMFailure;
+                const data = object.get("data") orelse continue;
+                const payload_len = switch (data) {
+                    .string => |payload| payload.len,
+                    .custom => |custom| len: {
+                        const raw = try custom.vtable.raw_value(arena, custom.ptr);
+                        if (raw != .string) return error.LMFailure;
+                        break :len raw.string.len;
+                    },
+                    else => return error.LMFailure,
+                };
+                if (std.mem.eql(u8, kind_value.string, "image")) {
+                    self.images += 1;
+                    self.image_payload_len = payload_len;
+                    if (data == .custom) self.lazy_payloads += 1;
+                    const media_type = object.get("media_type") orelse return error.LMFailure;
+                    if (media_type != .string or !std.mem.eql(u8, media_type.string, "image/png")) return error.LMFailure;
+                } else if (std.mem.eql(u8, kind_value.string, "audio")) {
+                    self.audio_parts += 1;
+                    self.audio_payload_len = payload_len;
+                    const media_type = object.get("media_type") orelse return error.LMFailure;
+                    if (media_type != .string or !std.mem.eql(u8, media_type.string, "audio/wav")) return error.LMFailure;
+                } else if (std.mem.eql(u8, kind_value.string, "document")) {
+                    self.documents += 1;
+                    self.document_payload_len = payload_len;
+                    if (data == .custom) self.lazy_payloads += 1;
+                    const media_type = object.get("media_type") orelse return error.LMFailure;
+                    if (media_type != .string or !std.mem.eql(u8, media_type.string, "application/pdf")) return error.LMFailure;
+                }
+            }
+            const text = if (self.adapter == .chat)
+                "[[ ## plan ## ]]\nInspect all attachments.\n\n[[ ## answer ## ]]\nmatched\n\n[[ ## completed ## ]]\n"
+            else
+                "<plan>Inspect all attachments.</plan><answer>matched</answer>";
+            return arena.dupe(dszig.lm.Completion, &.{.{ .text = text }});
+        }
+    };
+
+    inline for (.{ dszig.Adapter.chat, dszig.Adapter.xml }) |adapter| {
+        var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+        defer memory.deinit();
+        const arena = memory.allocator();
+        const image_len = 192 * 1024;
+        const audio_len = 96 * 1024;
+        const document_len = 128 * 1024;
+        const image_bytes = try arena.alloc(u8, image_len);
+        const audio_bytes = try arena.alloc(u8, audio_len);
+        const document_bytes = try arena.alloc(u8, document_len);
+        for (image_bytes, 0..) |*byte, i| byte.* = @truncate(i * 131 + 17);
+        for (audio_bytes, 0..) |*byte, i| byte.* = @truncate(i * 67 + 23);
+        for (document_bytes, 0..) |*byte, i| byte.* = @truncate(i * 41 + 11);
+
+        const photo = try dszig.Image.fromBorrowedEncodedBytes(image_bytes, "image/png", image_len);
+        const clip = try dszig.Audio.fromBytes(arena, audio_bytes, .{});
+        const document = try dszig.File.fromBorrowedBytes(document_bytes, .{
+            .filename = "shipment.pdf",
+            .mime_type = "application/pdf",
+        });
+        var capture: Capture = .{ .adapter = adapter };
+        const cot: dszig.ChainOfThought(MediaQA) = .{};
+        const out = try cot.forward(.{
+            .arena = arena,
+            .lm = .{ .ptr = &capture, .vtable = &.{ .complete = Capture.complete } },
+            .adapter = adapter,
+        }, .{
+            .question = "Do the attachments agree?",
+            .photo = photo,
+            .clip = clip,
+            .document = document,
+        });
+
+        try testing.expectEqual(@as(usize, 1), capture.calls);
+        try testing.expectEqual(@as(usize, 1), capture.images);
+        try testing.expectEqual(@as(usize, 1), capture.audio_parts);
+        try testing.expectEqual(@as(usize, 1), capture.documents);
+        try testing.expectEqual(std.base64.standard.Encoder.calcSize(image_len), capture.image_payload_len);
+        try testing.expectEqual(std.base64.standard.Encoder.calcSize(audio_len), capture.audio_payload_len);
+        try testing.expectEqual(std.base64.standard.Encoder.calcSize(document_len), capture.document_payload_len);
+        try testing.expectEqual(if (adapter == .chat) @as(usize, 2) else 0, capture.lazy_payloads);
+        try testing.expectEqualStrings("Inspect all attachments.", out.reasoning.?.content);
+        try testing.expectEqualStrings("matched", out.answer);
+    }
+}
+
 test "RLM batch reserves atomically and isolates only provider failures" {
     const Model = struct {
         calls: u32 = 0,
