@@ -94,6 +94,10 @@ def module_error(exc):
             return "react_no_submit"
         if text.startswith("ReAct failed to produce final outputs after") and "submit failed." in text:
             return "react_submit_failed"
+    if isinstance(exc, AssertionError) and "doesn't match the expected number M" in str(exc):
+        return "attempt_count_mismatch"
+    if isinstance(exc, KeyError) and exc.args == ("answer",):
+        return "missing_field"
     return error_outcome(exc)
 
 
@@ -517,7 +521,7 @@ def run_multichain(case):
         pred = compare(completions=case["attempt_rows"], **QA_INPUT)
         return {"ok": True, "value": canonical(serialize_object(module_prediction_value(pred))), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+        return {"ok": False, "error": module_error(exc), "consumed": len(lm.calls)}
 
 
 BOOTSTRAP_ROWS = [
@@ -954,7 +958,7 @@ def compare(args):
         # Adapter parse and ReAct terminal failures are public cross-language
         # categories. Other Python exception classes are not Zig's public error
         # interface, so those remain broad; consumed calls and request hashes are exact.
-        exact_errors = {"adapter_parse", "react_no_submit", "react_submit_failed"}
+        exact_errors = {"adapter_parse", "react_no_submit", "react_submit_failed", "attempt_count_mismatch", "missing_field"}
         same_failure = (not expected["ok"] and not actual.get("ok") and
                         (expected["error"] not in exact_errors or actual.get("error") == expected["error"]))
         same_consumption = actual.get("consumed") == expected["consumed"]

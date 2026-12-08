@@ -110,6 +110,8 @@ fn errorName(err: anyerror) []const u8 {
         error.ReActNoSubmit => "react_no_submit",
         error.ReActSubmitFailed => "react_submit_failed",
         error.ScriptExhausted => "script_exhausted",
+        error.AttemptCountMismatch => "attempt_count_mismatch",
+        error.MissingField => "missing_field",
         error.OutOfMemory => "out_of_memory",
         else => "other_native_error",
     };

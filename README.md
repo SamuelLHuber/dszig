@@ -6257,8 +6257,8 @@ The comparison is stronger than parse-only equality:
 - GEPA reflection-driven instruction candidates, validation scores, best-index
   selection, metric-call counts and compiled artifacts compare;
 - XML/Chat-to-JSON fallback is visible because fallback consumes another
-  scripted completion; `adapter_parse`, ReAct no-submit and ReAct submit-failed
-  failure categories compare exactly;
+  scripted completion; `adapter_parse`, ReAct no-submit/submit-failed,
+  MultiChainComparison attempt-count and missing-answer failure categories compare exactly;
 - the native consumer asserts that fixed workspace memory returns to zero after
   every case, so cases cannot leak scratch state into each other;
 - non-parse failure equality is broad (success versus failure), because Python
