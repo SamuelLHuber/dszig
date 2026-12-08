@@ -2,7 +2,7 @@
 name = "dszig-dspy-reference"
 version = "0.1.0"
 description = "Generates DSPy 3.5.0 golden fixtures and checks DSZig artifacts load in DSPy."
-requires-python = "==3.11.*"
+requires-python = "==3.11.17"
 dependencies = [
     "dspy[numpy,optuna]==3.5.0",
     "openinference-instrumentation-dspy==0.1.59",

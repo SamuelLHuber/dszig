@@ -465,7 +465,7 @@ pub const PredictState = struct {
             overridden = overridden or !std.mem.eql(u8, f.desc, d) or !std.mem.eql(u8, f.prefix, p);
         }
         if (!overridden) return .{
-            .instructions = state.instructions,
+            .instructions = try adapter_mod.cleanDoc(arena, state.instructions),
             .inputs = state.fields[0..state.input_count],
             .outputs = state.fields[state.input_count..],
         };
@@ -475,7 +475,7 @@ pub const PredictState = struct {
             f.prefix = p;
         }
         return .{
-            .instructions = state.instructions,
+            .instructions = try adapter_mod.cleanDoc(arena, state.instructions),
             .inputs = fields[0..state.input_count],
             .outputs = fields[state.input_count..],
         };
@@ -2939,6 +2939,33 @@ test "CoT keeps prior rationale in History when the fallback name collides" {
     try testing.expectEqual(@as(usize, 1), requests.requests.items.len);
     try testing.expectEqualStrings("PRIOR-731", event.get("reasoning").?.string);
     try testing.expect(!event.contains("plan_2"));
+}
+
+test "predict view applies DSPy cleandoc to dynamic instructions" {
+    const S = signature.Signature(struct {
+        pub const Input = struct {};
+        pub const Output = struct { answer: []const u8 };
+    });
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    var program: Predict(S) = .{};
+    program.state.instructions = "\n   \n  foo";
+    const view = try program.state.view(memory.allocator());
+    try testing.expectEqualStrings(" \nfoo", view.instructions);
+}
+
+test "predict view cleans long instructions within bounded prompt memory" {
+    const S = signature.Signature(struct {
+        pub const Input = struct {};
+        pub const Output = struct { answer: []const u8 };
+    });
+    var backing: [128 * 1024]u8 = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&backing);
+    var long: [4096]u8 = @splat('a');
+    var program: Predict(S) = .{};
+    program.state.instructions = &long;
+    const view = try program.state.view(fixed.allocator());
+    try testing.expectEqualStrings(&long, view.instructions);
 }
 
 test "signature equality compares named roles and metadata rather than order or annotations" {

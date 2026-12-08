@@ -93,7 +93,7 @@ The library targets Zig 0.17.0. The repository toolchain and CI installer pin
 the compiler and apply a Darwin-only standard-library fix for interrupted TCP
 connects. Use `devenv shell` on macOS to pick up that fix; an unpatched Zig
 0.17.0 can intermittently fail HTTP requests before sending them. The reference
-harness separately pins CPython 3.11, DSPy 3.5.0 and every Python dependency in
+harness separately pins CPython 3.11.17, DSPy 3.5.0 and every Python dependency in
 `tools/dspy_reference/uv.lock`. Python is reference tooling, not a library runtime
 dependency. `build.zig.zon` has `.dependencies = .{}`.
 
@@ -6259,6 +6259,209 @@ proof or additional DSPy parity evidence. The harness initializes fixed
 execution backing and reuses example storage, but the current evaluation core
 still makes allocator calls against that backing. The wrong-answer switch is
 an explicit test-only negative control, not a production-runtime modification.
+
+## Trace-seeded adapter differential fuzzing
+
+`tools/dspy_reference/adapter_fuzz.py` turns committed executable transcripts
+into a deterministic adapter fuzz corpus. It extracts the typed and indented
+assistant completions from the 687-request mock recording and the two
+DSPy-recorded gpt-5.6/6-luna live transcripts, then applies seeded mutations:
+truncation, prose/code-fence wrapping, Unicode insertion, malformed chat
+markers, malformed or repaired JSON, type confusions, duplicate/missing/extra
+fields, malformed XML tags, Unicode whitespace in opening/closing tag syntax and cross-adapter inputs.
+
+The default gate is 1,000 cases for each fixed seed 0, 1 and 2 (3,000 cases).
+DSPy 3.5.0 executes every case through the real `ChatAdapter.parse`,
+`JSONAdapter.parse` or `XMLAdapter.parse`; `tools/adapter_fuzz_consumer.zig`
+executes the same input through DSZig's public adapter API. Successful output
+values compare losslessly, including integer width, binary64 bits, container
+order and Unicode. Failures compare broad categories (`adapter_parse` versus
+success); Python exception classes/messages are not reproduced as Zig error
+types. Every mismatch report includes the seed, transcript source case,
+mutation and complete mutated completion needed to replay it.
+
+```sh
+# Normally run as part of tools/dspy_reference/check.sh. Direct local run:
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/adapter_fuzz.py generate /tmp/adapter_fuzz.json
+zig build-exe -fllvm --dep dszig -Mroot=tools/adapter_fuzz_consumer.zig \
+  -Mdszig=src/root.zig -femit-bin=/tmp/adapter_fuzz_consumer
+/tmp/adapter_fuzz_consumer /tmp/adapter_fuzz.json /tmp/adapter_fuzz_native.json
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/adapter_fuzz.py compare /tmp/adapter_fuzz.json /tmp/adapter_fuzz_native.json
+```
+
+This is parser/adapter evidence only. It does not replace the end-to-end
+module/optimizer stream, provider-wire or concurrent-evaluation evidence below,
+or full-suite transcript replay. Generation is byte-reproducible for the same
+commits and pinned Python environment; a corrupted native-output negative
+control exits nonzero and writes `zig-out/adapter_fuzz_mismatches.json`.
+
+## Scripted-stream module and optimizer differential fuzzing
+
+`tools/dspy_reference/module_fuzz.py` is the next layer above adapter parsing.
+It generates deterministic completion streams, executes them through real DSPy
+3.5.0 modules, and records DSPy's actual outcome. `tools/module_fuzz_consumer.zig`
+then executes the same streams through DSZig's public APIs. The default gate is
+100 cases per kind for each fixed seed 0 and 1: 2,400 total cases across
+`Predict`, `ChainOfThought`, `ReAct`, `BestOfN`, `Refine`,
+`MultiChainComparison`, `BootstrapFewShot`, restricted-seed
+`BootstrapFewShotWithRandomSearch`, `COPRO`, restricted-manual `MIPROv2`,
+`SIMBA` and `GEPA`.
+
+```sh
+# Normally run as part of tools/dspy_reference/check.sh. Direct local run:
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/module_fuzz.py generate /tmp/module_fuzz.json
+zig build-exe -fllvm --dep dszig -Mroot=tools/module_fuzz_consumer.zig \
+  -Mdszig=src/root.zig -femit-bin=/tmp/module_fuzz_consumer
+/tmp/module_fuzz_consumer /tmp/module_fuzz.json /tmp/module_fuzz_native.json
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/module_fuzz.py compare /tmp/module_fuzz.json /tmp/module_fuzz_native.json
+```
+
+The comparison is stronger than parse-only equality:
+
+- every LM request compares by an exact length-delimited SHA-256 digest of role,
+  text content, tool-call IDs/names/arguments and tool-result row identity;
+- successful typed outputs compare losslessly;
+- ReAct output fields, structured trajectory/history events, termination
+  reasons and consumed-call counts compare;
+- BestOfN/Refine attempt budgets, thresholds, optional no-selection results and
+  consumed-call counts compare;
+- MultiChainComparison completion formatting and exact M validation compare;
+- BootstrapFewShot compiled artifacts and cumulative error counts compare;
+- generated optimizer cases vary the error budget (0, 1 or 10 failures), so
+  compile-time failure propagation is part of the gate;
+- random-search candidate seeds, binary64 scores/subscores, best-program
+  artifacts and consumed-call counts compare;
+- COPRO candidate instructions/prefixes, depths, scores and compiled artifacts
+  compare;
+- restricted-manual MIPROv2 instruction candidates, TPE trial parameters,
+  binary64 scores, evaluation counts and compiled artifacts compare;
+- SIMBA candidate scores, train scores, feedback-driven instruction edits and
+  compiled artifacts compare;
+- GEPA reflection-driven instruction candidates, validation scores, best-index
+  selection, metric-call counts and compiled artifacts compare;
+- XML/Chat-to-JSON fallback is visible because fallback consumes another
+  scripted completion; `adapter_parse`, ReAct no-submit/submit-failed,
+  MultiChainComparison attempt-count and missing-answer failure categories compare exactly;
+- the native consumer asserts that fixed workspace memory returns to zero after
+  every case, so cases cannot leak scratch state into each other;
+- non-parse failure equality is broad (success versus failure), because Python
+  exception classes/messages are not Zig's public error interface.
+
+Random-search evaluation is pinned to serial DSPy execution (`num_threads=1`)
+because a shared scripted response stream is order-sensitive; concurrent
+provider workers would legitimately consume different completions depending on
+thread scheduling. DSPy may retain boolean metric results in per-example
+subscores while DSZig's static metric interface returns binary64 scores, so the
+comparator normalizes boolean subscores to `0.0`/`1.0` only there.
+
+COPRO, MIPROv2, SIMBA and GEPA use directed-stream generation: a Python LM
+adapts role-appropriate completions to DSPy's prompts, records the exact stream,
+and DSZig then replays that fixed stream. The exact request digests close the
+prompt-construction gap for this corpus, while the directed generator reaches
+deep optimizer behavior that fixed transcripts would not. Refine/SIMBA feedback
+prompts inspect Python source; the receipt carries pinned DSPy `Predict` and
+harness reward source once, and DSZig supplies those explicit strings through
+the existing source-code options.
+
+Python tool execution observations include Python traceback frames. File paths
+and frame text cannot be a cross-language public interface, but ReAct's
+missing-final-output validation is semantic: request digests and structured
+history compare its exact `InvalidArguments` category. Arbitrary Python tool
+tracebacks compare as one canonical execution-error marker; successful tool
+values and unknown-tool observations still compare exactly. Dynamic instructions follow
+CPython `inspect.cleandoc` semantics, including eight-column tab expansion and
+uniform indentation removal, because that is how DSPy's `signature.instructions`
+property exposes them. MIPROv2 is restricted to manual two-candidate/no-demo/no-minibatch
+mode with aware proposers disabled. The slice still does not fuzz finetuning or
+arbitrary user module graphs. A corrupted native-output negative control exits
+nonzero and writes `zig-out/module_fuzz_mismatches.json`.
+
+## Provider-wire JSON and SSE differential fuzzing
+
+`tools/dspy_reference/wire_fuzz.py` generates exact OpenAI Responses and Chat
+Completions HTTP bodies, executes them against real DSPy 3.5.0 over loopback,
+and records either high-level `dspy.LM` convenience output or lm15 canonical
+stream events. `tools/wire_fuzz_consumer.zig` serves the same bytes to DSZig's
+public OpenAI LM implementation. The default gate is 50 cases for each fixed
+seed 0 and 1 (100 cases).
+
+JSON cases vary status/error bodies, output shapes and wrong container types,
+missing content/text/tool fields, empty choices, refusals, split and Unicode
+text, scalar/list type confusion, reasoning items, tool calls, partial/list/Unicode
+arguments and ignored entries. A minority also corrupt the otherwise valid JSON
+bytes by truncation, appended garbage, quote damage or duplicate closers. Chat SSE cases vary role omission, usage presence,
+finish reasons, tool-call fragments, Unicode, unknown fields, split data lines,
+comments, malformed chunks, missing/late terminal events and stream error events.
+Every loopback request body compares by exact byte count and SHA-256, closing
+the outgoing request-serialization gap for these cases. Successful values
+compare losslessly; failures compare broad categories rather
+than Python exception text, while preserving and comparing the canonical event
+prefix consumed before the failure. Stream events compare event kind, payload
+text/tool fields, finish reason and normalized usage counters. DSZig's sink is
+the lower-level provider stream and observes a terminal provider-error event;
+DSPy exposes the checked lm15 engine stream, whose guard raises before yielding
+that event, so failure comparisons use the public prefix both engines yield.
+
+```sh
+# Normally run as part of tools/dspy_reference/check.sh. Direct local run:
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/wire_fuzz.py generate /tmp/wire_fuzz.json
+zig build-exe -fllvm --dep dszig -Mroot=tools/wire_fuzz_consumer.zig \
+  -Mdszig=src/root.zig -femit-bin=/tmp/wire_fuzz_consumer
+/tmp/wire_fuzz_consumer /tmp/wire_fuzz.json /tmp/wire_fuzz_native.json
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/wire_fuzz.py compare /tmp/wire_fuzz.json /tmp/wire_fuzz_native.json
+```
+
+This is loopback OpenAI wire evidence only. It does not cover Responses SSE,
+provider retries/timeouts, authentication behavior, non-OpenAI providers or a
+live network. A corrupted native-output negative control exits nonzero and
+writes `zig-out/wire_fuzz_mismatches.json`.
+
+## Concurrent-evaluation differential fuzzing
+
+`tools/dspy_reference/concurrency_fuzz.py` generates deterministic arithmetic
+evaluation rows and executes them with real DSPy `Evaluate(num_threads=1, 2 or
+4)`. `tools/concurrency_fuzz_consumer.zig` executes the same rows through
+DSZig's bounded `parallel.Evaluator`. The default gate is 50 cases for each
+fixed seed 0 and 1 (100 cases), varying row count, wrong answers, program and
+metric failures, failure_score, worker count and serial error budgets.
+
+The gate compares input-order detailed rows, retained/failed predictions,
+failure_score substitution, binary64 row scores, aggregate score and outcome.
+Both sides also record distinct worker use in the arithmetic program after a
+small scheduling yield. Exact counts, and even whether more than one worker
+wins a tiny deterministic parallel queue, are scheduler-dependent, so worker
+use is not a behavioral equality oracle and is not stored in generated
+receipts. The comparator still requires the native count to stay within one to
+`num_threads`; an omitted or out-of-range count fails comparison. Serial cases also use deterministic
+`max_errors` budgets of one, two or row-count-plus-one, so error-limit
+cancellation itself is part of the oracle; DSPy's cancellation exception and
+DSZig's `error.ExecutionCanceled` compare as one exact category. Parallel cases keep the budget above
+the row count because cancellation timing under concurrent scheduling cannot
+provide a stable cross-runtime oracle. The deterministic module uses no
+LM, isolating worker execution, result reassembly and aggregation rather than
+provider behavior.
+
+```sh
+# Normally run as part of tools/dspy_reference/check.sh. Direct local run:
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/concurrency_fuzz.py generate /tmp/concurrency_fuzz.json
+zig build-exe -fllvm --dep dszig -Mroot=tools/concurrency_fuzz_consumer.zig \
+  -Mdszig=src/root.zig -femit-bin=/tmp/concurrency_fuzz_consumer
+/tmp/concurrency_fuzz_consumer /tmp/concurrency_fuzz.json /tmp/concurrency_fuzz_native.json
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/concurrency_fuzz.py compare /tmp/concurrency_fuzz.json /tmp/concurrency_fuzz_native.json
+```
+
+This complements the cancellation and scheduler tests in `tests/parallel.zig`;
+it does not claim stable ordering for cancellation or racing provider streams.
+A corrupted native-output negative control exits nonzero and writes
+`zig-out/concurrency_fuzz_mismatches.json`.
 
 ## Cross-runtime verification
 

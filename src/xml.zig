@@ -662,6 +662,22 @@ const Scope = struct {
 const Opening = struct { name: []const u8, key: []const u8, end: usize, self_closing: bool };
 
 const whitespace = unicode.whitespaceEnd;
+
+/// XML production whitespace inside opening tags. Python's regex admits
+/// Unicode whitespace, but `ElementTree.fromstring` then enforces XML's ASCII
+/// production whitespace for the opening tag. Closing tags are matched only by
+/// Python's Unicode-aware regex and do not go through ElementTree.
+fn xmlWhitespaceEnd(text: []const u8, start: usize) usize {
+    var pos = start;
+    while (pos < text.len) : (pos += 1) {
+        switch (text[pos]) {
+            ' ', '\t', '\r', '\n' => {},
+            else => break,
+        }
+    }
+    return pos;
+}
+
 fn newlineEnd(text: []const u8, start: usize) ?usize {
     var pos = start;
     while (pos < text.len and (text[pos] == ' ' or text[pos] == '\t')) pos += 1;
@@ -675,7 +691,7 @@ fn closeEnd(text: []const u8, start: usize, name: []const u8, multiline: bool) ?
     pos += name.len;
     if (multiline) {
         while (pos < text.len and (text[pos] == ' ' or text[pos] == '\t')) pos += 1;
-    } else pos = whitespace(text, pos);
+    } else pos = unicode.whitespaceEnd(text, pos);
     if (pos >= text.len or text[pos] != '>') return null;
     pos += 1;
     if (!multiline) return pos;
@@ -744,7 +760,7 @@ const Parser = struct {
         const name = text[name_start..pos];
         if (decode_key and !unicode.xmlName(name)) return null;
         const after_name = pos;
-        pos = whitespace(text, pos);
+        pos = xmlWhitespaceEnd(text, pos);
         var key = name;
         if (pos > after_name and std.mem.startsWith(u8, text[pos..], "key=")) {
             pos += 4;
@@ -754,7 +770,7 @@ const Parser = struct {
             const end = std.mem.indexOfScalarPos(u8, text, pos, quote) orelse return null;
             const decoded = if (decode_key) try decodeAttribute(parser.arena, text[pos..end]) else text[pos..end];
             if (std.mem.eql(u8, name, "entry")) key = decoded;
-            pos = whitespace(text, end + 1);
+            pos = xmlWhitespaceEnd(text, end + 1);
         }
         var self_closing = false;
         if (pos < text.len and text[pos] == '/') {
@@ -1216,6 +1232,26 @@ test "XML Unicode framing whitespace is trimmed without stripping multiline cont
     try testing.expectEqualStrings("A", compact.get("answer").?.string);
     const literal = try XmlAdapter.parse(arena, view, "<answer>\n\u{2003}A\u{2003}\n</answer>");
     try testing.expectEqualStrings("\u{2003}A\u{2003}", literal.get("answer").?.string);
+}
+
+test "XML Unicode whitespace is framing and closing-tag syntax" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const Sig = signature.Signature(struct {
+        pub const Input = struct {};
+        pub const Output = struct { answer: []const u8 };
+    });
+    const view: adapter.View = .{ .instructions = "", .inputs = Sig.input_fields_list, .outputs = Sig.output_fields_list };
+    const spaced = try XmlAdapter.parse(arena, view, "<answer >A</answer >");
+    try testing.expectEqualStrings("A", spaced.get("answer").?.string);
+    const framed = try XmlAdapter.parse(arena, view, "\u{2028}<answer>A</answer>\u{2028}");
+    try testing.expectEqualStrings("A", framed.get("answer").?.string);
+    try testing.expectError(error.AdapterParse, XmlAdapter.parse(arena, view, "<answer\u{2028}>A</answer>"));
+    const unicode_close = try XmlAdapter.parse(arena, view, "<answer>A</answer\u{2028}>");
+    try testing.expectEqualStrings("A", unicode_close.get("answer").?.string);
+    const ideographic_close = try XmlAdapter.parse(arena, view, "<answer>A</answer\u{3000}>");
+    try testing.expectEqualStrings("A", ideographic_close.get("answer").?.string);
 }
 
 test "XML nullable self closing empty string and omitted optional are distinct" {

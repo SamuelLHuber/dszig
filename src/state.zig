@@ -8,6 +8,7 @@ const Allocator = std.mem.Allocator;
 const Value = @import("runtime_value.zig").Value;
 const Writer = std.Io.Writer;
 
+const adapter = @import("adapter.zig");
 const predict = @import("predict.zig");
 const pyjson = @import("pyjson.zig");
 const value = @import("value.zig");
@@ -112,7 +113,7 @@ fn dumpPredict(arena: Allocator, s: *const predict.PredictState) SaveError!Recor
         try fields.append(.{ .object = f });
     }
     var sig: Record = .empty;
-    try sig.put(arena, "instructions", .{ .string = s.instructions });
+    try sig.put(arena, "instructions", .{ .string = try adapter.cleanDoc(arena, s.instructions) });
     try sig.put(arena, "fields", .{ .array = fields });
     try obj.put(arena, "signature", .{ .object = sig });
     try obj.put(arena, "lm", if (s.lm) |model| try model.dumpState(arena) else .null);
@@ -255,6 +256,24 @@ test "OpenAI program state restores owned configuration without saved credential
     try testing.expectEqual(@import("call_result.zig").ModelType.text, trusted.state.lm.?.model_type);
     try testing.expectEqual(@as(u8, 2), safe_model.max_retries);
     try testing.expectEqual(@as(?u64, 123456789), safe_model.timeout_ns);
+}
+
+test "state save and reload apply DSPy cleandoc at each instruction read" {
+    const Sig = @import("signature.zig").Signature(struct {
+        pub const Input = struct { question: []const u8 };
+        pub const Output = struct { answer: i64 };
+    });
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var program: predict.Predict(Sig) = .{};
+    program.state.instructions = "\n   \n  foo";
+    const json = try saveAlloc(arena, &program);
+    var restored: predict.Predict(Sig) = .{};
+    try load(arena, &restored, json, .{});
+    try testing.expectEqualStrings(" \nfoo", restored.state.instructions);
+    const view = try restored.state.view(arena);
+    try testing.expectEqualStrings("foo", view.instructions);
 }
 
 test "state LM failures retain source partial commits and null clears an existing binding" {

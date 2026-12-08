@@ -82,7 +82,7 @@
    "dszig": [
     "best_of_n.zig"
    ],
-   "checks": "behavior tests vs DSPy source",
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
    "bench": [],
    "upstream": "predict/best_of_n.py",
    "sha256": "d228b6bd67fb5b1b67869ba39a714cb04362bd117707509d16860bb8ff3694e4"
@@ -105,7 +105,7 @@
    "dszig": [
     "optimize.zig"
    ],
-   "checks": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay",
+   "checks": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py",
    "bench": [
     "rag",
     "dates",
@@ -132,7 +132,7 @@
    "dszig": [
     "optimize.zig"
    ],
-   "checks": "suite replay candidates",
+   "checks": "suite replay candidates, module_fuzz.py",
    "bench": [
     "dates_search"
    ],
@@ -182,7 +182,7 @@
    "dszig": [
     "copro.zig"
    ],
-   "checks": "suite replay candidates and scores",
+   "checks": "suite replay candidates and scores, module_fuzz.py",
    "bench": [
     "dates_copro"
    ],
@@ -195,7 +195,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -208,7 +208,7 @@
    "dszig": [
     "adapter.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -348,7 +348,7 @@
     "optimize.zig",
     "parallel.zig"
    ],
-   "checks": "bootstrap_rag_eval scores, suite replay (serial); `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
+   "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
    "bench": [
     "rag",
     "dates"
@@ -402,7 +402,7 @@
    "dszig": [
     "gepa.zig"
    ],
-   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay",
+   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py",
    "bench": [
     "dates_gepa"
    ],
@@ -470,7 +470,7 @@
     "adapter.zig",
     "json_repair.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -508,7 +508,7 @@
     "anthropic.zig",
     "gemini.zig"
    ],
-   "checks": "lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings",
+   "checks": "wire_fuzz.py, lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings",
    "bench": [],
    "upstream": "clients/lm.py",
    "sha256": "315245e58d7d20bd33c90a613cd5aaade97be622148e64e88315ae9494348f8e"
@@ -727,7 +727,7 @@
     "mipro.zig",
     "tpe.zig"
    ],
-   "checks": "suite replay instructions and trial logs, optuna_tpe.json",
+   "checks": "suite replay instructions and trial logs, optuna_tpe.json, module_fuzz.py",
    "bench": [
     "dates_mipro",
     "dates_mipro_aware"
@@ -752,7 +752,7 @@
    "dszig": [
     "multi_chain_comparison.zig"
    ],
-   "checks": "behavior tests vs DSPy source",
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
    "bench": [],
    "upstream": "predict/multi_chain_comparison.py",
    "sha256": "66a5b8c24e4a2825d9a5b69a24f29385ac53e40ac5b93a4ec94a87ecf3e6a73c"
@@ -802,7 +802,7 @@
     "parallel.zig",
     "parallel_state.zig"
    ],
-   "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
+   "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; concurrency_fuzz.py; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
    "bench": [],
    "upstream": "predict/parallel.py",
    "sha256": "9359c28c44cb0067a262e0e0ac3bd90a22bafc78510f6e477a353fd7b26d3d19"
@@ -813,7 +813,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -869,7 +869,7 @@
     "react.zig",
     "tool.zig"
    ],
-   "checks": "react.json, refine_react_oracle.py, suite replay",
+   "checks": "react.json, refine_react_oracle.py, suite replay, module_fuzz.py",
    "bench": [
     "rag_react"
    ],
@@ -902,7 +902,7 @@
    "dszig": [
     "refine.zig"
    ],
-   "checks": "refine_oracle.py",
+   "checks": "refine_oracle.py, module_fuzz.py",
    "bench": [],
    "upstream": "predict/refine.py",
    "sha256": "d34cd8760f2a32a1546d0856b1b85b07465eca3ab0615d6a70e4912de3805b7e"
@@ -927,7 +927,7 @@
     "simba.zig",
     "nprandom.zig"
    ],
-   "checks": "simba.json (serial and native-pool rollouts), suite replay train scores",
+   "checks": "simba.json (serial and native-pool rollouts), suite replay train scores, module_fuzz.py",
    "bench": [
     "dates_simba"
    ],
@@ -1038,7 +1038,7 @@
     "xml.zig",
     "xml_schema.zig"
    ],
-   "checks": "xml.json",
+   "checks": "xml.json, adapter_fuzz.py",
    "bench": [
     "cases"
    ],

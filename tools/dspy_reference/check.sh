@@ -5,7 +5,18 @@
 #      trace MIPROv2 relies on, and positional multi-hop trace selections)
 #      reproduces the committed ones;
 #   2. DSPy loads the DSZig-compiled program and re-saves it byte-for-byte;
-#   3. Both runtimes replay the independently recorded 3.5.0 deterministic mock
+#   3. Seeded mutations of real/mock transcript completions produce the same
+#      adapter parse outputs and failure categories in both runtimes.
+#   4. Seeded scripted completion streams produce the same module, wrapper,
+#      few-shot/random-search, COPRO, MIPROv2, SIMBA and GEPA outcomes,
+#      artifacts, scores, consumed-call counts and exact LM request digests in
+#      both runtimes.
+#   5. Seeded OpenAI Responses/Chat JSON and Chat SSE wire bytes produce the
+#      same exact request bodies, convenience outputs, failure categories and canonical stream events.
+#   6. Seeded concurrent arithmetic evaluation produces the same input-order
+#      rows, failure_score substitutions, serial error-limit outcomes,
+#      aggregate scores and bounded worker-use counts.
+#   7. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
 #      Immutable 3.4.1 live recordings remain historical, not 3.5.0 proof.
@@ -24,6 +35,37 @@ uv run --locked check_optimizer_exports.py
 uv run --locked canonical_retry_oracle.py
 uv run --locked probe_simba_prompt_lm.py
 uv run --locked bootstrap_teacher_oracle.py
+uv run --locked adapter_fuzz.py generate "$tmp/adapter_fuzz.json"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/adapter_fuzz_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/adapter_fuzz_consumer")
+"$tmp/adapter_fuzz_consumer" "$tmp/adapter_fuzz.json" "$tmp/adapter_fuzz_native.json"
+uv run --locked adapter_fuzz.py compare "$tmp/adapter_fuzz.json" "$tmp/adapter_fuzz_native.json"
+if ! uv run --locked module_fuzz.py generate "$tmp/module_fuzz.json" >"$tmp/module_fuzz.out" 2>"$tmp/module_fuzz.err"; then
+  cat "$tmp/module_fuzz.out" >&2
+  cat "$tmp/module_fuzz.err" >&2
+  exit 1
+fi
+cat "$tmp/module_fuzz.out"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/module_fuzz_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/module_fuzz_consumer")
+"$tmp/module_fuzz_consumer" "$tmp/module_fuzz.json" "$tmp/module_fuzz_native.json"
+uv run --locked module_fuzz.py compare "$tmp/module_fuzz.json" "$tmp/module_fuzz_native.json"
+if ! uv run --locked wire_fuzz.py generate "$tmp/wire_fuzz.json" >"$tmp/wire_fuzz.out" 2>"$tmp/wire_fuzz.err"; then
+  cat "$tmp/wire_fuzz.out" >&2
+  cat "$tmp/wire_fuzz.err" >&2
+  exit 1
+fi
+cat "$tmp/wire_fuzz.out"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/wire_fuzz_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/wire_fuzz_consumer")
+"$tmp/wire_fuzz_consumer" "$tmp/wire_fuzz.json" "$tmp/wire_fuzz_native.json"
+uv run --locked wire_fuzz.py compare "$tmp/wire_fuzz.json" "$tmp/wire_fuzz_native.json"
+if ! uv run --locked concurrency_fuzz.py generate "$tmp/concurrency_fuzz.json" >"$tmp/concurrency_fuzz.out" 2>"$tmp/concurrency_fuzz.err"; then
+  cat "$tmp/concurrency_fuzz.out" >&2
+  cat "$tmp/concurrency_fuzz.err" >&2
+  exit 1
+fi
+cat "$tmp/concurrency_fuzz.out"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/concurrency_fuzz_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/concurrency_fuzz_consumer")
+"$tmp/concurrency_fuzz_consumer" "$tmp/concurrency_fuzz.json" "$tmp/concurrency_fuzz_native.json"
+uv run --locked concurrency_fuzz.py compare "$tmp/concurrency_fuzz.json" "$tmp/concurrency_fuzz_native.json"
 if ! uv run --locked fewshot_options_oracle.py "$tmp/fewshot_options.json" >"$tmp/fewshot_options.log" 2>&1; then
   cat "$tmp/fewshot_options.log" >&2
   exit 1
