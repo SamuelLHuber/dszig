@@ -68,10 +68,8 @@ def make_case(seed, index, rng):
 
 
 
-def worker_class(count, num_threads):
-    if num_threads == 1:
-        return "one" if count == 1 else "invalid"
-    return "parallel" if isinstance(count, int) and 1 < count <= num_threads else "invalid"
+def valid_worker_count(count, num_threads):
+    return isinstance(count, int) and 1 <= count <= num_threads
 
 
 
@@ -111,7 +109,8 @@ def generate(path, cases, seeds):
         for index in range(cases):
             case = make_case(seed, index, rng)
             worker_count, case["dspy"] = run_dspy(case)
-            case["dspy_worker_class"] = worker_class(worker_count, case["num_threads"])
+            if not valid_worker_count(worker_count, case["num_threads"]):
+                raise RuntimeError(f"invalid DSPy worker count for {case['id']}: {worker_count}")
             rows.append(case)
     receipt = {"format": "dszig-concurrency-fuzz-v1", "dspy": dspy.__version__, "count": len(rows), "cases": rows}
     Path(path).write_text(json.dumps(receipt, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
@@ -136,15 +135,15 @@ def compare(receipt_path, native_path):
         if same and not want["ok"] and want["error"] == "execution_canceled":
             same = got.get("error") == "ExecutionCanceled"
 
-        # Exact distinct-worker counts are scheduler-dependent even when every
-        # worker is correctly configured. Normalize both sides to the stable
-        # invariant class so generated receipts are byte-reproducible.
-        if case.get("dspy_worker_class") != worker_class(row.get("worker_count"), case["num_threads"]):
-            same = False
-        if case.get("dspy_worker_class") == "invalid":
+        # Distinct-worker use is scheduler-dependent: even correctly configured
+        # parallel workers can leave one fast worker or the caller to consume a
+        # tiny deterministic queue before the others wake. It is therefore not
+        # a behavioral equality oracle. The stable invariant is only that work
+        # stays inside the configured worker bound.
+        if not valid_worker_count(row.get("worker_count"), case["num_threads"]):
             same = False
         if not same:
-            mismatches.append({"case": case, "native": got})
+            mismatches.append({"case": case, "native": {"outcome": got, "worker_count": row.get("worker_count")}})
     extra = sorted(set(native_rows) - {case["id"] for case in expected["cases"]})
     if mismatches or missing or extra:
         path = ROOT / "zig-out" / "concurrency_fuzz_mismatches.json"

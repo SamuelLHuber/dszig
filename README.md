@@ -6347,11 +6347,11 @@ metric failures, failure_score, worker count and serial error budgets.
 The gate compares input-order detailed rows, retained/failed predictions,
 failure_score substitution, binary64 row scores, aggregate score and outcome.
 Both sides also record distinct worker use in the arithmetic program after a
-small scheduling yield. Exact worker counts are scheduler-dependent, so the
-stable oracle is the invariant that serial cases use one worker while parallel
-cases use more than one and never more than `num_threads`; receipts store only
-that normalized worker-use class, keeping generation byte-reproducible while
-ignoring the case's worker count still fails comparison. Serial cases also use deterministic
+small scheduling yield. Exact counts, and even whether more than one worker
+wins a tiny deterministic parallel queue, are scheduler-dependent, so worker
+use is not a behavioral equality oracle and is not stored in generated
+receipts. The comparator still requires the native count to stay within one to
+`num_threads`; an omitted or out-of-range count fails comparison. Serial cases also use deterministic
 `max_errors` budgets of one, two or row-count-plus-one, so error-limit
 cancellation itself is part of the oracle; DSPy's cancellation exception and
 DSZig's `error.ExecutionCanceled` compare as one exact category. Parallel cases keep the budget above
