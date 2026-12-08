@@ -1,0 +1,106 @@
+{
+  "counts": [
+    "1000"
+  ],
+  "reps": 1,
+  "cases": [
+    {
+      "mode": "vision",
+      "size_class": "large",
+      "wave": 32,
+      "workers": 16,
+      "results": [
+        {
+          "count": 1000,
+          "calls": 1000,
+          "media_bytes_per_call": 5477058,
+          "total_seconds": [
+            30.194043126
+          ],
+          "heap_peak_bytes": [
+            181571647
+          ],
+          "median_seconds": 30.194043126,
+          "median_heap_peak_bytes": 181571647,
+          "calls_per_second": 33.11911544363209,
+          "media_mib_per_second": 172.99205417010182
+        }
+      ],
+      "server_request_count": 1032,
+      "server_wire_bytes": {
+        "min": 6966982,
+        "median": 6974028.0,
+        "max": 8299298,
+        "total": 7537298688
+      }
+    },
+    {
+      "mode": "document",
+      "size_class": "large",
+      "wave": 32,
+      "workers": 16,
+      "results": [
+        {
+          "count": 1000,
+          "calls": 1000,
+          "media_bytes_per_call": 6565937,
+          "total_seconds": [
+            35.504855071
+          ],
+          "heap_peak_bytes": [
+            269291665
+          ],
+          "median_seconds": 35.504855071,
+          "median_heap_peak_bytes": 269291665,
+          "calls_per_second": 28.165162144734104,
+          "media_mib_per_second": 176.36364005766777
+        }
+      ],
+      "server_request_count": 1032,
+      "server_wire_bytes": {
+        "min": 1398982,
+        "median": 11207625.0,
+        "max": 11207625,
+        "total": 9035639106
+      }
+    },
+    {
+      "mode": "mixed",
+      "size_class": "large",
+      "wave": 32,
+      "workers": 16,
+      "results": [
+        {
+          "count": 1000,
+          "calls": 1000,
+          "media_bytes_per_call": 12427039,
+          "total_seconds": [
+            58.624077849
+          ],
+          "heap_peak_bytes": [
+            712627324
+          ],
+          "median_seconds": 58.624077849,
+          "median_heap_peak_bytes": 712627324,
+          "calls_per_second": 17.05783761026883,
+          "media_mib_per_second": 202.15836833808663
+        }
+      ],
+      "server_request_count": 1032,
+      "server_wire_bytes": {
+        "min": 8884857,
+        "median": 18689518.0,
+        "max": 20018464,
+        "total": 17100848106
+      }
+    }
+  ],
+  "generated_at": "2026-12-08T01:50:29.882927+00:00",
+  "machine": {
+    "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+    "machine": "x86_64",
+    "logical_cpus": 8
+  },
+  "optimize": "ReleaseFast",
+  "zig": "0.17.0"
+}

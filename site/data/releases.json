@@ -1,0 +1,5 @@
+[
+{"name":"v3.5.0+dszig.6","date":"2026-12-07","dspy":"3.5.0","conformance":"CI green","tests":"945/945 on optimization PR; release CI matrix","performance":"Replay framework time 625× lower than Python DSPy in PR #14 measurement","regression":"No regression detected in PR #14 proof report","reproduce":"zig build test -Doptimize=ReleaseSafe && zig build bench","url":"https://github.com/SamuelLHuber/dszig/releases/tag/v3.5.0%2Bdszig.6"},
+{"name":"v3.5.0+dszig.5","date":"2026-12-07","dspy":"3.5.0","conformance":"CI green at release","tests":"Release CI matrix","performance":"Baseline before PR #14 hot-path optimization","regression":"Reference point for PR #14 comparison","reproduce":"zig build test -Doptimize=ReleaseSafe","url":"https://github.com/SamuelLHuber/dszig/releases/tag/v3.5.0%2Bdszig.5"},
+{"name":"v3.5.0+dszig.4","date":"2026-12-05","dspy":"3.5.0","conformance":"CI green at release","tests":"Release CI matrix","performance":"Historical release","regression":"No automated benchmark trend yet","reproduce":"zig build test -Doptimize=ReleaseSafe","url":"https://github.com/SamuelLHuber/dszig/releases/tag/v3.5.0%2Bdszig.4"}
+]
