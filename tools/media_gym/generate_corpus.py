@@ -107,7 +107,18 @@ def write_text_doc(path: Path, size: int, kind: str, variant: int) -> None:
     repeats = size // len(seed_text) + 1
     data = (seed_text * repeats)[:size]
     if kind == "json":
-        data = json.dumps({"kind": "receiving-report", "variant": variant, "payload": data[: max(0, size - 128)]})[:size]
+        material = data
+        envelope = {"kind": "receiving-report", "variant": variant, "payload": ""}
+        overhead = len(json.dumps(envelope, separators=(",", ":")))
+        payload_len = max(0, size - overhead)
+        while True:
+            envelope["payload"] = material[:payload_len]
+            data = json.dumps(envelope, separators=(",", ":"))
+            overflow = len(data) - size
+            if overflow <= 0 or payload_len == 0:
+                break
+            payload_len = max(0, payload_len - overflow)
+        data += " " * (size - len(data))
     path.write_text(data, encoding="utf-8")
 
 
