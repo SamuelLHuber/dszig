@@ -6348,8 +6348,9 @@ failure_score substitution, binary64 row scores, aggregate score and outcome.
 Both sides also record distinct worker use in the arithmetic program after a
 small scheduling yield. Exact worker counts are scheduler-dependent, so the
 stable oracle is the invariant that serial cases use one worker while parallel
-cases use more than one and never more than `num_threads`; ignoring the case's
-worker count fails this comparison. Serial cases also use deterministic
+cases use more than one and never more than `num_threads`; receipts store only
+that normalized worker-use class, keeping generation byte-reproducible while
+ignoring the case's worker count still fails comparison. Serial cases also use deterministic
 `max_errors` budgets of one, two or row-count-plus-one, so error-limit
 cancellation itself is part of the oracle. Parallel cases keep the budget above
 the row count because cancellation timing under concurrent scheduling cannot

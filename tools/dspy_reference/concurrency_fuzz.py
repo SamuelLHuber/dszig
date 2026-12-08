@@ -67,6 +67,13 @@ def make_case(seed, index, rng):
     }
 
 
+
+def worker_class(count, num_threads):
+    if num_threads == 1:
+        return "one" if count == 1 else "invalid"
+    return "parallel" if isinstance(count, int) and 1 < count <= num_threads else "invalid"
+
+
 def run_dspy(case):
     devset = [dspy.Example(**row).with_inputs("value", "program_fail", "correct") for row in case["rows"]]
     evaluator = dspy.Evaluate(
@@ -97,7 +104,8 @@ def generate(path, cases, seeds):
         rng = random.Random(seed)
         for index in range(cases):
             case = make_case(seed, index, rng)
-            case["dspy_worker_count"], case["dspy"] = run_dspy(case)
+            worker_count, case["dspy"] = run_dspy(case)
+            case["dspy_worker_class"] = worker_class(worker_count, case["num_threads"])
             rows.append(case)
     receipt = {"format": "dszig-concurrency-fuzz-v1", "dspy": dspy.__version__, "count": len(rows), "cases": rows}
     Path(path).write_text(json.dumps(receipt, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
@@ -120,18 +128,12 @@ def compare(receipt_path, native_path):
         got = row["outcome"]
         same = want["ok"] == got["ok"] and (not want["ok"] or want["value"] == mf.canonical(got["value"]))
 
-        def worker_count_ok(count):
-            if not isinstance(count, int):
-                return False
-            if case["num_threads"] == 1:
-                return count == 1
-            return 1 < count <= case["num_threads"]
-
         # Exact distinct-worker counts are scheduler-dependent even when every
-        # worker is correctly configured. The stable concurrent evidence is the
-        # invariant: serial cases use exactly one worker and parallel cases use
-        # more than one but never more than num_threads.
-        if not worker_count_ok(case.get("dspy_worker_count")) or not worker_count_ok(row.get("worker_count")):
+        # worker is correctly configured. Normalize both sides to the stable
+        # invariant class so generated receipts are byte-reproducible.
+        if case.get("dspy_worker_class") != worker_class(row.get("worker_count"), case["num_threads"]):
+            same = False
+        if case.get("dspy_worker_class") == "invalid":
             same = False
         if not same:
             mismatches.append({"case": case, "native": got})
