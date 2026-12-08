@@ -57,7 +57,10 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             model = ""
         match = WIRE_MODEL.match(model)
-        output_size = int(match.group(2)) if match else 1024
+        output_size = int(match.group(2)) if match else -1
+        if output_size not in {1024, 1024 * 1024}:
+            self.send_error(400, "unknown benchmark wire model")
+            return
         STATE.add(model, length, digest.hexdigest())
         payload = {
             "id": "chatcmpl-perf-bench",
