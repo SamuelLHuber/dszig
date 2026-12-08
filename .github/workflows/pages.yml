@@ -7,6 +7,15 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to benchmark and append to the matrix
+        required: false
+        type: string
+      release_published_at:
+        description: Release publication timestamp
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -22,42 +31,57 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Resolve release metadata
+        id: release_meta
+        shell: bash
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          EVENT_DATE: ${{ github.event.release.published_at }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_DATE: ${{ inputs.release_published_at }}
+        run: |
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          date="${EVENT_DATE:-$INPUT_DATE}"
+          if [ -n "$tag" ] && [ -z "$date" ]; then date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+
       - name: No release benchmark refresh needed
-        if: github.event_name != 'release'
+        if: steps.release_meta.outputs.tag == ''
         run: echo "Pages deploy only; release benchmark refresh runs for published releases."
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         with:
           ref: main
           path: current
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ steps.release_meta.outputs.tag }}
           path: release-src
 
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         with:
           version: "0.13.13"
 
       - name: Install Zig 0.17.0 (sha256-verified)
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         run: current/.github/scripts/install-zig.sh
 
       - name: Build tagged media gym
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         working-directory: release-src
         run: zig build -Doptimize=ReleaseFast
 
       - name: Generate deterministic multimodal corpus
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         run: python3 release-src/tools/media_gym/generate_corpus.py --out "$RUNNER_TEMP/media-corpus" --include-huge
 
       - name: Run release media-gym sweeps
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -74,7 +98,7 @@ jobs:
           $runner "$binary" "$manifest" --modes vision,mixed --sizes huge --counts 1,5 --reps 2 > "$data/media-gym-huge.json"
 
       - name: Refresh DSPy wire-equivalence reference
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -85,7 +109,7 @@ jobs:
           tail -n 1 "$RUNNER_TEMP/media-reference.out" > "$data/dspy-media-reference.json"
 
       - name: Refresh concurrent DSPy comparison
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         shell: bash
         run: |
           set -euo pipefail
@@ -96,11 +120,11 @@ jobs:
             > "$data/dspy-gym-small.json"
 
       - name: Update release matrix
-        if: github.event_name == 'release'
-        run: python3 release-src/tools/media_gym/update_release_data.py --tag "${{ github.event.release.tag_name }}" --date "${{ github.event.release.published_at }}" --data-dir current/site/data
+        if: steps.release_meta.outputs.tag != ''
+        run: python3 release-src/tools/media_gym/update_release_data.py --tag "${{ steps.release_meta.outputs.tag }}" --date "${{ steps.release_meta.outputs.date }}" --data-dir current/site/data
 
       - name: Commit refreshed benchmark data
-        if: github.event_name == 'release'
+        if: steps.release_meta.outputs.tag != ''
         working-directory: current
         run: |
           set -euo pipefail
@@ -111,7 +135,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/data
-          git commit -m "Update benchmark matrix for ${{ github.event.release.tag_name }} [skip ci]"
+          git commit -m "Update benchmark matrix for ${{ steps.release_meta.outputs.tag }} [skip ci]"
           git push origin HEAD:main
 
   deploy:

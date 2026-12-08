@@ -46,3 +46,5 @@ jobs:
           gh release create "$tag" "$archive" "$archive.sha256" --verify-tag \
             --title "DSZig $version" --generate-notes \
             --notes "DSZig $version targets DSPy $core (https://github.com/stanfordnlp/dspy/releases/tag/$core) and requires Zig 0.17.0. Verified by the full CI matrix, including the DSPy $core cross-check."
+          published_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run pages.yml --ref main -f release_tag="$tag" -f release_published_at="$published_at"
