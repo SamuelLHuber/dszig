@@ -824,11 +824,13 @@ fn userMessageContent(adapter: Adapter, arena: Allocator, view: View, inputs: *c
 const DirectMedia = union(enum) {
     file: @import("file.zig").File,
     image: @import("image.zig").Image,
+    audio: @import("audio.zig").Audio,
 
     fn format(self: DirectMedia, arena: Allocator) !Value {
         return switch (self) {
             .file => |file| file.format(arena),
             .image => |image| image.format(arena),
+            .audio => |audio| audio.format(arena),
         };
     }
 };
@@ -837,6 +839,7 @@ fn directMedia(input: Value) ?DirectMedia {
     if (input != .custom) return null;
     if (input.custom.get(@import("file.zig").File)) |file| return .{ .file = file.* };
     if (input.custom.get(@import("image.zig").Image)) |image| return .{ .image = image.* };
+    if (input.custom.get(@import("audio.zig").Audio)) |audio| return .{ .audio = audio.* };
     return null;
 }
 
