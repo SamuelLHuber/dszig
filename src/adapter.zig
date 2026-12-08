@@ -645,6 +645,61 @@ fn taskDescription(arena: Allocator, w: *Writer, instructions: []const u8) Error
     }
 }
 
+/// Python `inspect.cleandoc`: expand tabs to eight-column stops, remove
+/// uniform indentation after the first line, and drop leading/trailing blank lines.
+pub fn cleanDoc(arena: Allocator, text: []const u8) Allocator.Error![]const u8 {
+    const decoded = try unicode.decode(arena, text);
+    var expanded_list: std.ArrayList(u21) = .empty;
+    const expanded_capacity = std.math.mul(usize, decoded.len, 8) catch return error.OutOfMemory;
+    try expanded_list.ensureTotalCapacity(arena, expanded_capacity);
+    var column: usize = 0;
+    for (decoded) |cp| {
+        if (cp == '\t') {
+            const count = 8 - column % 8;
+            for (0..count) |_| expanded_list.appendAssumeCapacity(' ');
+            column += count;
+        } else {
+            expanded_list.appendAssumeCapacity(cp);
+            column = if (cp == '\n' or cp == '\r') 0 else column + 1;
+        }
+    }
+    const expanded = expanded_list.items;
+
+    var lines: std.ArrayList([]const u21) = .empty;
+    var start: usize = 0;
+    for (expanded, 0..) |cp, i| {
+        if (cp != '\n') continue;
+        try lines.append(arena, expanded[start..i]);
+        start = i + 1;
+    }
+    try lines.append(arena, expanded[start..]);
+    if (lines.items.len == 0) return "";
+
+    var margin: usize = std.math.maxInt(usize);
+    for (lines.items[1..]) |line| {
+        var indent: usize = 0;
+        while (indent < line.len and unicode.isSpace(line[indent])) indent += 1;
+        if (indent < line.len) margin = @min(margin, indent);
+    }
+
+    var first_indent: usize = 0;
+    while (first_indent < lines.items[0].len and unicode.isSpace(lines.items[0][first_indent])) first_indent += 1;
+    lines.items[0] = lines.items[0][first_indent..];
+    if (margin != std.math.maxInt(usize)) {
+        for (lines.items[1..], 1..) |line, i| lines.items[i] = line[@min(margin, line.len)..];
+    }
+    while (lines.items.len > 0 and lines.items[lines.items.len - 1].len == 0) _ = lines.pop();
+    var first: usize = 0;
+    while (first < lines.items.len and lines.items[first].len == 0) first += 1;
+
+    var out: std.ArrayList(u21) = .empty;
+    for (lines.items[first..], 0..) |line, i| {
+        if (i != 0) try out.append(arena, '\n');
+        try out.appendSlice(arena, line);
+    }
+    return unicode.encode(arena, out.items);
+}
+
 /// Python `textwrap.dedent`.
 pub fn dedent(arena: Allocator, text: []const u8) Allocator.Error![]const u8 {
     var margin: ?[]const u8 = null;
@@ -1131,6 +1186,10 @@ test "splitlines and dedent match Python" {
     var arena: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena.deinit();
     try testing.expectEqualStrings("a\n  b\n\nc", try dedent(arena.allocator(), "    a\n      b\n  \n    c"));
+    try testing.expectEqualStrings("An      swer with the exact fact.", try cleanDoc(arena.allocator(), "An\tswer with the exact fact."));
+    try testing.expectEqualStrings("first\nsecond\n  third", try cleanDoc(arena.allocator(), "  first\n    second\n      third\n"));
+    try testing.expectEqualStrings("first\n  second", try cleanDoc(arena.allocator(), "\n\tfirst\n\t  second\n\n"));
+    try testing.expectEqualStrings("雪       X\nY", try cleanDoc(arena.allocator(), "雪\tX\n\tY"));
 }
 
 test "chat parse takes first section and requires all outputs" {

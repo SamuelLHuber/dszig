@@ -8,6 +8,7 @@ const Allocator = std.mem.Allocator;
 const Value = @import("runtime_value.zig").Value;
 const Writer = std.Io.Writer;
 
+const adapter = @import("adapter.zig");
 const predict = @import("predict.zig");
 const pyjson = @import("pyjson.zig");
 const value = @import("value.zig");
@@ -112,7 +113,7 @@ fn dumpPredict(arena: Allocator, s: *const predict.PredictState) SaveError!Recor
         try fields.append(.{ .object = f });
     }
     var sig: Record = .empty;
-    try sig.put(arena, "instructions", .{ .string = s.instructions });
+    try sig.put(arena, "instructions", .{ .string = try adapter.cleanDoc(arena, s.instructions) });
     try sig.put(arena, "fields", .{ .array = fields });
     try obj.put(arena, "signature", .{ .object = sig });
     try obj.put(arena, "lm", if (s.lm) |model| try model.dumpState(arena) else .null);

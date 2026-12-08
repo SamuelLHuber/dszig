@@ -466,7 +466,7 @@ pub const PredictState = struct {
             f.prefix = p;
         }
         return .{
-            .instructions = state.instructions,
+            .instructions = try adapter_mod.cleanDoc(arena, state.instructions),
             .inputs = fields[0..state.input_count],
             .outputs = fields[state.input_count..],
         };
