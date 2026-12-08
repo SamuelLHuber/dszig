@@ -1786,12 +1786,25 @@ pub const ReplayLM = struct {
         const self: *ReplayLM = @ptrCast(@alignCast(ptr));
         if (self.history) |h| try h.record(request);
         const out = try arena.alloc(Completion, request.options.n);
+        if (self.calls.len == 0) {
+            self.misses += 1;
+            return error.LMFailure;
+        }
         var written: usize = 0;
         var offset: usize = 0;
         for (self.calls) |*call| {
             const recorded = call.all();
             const first = offset;
             offset += recorded.len;
+            var has_unused = false;
+            for (self.used[first..][0..recorded.len]) |used| {
+                if (!used) {
+                    has_unused = true;
+                    break;
+                }
+            }
+            if (!has_unused) continue;
+            if (!messagesProbe(call.messages, request.messages)) continue;
             if (!(try sameMessages(call.messages, request.messages, self.legacy_tool_result_names))) continue;
             if (!(try inference.toolsEqual(call.tools, request.tools))) continue;
             if (!(try decisionEqual(call.decision, request.decision))) continue;
@@ -1873,6 +1886,43 @@ pub const ReplayLM = struct {
             return std.mem.eql(u8, effort, b.reasoning_effort orelse return false);
         }
         return b.reasoning_effort == null;
+    }
+
+    /// Cheap necessary conditions for message equality. Long prompt texts
+    /// usually share most of their prefix, so checking a few positions before
+    /// the full byte comparison avoids rescanning every prior transcript row.
+    /// A probe match never decides equality; `sameMessages` still does.
+    fn messagesProbe(a: []const Message, b: []const Message) bool {
+        if (a.len != b.len) return false;
+        for (a, b) |x, y| {
+            if (x.role != y.role) return false;
+            if (!optionalStringProbe(x.reasoning, y.reasoning)) return false;
+            if (!optionalStringProbe(x.tool_call_id, y.tool_call_id)) return false;
+            if (x.tool_calls.len != y.tool_calls.len or x.continuation.len != y.continuation.len) return false;
+            switch (x.content) {
+                .text => |text| {
+                    if (y.content != .text or !textProbe(text, y.content.text)) return false;
+                },
+                .parts => |parts| {
+                    if (y.content != .parts or parts.len != y.content.parts.len) return false;
+                },
+            }
+        }
+        return true;
+    }
+
+    fn optionalStringProbe(a: ?[]const u8, b: ?[]const u8) bool {
+        const x = a orelse return b == null;
+        const y = b orelse return false;
+        return textProbe(x, y);
+    }
+
+    fn textProbe(a: []const u8, b: []const u8) bool {
+        if (a.len != b.len) return false;
+        if (a.len <= 64) return true;
+        const positions = [_]usize{ 0, a.len / 8, a.len / 4, a.len / 3, a.len / 2, 2 * a.len / 3, 3 * a.len / 4, 7 * a.len / 8, a.len - 1 };
+        for (positions) |i| if (a[i] != b[i]) return false;
+        return true;
     }
 
     fn sameMessages(a: []const Message, b: []const Message, legacy_tool_result_names: bool) @import("runtime_value.zig").CustomError!bool {

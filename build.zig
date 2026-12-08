@@ -122,6 +122,15 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(media_bench);
     examples_step.dependOn(&media_bench.step);
 
+    const media_gym = b.addExecutable(.{ .name = "media_gym", .use_llvm = use_llvm, .root_module = b.createModule(.{
+        .root_source_file = b.path("examples/media_gym.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = imports,
+    }) });
+    b.installArtifact(media_gym);
+    examples_step.dependOn(&media_gym.step);
+
     const run_bench = b.addRunArtifact(bench);
     run_bench.addPassthruArgs();
     b.step("bench", "Time the native suite replaying a transcript (compare with tools/dspy_reference/bench.py)").dependOn(&run_bench.step);

@@ -5,3 +5,6 @@ zig-out/
 .direnv/
 __pycache__/
 .venv/
+
+# Generated multimodal stress fixtures
+tools/media_gym/corpus/

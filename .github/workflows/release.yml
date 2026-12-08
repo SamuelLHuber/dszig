@@ -30,6 +30,7 @@ jobs:
     needs: ci
     runs-on: ubuntu-latest
     permissions:
+      actions: write
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -46,3 +47,5 @@ jobs:
           gh release create "$tag" "$archive" "$archive.sha256" --verify-tag \
             --title "DSZig $version" --generate-notes \
             --notes "DSZig $version targets DSPy $core (https://github.com/stanfordnlp/dspy/releases/tag/$core) and requires Zig 0.17.0. Verified by the full CI matrix, including the DSPy $core cross-check."
+          published_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh workflow run pages.yml --ref main -f release_tag="$tag" -f release_published_at="$published_at"
