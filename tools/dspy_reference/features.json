@@ -105,7 +105,7 @@
    "dszig": [
     "optimize.zig"
    ],
-   "checks": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay",
+   "checks": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py",
    "bench": [
     "rag",
     "dates",
@@ -132,7 +132,7 @@
    "dszig": [
     "optimize.zig"
    ],
-   "checks": "suite replay candidates",
+   "checks": "suite replay candidates, module_fuzz.py",
    "bench": [
     "dates_search"
    ],
@@ -195,7 +195,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -813,7 +813,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
    "bench": [
     "cases"
    ],
@@ -869,7 +869,7 @@
     "react.zig",
     "tool.zig"
    ],
-   "checks": "react.json, refine_react_oracle.py, suite replay",
+   "checks": "react.json, refine_react_oracle.py, suite replay, module_fuzz.py",
    "bench": [
     "rag_react"
    ],

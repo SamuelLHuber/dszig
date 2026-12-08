@@ -7,7 +7,10 @@
 #   2. DSPy loads the DSZig-compiled program and re-saves it byte-for-byte;
 #   3. Seeded mutations of real/mock transcript completions produce the same
 #      adapter parse outputs and failure categories in both runtimes.
-#   4. Both runtimes replay the independently recorded 3.5.0 deterministic mock
+#   4. Seeded scripted completion streams produce the same Predict,
+#      ChainOfThought, ReAct, BootstrapFewShot and random-search outcomes,
+#      artifacts, scores and consumed-call counts in both runtimes.
+#   5. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
 #      Immutable 3.4.1 live recordings remain historical, not 3.5.0 proof.
@@ -30,6 +33,15 @@ uv run --locked adapter_fuzz.py generate "$tmp/adapter_fuzz.json"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/adapter_fuzz_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/adapter_fuzz_consumer")
 "$tmp/adapter_fuzz_consumer" "$tmp/adapter_fuzz.json" "$tmp/adapter_fuzz_native.json"
 uv run --locked adapter_fuzz.py compare "$tmp/adapter_fuzz.json" "$tmp/adapter_fuzz_native.json"
+if ! uv run --locked module_fuzz.py generate "$tmp/module_fuzz.json" >"$tmp/module_fuzz.out" 2>"$tmp/module_fuzz.err"; then
+  cat "$tmp/module_fuzz.out" >&2
+  cat "$tmp/module_fuzz.err" >&2
+  exit 1
+fi
+cat "$tmp/module_fuzz.out"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/module_fuzz_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/module_fuzz_consumer")
+"$tmp/module_fuzz_consumer" "$tmp/module_fuzz.json" "$tmp/module_fuzz_native.json"
+uv run --locked module_fuzz.py compare "$tmp/module_fuzz.json" "$tmp/module_fuzz_native.json"
 if ! uv run --locked fewshot_options_oracle.py "$tmp/fewshot_options.json" >"$tmp/fewshot_options.log" 2>&1; then
   cat "$tmp/fewshot_options.log" >&2
   exit 1

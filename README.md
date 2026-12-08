@@ -6204,11 +6204,60 @@ uv run --project tools/dspy_reference --locked \
   tools/dspy_reference/adapter_fuzz.py compare /tmp/adapter_fuzz.json /tmp/adapter_fuzz_native.json
 ```
 
-This is parser/adapter evidence only. It does not replace full-suite transcript
-replay, provider wire fuzzing, optimizer-stream differential fuzzing or
-concurrent deterministic simulation. Generation is byte-reproducible for the
-same commits and pinned Python environment; a corrupted native-output negative
-control exits nonzero and writes `zig-out/adapter_fuzz_mismatches.json`.
+This is parser/adapter evidence only. It does not replace the end-to-end
+module/optimizer stream evidence below, full-suite transcript replay, provider
+wire fuzzing or concurrent deterministic simulation. Generation is
+byte-reproducible for the same commits and pinned Python environment; a
+corrupted native-output negative control exits nonzero and writes
+`zig-out/adapter_fuzz_mismatches.json`.
+
+## Scripted-stream module and optimizer differential fuzzing
+
+`tools/dspy_reference/module_fuzz.py` is the next layer above adapter parsing.
+It generates deterministic completion streams, executes them through real DSPy
+3.5.0 modules, and records DSPy's actual outcome. `tools/module_fuzz_consumer.zig`
+then executes the same streams through DSZig's public APIs. The default gate is
+100 cases per kind for each fixed seed 0 and 1: 1,000 total cases across
+`Predict`, `ChainOfThought`, `ReAct`, `BootstrapFewShot` and restricted-seed
+`BootstrapFewShotWithRandomSearch`.
+
+```sh
+# Normally run as part of tools/dspy_reference/check.sh. Direct local run:
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/module_fuzz.py generate /tmp/module_fuzz.json
+zig build-exe -fllvm --dep dszig -Mroot=tools/module_fuzz_consumer.zig \
+  -Mdszig=src/root.zig -femit-bin=/tmp/module_fuzz_consumer
+/tmp/module_fuzz_consumer /tmp/module_fuzz.json /tmp/module_fuzz_native.json
+uv run --project tools/dspy_reference --locked \
+  tools/dspy_reference/module_fuzz.py compare /tmp/module_fuzz.json /tmp/module_fuzz_native.json
+```
+
+The comparison is stronger than parse-only equality:
+
+- successful typed outputs compare losslessly;
+- ReAct output fields, termination reasons and consumed-call counts compare;
+- BootstrapFewShot compiled artifacts and cumulative error counts compare;
+- generated optimizer cases vary the error budget (0, 1 or 10 failures), so
+  compile-time failure propagation is part of the gate;
+- random-search candidate seeds, binary64 scores/subscores, best-program
+  artifacts and consumed-call counts compare;
+- XML/Chat-to-JSON fallback is visible because fallback consumes another
+  scripted completion;
+- the native consumer asserts that fixed workspace memory returns to zero after
+  every case, so cases cannot leak scratch state into each other;
+- failure equality is broad (success versus failure), because Python exception
+  classes/messages are not Zig's public error interface.
+
+Random-search evaluation is pinned to serial DSPy execution (`num_threads=1`)
+because a shared scripted response stream is order-sensitive; concurrent
+provider workers would legitimately consume different completions depending on
+thread scheduling. DSPy may retain boolean metric results in per-example
+subscores while DSZig's static metric interface returns binary64 scores, so the
+comparator normalizes boolean subscores to `0.0`/`1.0` only there. This is a
+minimal vertical slice, not complete optimizer coverage: it does not fuzz MIPRO,
+COPRO, SIMBA, GEPA, finetuning, concurrent evaluation, provider wire streams or
+arbitrary user module graphs. A corrupted native-output negative control exits
+nonzero and writes `zig-out/module_fuzz_mismatches.json`.
 
 ## Cross-runtime verification
 
