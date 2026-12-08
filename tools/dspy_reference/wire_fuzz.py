@@ -8,6 +8,7 @@ loopback.
 """
 import argparse
 import contextlib
+import hashlib
 import io
 import json
 import random
@@ -236,8 +237,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", "0"))
-        if length:
-            self.rfile.read(length)
+        request_body = self.rfile.read(length) if length else b""
+        self.server.request_records.append({
+            "bytes": length,
+            "sha256": hashlib.sha256(request_body).hexdigest(),
+        })
         body = self.server.body
         self.send_response(200)
         self.send_header("Content-Type", self.server.content_type)
@@ -308,6 +312,7 @@ def run_dspy_case(case, server, stream_engine):
 def generate(path, cases, seeds):
     rows = []
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server.request_records = []
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}/v1"
@@ -319,8 +324,13 @@ def generate(path, cases, seeds):
             rng = random.Random(seed)
             for index in range(cases):
                 case = make_case(seed, index, rng)
+                before_requests = len(server.request_records)
                 with contextlib.redirect_stderr(io.StringIO()):
                     case["dspy"] = run_dspy_case(case, server, stream_engine)
+                records = server.request_records[before_requests:]
+                if len(records) != 1:
+                    raise RuntimeError(f"{case['id']}: expected one DSPy wire request, got {len(records)}")
+                case["dspy_request"] = records[0]
                 rows.append(case)
     finally:
         stream_engine.close()
@@ -352,6 +362,8 @@ def compare(receipt_path, native_path, report=None):
         want = case["dspy"]
         got = row["outcome"]
         same = want["ok"] == got["ok"]
+        if same and case.get("dspy_request") != row.get("request"):
+            same = False
         if same and ("value" in want) != ("value" in got):
             same = False
         if same and "value" in want:

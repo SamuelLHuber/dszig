@@ -6181,7 +6181,7 @@ assistant completions from the 687-request mock recording and the two
 DSPy-recorded gpt-5.6/6-luna live transcripts, then applies seeded mutations:
 truncation, prose/code-fence wrapping, Unicode insertion, malformed chat
 markers, malformed or repaired JSON, type confusions, duplicate/missing/extra
-fields, malformed XML tags and cross-adapter inputs.
+fields, malformed XML tags, Unicode whitespace in opening/closing tag syntax and cross-adapter inputs.
 
 The default gate is 1,000 cases for each fixed seed 0, 1 and 2 (3,000 cases).
 DSPy 3.5.0 executes every case through the real `ChatAdapter.parse`,
@@ -6305,7 +6305,9 @@ text, scalar/list type confusion, reasoning items, tool calls, partial/list/Unic
 arguments and ignored entries. Chat SSE cases vary role omission, usage presence,
 finish reasons, tool-call fragments, Unicode, unknown fields, split data lines,
 comments, malformed chunks, missing/late terminal events and stream error events.
-Successful values compare losslessly; failures compare broad categories rather
+Every loopback request body compares by exact byte count and SHA-256, closing
+the outgoing request-serialization gap for these cases. Successful values
+compare losslessly; failures compare broad categories rather
 than Python exception text, while preserving and comparing the canonical event
 prefix consumed before the failure. Stream events compare event kind, payload
 text/tool fields, finish reason and normalized usage counters. DSZig's sink is

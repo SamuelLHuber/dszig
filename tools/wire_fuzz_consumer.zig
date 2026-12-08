@@ -20,7 +20,7 @@ fn text(row: Value, name: []const u8) ![]const u8 {
     return item.string;
 }
 
-fn outcomeRow(arena: Allocator, id: []const u8, outcome: union(enum) {
+fn outcomeRow(arena: Allocator, id: []const u8, request: Value, outcome: union(enum) {
     value: Value,
     failure: []const u8,
     failure_value: struct { name: []const u8, value: Value },
@@ -43,9 +43,10 @@ fn outcomeRow(arena: Allocator, id: []const u8, outcome: union(enum) {
         },
     }
     var row: Record = .empty;
-    try row.ensureTotalCapacity(arena, 2);
+    try row.ensureTotalCapacity(arena, 3);
     row.putAssumeCapacity("id", .{ .string = id });
     row.putAssumeCapacity("outcome", .{ .object = result });
+    row.putAssumeCapacity("request", request);
     return .{ .object = row };
 }
 
@@ -155,7 +156,12 @@ const Capture = struct {
     }
 };
 
-fn serve(io: std.Io, listener: *std.Io.net.Server, body: []const u8, content_type: []const u8) !void {
+fn hexDigest(arena: Allocator, digest: [32]u8) ![]const u8 {
+    const hex = std.fmt.bytesToHex(digest, .lower);
+    return arena.dupe(u8, &hex);
+}
+
+fn serve(io: std.Io, listener: *std.Io.net.Server, body: []const u8, content_type: []const u8, request_digest: *[32]u8, request_bytes: *usize) !void {
     const socket = try listener.accept(io);
     defer socket.close(io);
     var read_buffer: [8192]u8 = undefined;
@@ -164,9 +170,16 @@ fn serve(io: std.Io, listener: *std.Io.net.Server, body: []const u8, content_typ
     var output = socket.writer(io, &write_buffer);
     var server = std.http.Server.init(&input.interface, &output.interface);
     var request = try server.receiveHead();
-    var body_buffer: [8192]u8 = undefined;
-    const reader = try request.readerExpectContinue(&body_buffer);
-    _ = reader.*.discardRemaining() catch return error.BadRequest;
+    var request_body: [8192]u8 = undefined;
+    const length = request.head.content_length orelse return error.BadRequest;
+    if (length > request_body.len) return error.BadRequest;
+    var transfer_buffer: [1024]u8 = undefined;
+    const reader = try request.readerExpectContinue(&transfer_buffer);
+    try reader.readSliceAll(request_body[0..@intCast(length)]);
+    var hasher: std.crypto.hash.sha2.Sha256 = .init(.{});
+    hasher.update(request_body[0..@intCast(length)]);
+    hasher.final(request_digest);
+    request_bytes.* = @intCast(length);
     try request.respond(body, .{
         .keep_alive = false,
         .extra_headers = &.{.{ .name = "content-type", .value = content_type }},
@@ -201,7 +214,9 @@ fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator
         .max_response_bytes = 4 * 1024 * 1024,
     };
     const content_type: []const u8 = if (std.mem.eql(u8, wire, "sse")) "text/event-stream" else "application/json";
-    var serving = try io.concurrent(serve, .{ io, &listener, body, content_type });
+    var request_digest: [32]u8 = undefined;
+    var request_bytes: usize = 0;
+    var serving = try io.concurrent(serve, .{ io, &listener, body, content_type, &request_digest, &request_bytes });
     defer serving.cancel(io) catch {};
     var lm = provider.lm();
     lm.model_type = if (std.mem.eql(u8, api, "responses")) .responses else .chat;
@@ -228,11 +243,16 @@ fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator
         }
     }
     serving.await(io) catch {};
+    var request_row: Record = .empty;
+    try request_row.ensureTotalCapacity(arena, 2);
+    request_row.putAssumeCapacity("bytes", .{ .integer = @intCast(request_bytes) });
+    request_row.putAssumeCapacity("sha256", .{ .string = try hexDigest(arena, request_digest) });
+    const request_value: Value = .{ .object = request_row };
     if (failure) |name| {
-        if (outcome_value) |value| return outcomeRow(arena, id, .{ .failure_value = .{ .name = name, .value = value } });
-        return outcomeRow(arena, id, .{ .failure = name });
+        if (outcome_value) |value| return outcomeRow(arena, id, request_value, .{ .failure_value = .{ .name = name, .value = value } });
+        return outcomeRow(arena, id, request_value, .{ .failure = name });
     }
-    return outcomeRow(arena, id, .{ .value = outcome_value orelse return error.InvalidReceipt });
+    return outcomeRow(arena, id, request_value, .{ .value = outcome_value orelse return error.InvalidReceipt });
 }
 
 pub fn main(init: std.process.Init) !void {
