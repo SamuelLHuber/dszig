@@ -30,6 +30,11 @@ jobs:
         run: zig build test -Doptimize=${{ matrix.optimize }} --summary all
       - name: Examples
         run: zig build examples -Doptimize=${{ matrix.optimize }} --summary all
+      - name: Benchmark smoke (deterministic digests)
+        if: matrix.os == 'ubuntu-latest' && matrix.optimize == 'ReleaseSafe'
+        run: |
+          zig build -Doptimize=${{ matrix.optimize }} --prefix "$RUNNER_TEMP/perf-install"
+          DSZIG_PERF_OPTIMIZE=${{ matrix.optimize }} python3 tools/dspy_reference/perf_bench.py "$RUNNER_TEMP/perf-install/bin/perf_bench" 2 "$RUNNER_TEMP/perf.json" > "$RUNNER_TEMP/perf.md"
 
   devenv:
     name: devenv test (incl. DSPy 3.5.0 cross-check) / ${{ matrix.os }}
