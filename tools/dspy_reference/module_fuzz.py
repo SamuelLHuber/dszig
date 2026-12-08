@@ -87,6 +87,16 @@ def error_outcome(exc):
     return "other:" + type(exc).__name__
 
 
+def module_error(exc):
+    if isinstance(exc, ValueError):
+        text = str(exc)
+        if text.startswith("ReAct failed to produce final outputs after") and text.endswith("no submit call."):
+            return "react_no_submit"
+        if text.startswith("ReAct failed to produce final outputs after") and "submit failed." in text:
+            return "react_submit_failed"
+    return error_outcome(exc)
+
+
 def hash_part(hasher, text):
     data = text.encode("utf-8")
     hasher.update(len(data).to_bytes(8, "big"))
@@ -401,7 +411,7 @@ def run_react(case):
         }
         return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+        return {"ok": False, "error": module_error(exc), "consumed": len(lm.calls)}
 
 
 def answer_completion(answer):
@@ -941,11 +951,12 @@ def compare(args):
         expected = case["dspy"]
         actual = row["outcome"]
         same_success = expected["ok"] and actual.get("ok") and canonical(actual.get("value")) == expected["value"]
-        # Adapter parse failure is a public cross-language category. Other
-        # Python exception classes are not Zig's public error interface, so
-        # those remain broad; consumed calls and request hashes are exact.
+        # Adapter parse and ReAct terminal failures are public cross-language
+        # categories. Other Python exception classes are not Zig's public error
+        # interface, so those remain broad; consumed calls and request hashes are exact.
+        exact_errors = {"adapter_parse", "react_no_submit", "react_submit_failed"}
         same_failure = (not expected["ok"] and not actual.get("ok") and
-                        (expected["error"] != "adapter_parse" or actual.get("error") == "adapter_parse"))
+                        (expected["error"] not in exact_errors or actual.get("error") == expected["error"]))
         same_consumption = actual.get("consumed") == expected["consumed"]
         same_requests = actual.get("request_hashes") == case["request_hashes"]
         same_error_count = ("error_count" not in expected and "error_count" not in actual) or actual.get("error_count") == expected.get("error_count")
