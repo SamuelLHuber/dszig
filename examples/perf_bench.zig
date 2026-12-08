@@ -1,4 +1,4 @@
-//! Longitudinal adapter, cache and loopback-wire microbenchmarks.
+//! Longitudinal adapter, cache, parallel, persistence and loopback-wire microbenchmarks.
 //! Coordinated by tools/dspy_reference/perf_bench.py; emits raw repetition
 //! arrays so reports can calculate p50/p99/p100 without losing evidence.
 const std = @import("std");

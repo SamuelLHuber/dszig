@@ -74,7 +74,7 @@ in
       python3 tools/dspy_reference/bench_report.py "$out/dszig.json" "$out/dspy.json"
       (cd tools/dspy_reference && uv run --locked media_bench.py ../../zig-out/fast/bin/media_bench "''${DSZIG_MEDIA_BENCH_REPS:-3}") | tee "$out/media.txt"
     '';
-    # Longitudinal microbenchmarks: adapter formatting/parsing, cache behavior and loopback wire codec.
+    # Longitudinal microbenchmarks: adapter, cache, parallel, persistence and loopback wire codec.
     dz-perf.exec = ''
       set -euo pipefail
       out="''${DSZIG_PERF_OUT:-zig-out/bench}"

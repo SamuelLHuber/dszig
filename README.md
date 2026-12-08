@@ -4604,7 +4604,7 @@ startup, so it never grows and a run that outgrows it fails with
 buffer are not resident, so they do not show in RSS.
 Measured 2026-12-07 on an 8-vCPU Intel Xeon Linux VM:
 
-Transcript: `tests/fixtures/dspy_3_5_0_mock_suite.json`, 687 LM calls; DSZig fast x20, dspy 3.5.0 (Python 3.11.17) x5. Medians; no network.
+Transcript: `tests/fixtures/dspy_3_5_0_mock_suite.json`, 687 LM calls; DSZig fast x20, dspy 3.5.0 (Python 3.11.17) x5. Medians; no network. Per-call p100 rows are worst single observed inter-call gaps in finite runs and are noise-sensitive, not stable distributional bounds.
 
 | Segment | DSPy ms | DSZig ms | Speedup |
 |---|---:|---:|---:|
@@ -4706,38 +4706,40 @@ digests, wire byte counts and wire SHA-256 must always reproduce exactly. CI
 runs a two-repetition benchmark smoke on Ubuntu ReleaseSafe to keep the harness
 and deterministic digests executable; that smoke is not a performance trend
 result.
-Measured in this workspace on 2026-12-08:
+Measured in this workspace on 2026-12-08 from the ReleaseFast binary at commit `1444641a0747a025f60c315b65c86daa852a448d`:
 
 | Benchmark | Case | p50 ms | p99 ms | p100 ms | Median peak heap B | Median alloc count | Median alloc bytes |
 |---|---|---:|---:|---:|---:|---:|---:|
-| adapter | `chat_simple_h0` | 0.001 | n/a | 0.002 | 3,554 | 4 | 3,862 |
-| adapter | `chat_simple_h10` | 0.004 | n/a | 0.005 | 24,774 | 9 | 32,430 |
-| adapter | `chat_simple_h100` | 0.072 | n/a | 0.213 | 135,594 | 13 | 171,704 |
-| adapter | `chat_nested_h10` | 0.006 | n/a | 0.007 | 28,668 | 10 | 40,374 |
-| adapter | `json_simple_h0` | 0.001 | n/a | 0.002 | 5,916 | 5 | 6,224 |
-| adapter | `json_simple_h10` | 0.005 | n/a | 0.006 | 15,410 | 7 | 17,408 |
-| adapter | `json_simple_h100` | 0.068 | n/a | 0.069 | 210,258 | 16 | 267,684 |
-| adapter | `json_nested_h10` | 0.005 | n/a | 0.006 | 28,236 | 9 | 36,684 |
-| adapter | `xml_simple_h0` | 0.002 | n/a | 0.003 | 6,596 | 6 | 8,594 |
-| adapter | `xml_simple_h10` | 0.006 | n/a | 0.006 | 26,872 | 7 | 27,180 |
-| adapter | `xml_simple_h100` | 0.066 | n/a | 0.083 | 190,778 | 9 | 191,086 |
-| adapter | `xml_nested_h10` | 0.006 | n/a | 0.007 | 26,842 | 7 | 27,150 |
+| adapter | `chat_simple_h0` | 0.001 | n/a | 0.001 | 5,160 | 4 | 6,294 |
+| adapter | `chat_simple_h10` | 0.003 | n/a | 0.004 | 14,636 | 8 | 25,838 |
+| adapter | `chat_simple_h100` | 0.059 | n/a | 0.067 | 203,280 | 14 | 254,166 |
+| adapter | `chat_nested_h10` | 0.004 | n/a | 0.005 | 26,088 | 8 | 32,288 |
+| adapter | `json_simple_h0` | 0.001 | n/a | 0.002 | 4,348 | 3 | 4,348 |
+| adapter | `json_simple_h10` | 0.003 | n/a | 0.004 | 24,278 | 5 | 24,278 |
+| adapter | `json_simple_h100` | 0.063 | n/a | 0.076 | 138,038 | 12 | 209,818 |
+| adapter | `json_nested_h10` | 0.004 | n/a | 0.019 | 26,434 | 6 | 32,888 |
+| adapter | `xml_simple_h0` | 0.001 | n/a | 0.001 | 2,798 | 3 | 2,798 |
+| adapter | `xml_simple_h10` | 0.004 | n/a | 0.005 | 21,684 | 13 | 60,242 |
+| adapter | `xml_simple_h100` | 0.050 | n/a | 0.055 | 126,520 | 15 | 165,078 |
+| adapter | `xml_nested_h10` | 0.004 | n/a | 0.005 | 25,908 | 8 | 34,910 |
 | cache | `cache_key_1024B` | 0.006 | n/a | 0.006 | 0 | 0 | 0 |
-| cache | `cache_key_1048576B` | 4.013 | n/a | 5.047 | 0 | 0 | 0 |
-| cache | `cache_key_8388608B` | 34.075 | n/a | 42.095 | 0 | 0 | 0 |
+| cache | `cache_key_1048576B` | 3.616 | n/a | 3.714 | 0 | 0 | 0 |
+| cache | `cache_key_8388608B` | 28.976 | n/a | 29.419 | 0 | 0 | 0 |
 | cache | `cache_hit` | 0.003 | n/a | 0.003 | 1,212 | 1 | 1,212 |
-| cache | `cache_eviction_128_to_64` | 0.722 | n/a | 0.881 | 481,556 | 25 | 1,163,476 |
-| cache | `cache_dump_load_32` | 0.388 | n/a | 0.480 | 984,658 | 20 | 1,206,634 |
-| parallel | `parallel_serial` | 12.786 | n/a | 12.951 | 0 | 0 | 0 |
-| parallel | `parallel_workers_1` | 13.054 | n/a | 13.575 | 0 | 0 | 0 |
-| parallel | `parallel_workers_4` | 3.592 | n/a | 4.304 | 0 | 0 | 0 |
-| parallel | `parallel_workers_16` | 3.306 | n/a | 4.547 | 0 | 0 | 0 |
-| persistence | `program_save_load_d0` | 0.003 | n/a | 0.005 | 11,944 | 12 | 35,442 |
-| persistence | `program_save_load_d10` | 0.008 | n/a | 0.009 | 27,316 | 10 | 47,552 |
-| persistence | `program_save_load_d100` | 0.077 | n/a | 0.078 | 174,044 | 8 | 203,438 |
-| wire | `wire-in-1024-out-1024` | 0.787 | n/a | 4.595 | 82,522 | 7 | 85,282 |
-| wire | `wire-in-8388608-out-1024` | 76.702 | n/a | 84.261 | 12,592,896 | 5 | 12,595,656 |
-| wire | `wire-in-1024-out-1048576` | 7.346 | n/a | 9.409 | 11,676,426 | 11 | 11,679,186 |
+| cache | `cache_eviction_128_to_64` | 0.564 | n/a | 0.602 | 481,556 | 25 | 1,163,476 |
+| cache | `cache_dump_load_32` | 0.365 | n/a | 0.379 | 993,918 | 24 | 2,468,798 |
+| parallel | `parallel_serial` | 12.700 | n/a | 12.779 | 0 | 0 | 0 |
+| parallel | `parallel_workers_1` | 22.917 | n/a | 33.033 | 0 | 0 | 0 |
+| parallel | `parallel_workers_4` | 3.590 | n/a | 3.700 | 0 | 0 | 0 |
+| parallel | `parallel_workers_16` | 2.039 | n/a | 3.354 | 0 | 0 | 0 |
+| persistence | `program_save_load_d0` | 0.003 | n/a | 0.005 | 12,110 | 13 | 38,582 |
+| persistence | `program_save_load_d10` | 0.008 | n/a | 0.009 | 25,972 | 20 | 111,104 |
+| persistence | `program_save_load_d100` | 0.075 | n/a | 0.075 | 183,796 | 49 | 1,992,842 |
+| wire | `wire-in-1024-out-1024` | 0.560 | n/a | 1.031 | 81,516 | 7 | 84,232 |
+| wire | `wire-in-8388608-out-1024` | 56.858 | n/a | 60.086 | 12,592,536 | 5 | 12,595,252 |
+| wire | `wire-in-1024-out-1048576` | 7.039 | n/a | 7.554 | 12,759,474 | 11 | 12,762,190 |
+
+Note: with 7 measured repetitions, p99 is omitted as not meaningful and p100 is only the worst observed sample, not a stable distributional bound. Use 100+ repetitions for p99 trend decisions; treat p100 as noise-sensitive.
 
 Real-model accuracy and latency come from the live transcripts (see Real
 inference); there the model dominates latency in both runtimes.
