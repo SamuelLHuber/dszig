@@ -111,7 +111,10 @@ def markdown(benchmarks, reps):
             )
     if reps < 30:
         print()
-        print(f"Note: with {reps} measured repetitions, p99 is a small-sample order statistic and p100 is the observed maximum, not a stable distributional bound. Use 30+ repetitions for percentile trend decisions.")
+        print(
+            f"Note: with {reps} measured repetitions, p99 is a small-sample order statistic and p100 is the observed maximum, "
+            "not a stable distributional bound. Use 30+ repetitions for percentile trend decisions."
+        )
 
 
 def main():
