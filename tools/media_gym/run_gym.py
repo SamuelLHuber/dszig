@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run DSZig's concurrent multimodal stress harness against a local server."""
-import argparse, datetime, hashlib, json, os, platform, statistics, subprocess, threading
+import argparse, datetime, hashlib, json, os, platform, statistics, subprocess, sys, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 class Server(ThreadingHTTPServer):
@@ -47,6 +47,7 @@ def main():
     server=Server(('127.0.0.1',0),Handler)
     thread=threading.Thread(target=server.serve_forever,daemon=True); thread.start()
     base=f'http://127.0.0.1:{server.server_port}/v1'
+    errors=0
     out={'counts':args.counts.split(','),'reps':args.reps,'generated_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'machine':{'platform':platform.platform(),'machine':platform.machine(),'logical_cpus':os.cpu_count()},'cases':[]}
     try:
       for mode in args.modes.split(','):
@@ -54,6 +55,7 @@ def main():
         before=len(STATE.snapshot())
         proc=subprocess.run([args.binary,base,args.manifest,mode,size,args.counts,str(args.reps)],text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         if proc.returncode:
+            errors+=1
             out['cases'].append({'mode':mode,'size_class':size,'error':proc.stderr[-2000:]})
             continue
         case=json.loads(proc.stdout)
@@ -70,4 +72,5 @@ def main():
     finally:
       server.shutdown(); server.server_close(); thread.join(timeout=2)
     print(json.dumps(out,indent=2)+'\n')
-if __name__=='__main__': main()
+    return 1 if errors else 0
+if __name__=='__main__': sys.exit(main())
