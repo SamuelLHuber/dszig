@@ -93,11 +93,30 @@ def run_mode(binary, mode, reps, base_url=None):
     return json.loads(proc.stdout)
 
 
-def commit_sha():
+def git_stdout(arguments):
     try:
-        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+        return subprocess.check_output(["git"] + arguments, text=True, stderr=subprocess.DEVNULL).strip()
     except Exception:
-        return "unknown"
+        return ""
+
+
+def revision_metadata(binary):
+    commit = git_stdout(["rev-parse", "HEAD"]) or "unknown"
+    dirty = bool(git_stdout(["status", "--porcelain"]))
+    with open(binary, "rb") as artifact_binary:
+        binary_digest = hashlib.sha256(artifact_binary.read()).hexdigest()
+    try:
+        zig_version = subprocess.check_output(["zig", "version"], text=True, stderr=subprocess.DEVNULL).strip()
+    except Exception:
+        zig_version = "unknown"
+    return {
+        "commit": commit,
+        "dirty": dirty,
+        "label": commit if not dirty else f"{commit}+dirty",
+        "zig_version": zig_version,
+        "optimize_mode": os.environ.get("DSZIG_PERF_OPTIMIZE", "unknown"),
+        "binary_sha256": binary_digest,
+    }
 
 
 def markdown(benchmarks, reps):
@@ -108,15 +127,16 @@ def markdown(benchmarks, reps):
             seconds = case["seconds"]
             print(
                 f"| {benchmark['benchmark']} | `{case['name']}` | "
-                f"{pct(seconds, 0.5) * 1e3:.3f} | {pct(seconds, 0.99) * 1e3:.3f} | {pct(seconds, 1.0) * 1e3:.3f} | "
+                f"{pct(seconds, 0.5) * 1e3:.3f} | "
+                f"{(format(case['seconds_p99'] * 1e3, '.3f') if case['seconds_p99'] is not None else 'n/a')} | {case['seconds_p100'] * 1e3:.3f} | "
                 f"{statistics.median(case['heap_peak_bytes']):,.0f} | "
                 f"{statistics.median(case['allocation_counts']):,.0f} | {statistics.median(case['allocation_bytes']):,.0f} |"
             )
-    if reps < 30:
+    if reps < 100:
         print()
         print(
-            f"Note: with {reps} measured repetitions, p99 is a small-sample order statistic and p100 is the observed maximum, "
-            "not a stable distributional bound. Use 30+ repetitions for percentile trend decisions."
+            f"Note: with {reps} measured repetitions, p99 is omitted as not meaningful and p100 is only the worst observed sample, "
+            "not a stable distributional bound. Use 100+ repetitions for p99 trend decisions; treat p100 as noise-sensitive."
         )
 
 
@@ -159,15 +179,17 @@ def main():
     for benchmark in benchmarks:
         for case in benchmark["cases"]:
             case["seconds_p50"] = pct(case["seconds"], 0.5)
-            case["seconds_p99"] = pct(case["seconds"], 0.99)
+            case["seconds_p99"] = pct(case["seconds"], 0.99) if reps >= 100 else None
             case["seconds_p100"] = pct(case["seconds"], 1.0)
+            case["p99_meaningful"] = reps >= 100
             case["heap_peak_bytes_median"] = statistics.median(case["heap_peak_bytes"])
+            case["heap_peak_bytes_max"] = max(case["heap_peak_bytes"])
             case["allocation_count_median"] = statistics.median(case["allocation_counts"])
             case["allocation_bytes_median"] = statistics.median(case["allocation_bytes"])
 
     artifact = {
-        "schema_version": 1,
-        "commit": commit_sha(),
+        "schema_version": 2,
+        "revision": revision_metadata(binary),
         "reps": reps,
         "machine": {"platform": platform.platform(), "machine": platform.machine(), "cpu_count": os.cpu_count()},
         "workloads": {

@@ -80,7 +80,7 @@ in
       out="''${DSZIG_PERF_OUT:-zig-out/bench}"
       mkdir -p "$out"
       zig build -Doptimize=ReleaseFast --prefix zig-out/fast
-      python3 tools/dspy_reference/perf_bench.py zig-out/fast/bin/perf_bench "''${DSZIG_PERF_REPS:-7}" "$out/perf.json" | tee "$out/perf.md"
+      DSZIG_PERF_OPTIMIZE=ReleaseFast python3 tools/dspy_reference/perf_bench.py zig-out/fast/bin/perf_bench "''${DSZIG_PERF_REPS:-7}" "$out/perf.json" | tee "$out/perf.md"
     '';
     # Fails when DSPy exports a name or changes a source file that features.json has not reviewed.
     dz-upstream.exec = ''(cd tools/dspy_reference && uv run --locked upstream_report.py)'';
