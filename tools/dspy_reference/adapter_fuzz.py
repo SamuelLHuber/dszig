@@ -190,7 +190,7 @@ def mutate_json_text(text, signature, rng):
 
 def mutate_xml(text, signature, rng):
     fields = FIELD_NAMES[signature]
-    choice = rng.randrange(10)
+    choice = rng.randrange(12)
     if choice == 0:
         return "xml_truncate", text[:max(0, len(text) - rng.randrange(1, min(20, len(text)) + 1))]
     if choice == 1:
@@ -212,6 +212,14 @@ def mutate_xml(text, signature, rng):
         return "xml_extra_field", text + "\n<unexpected>extra</unexpected>"
     if choice == 7:
         return "xml_bad_item", text.replace("<item>", "<item", 1)
+    if choice == 8:
+        field = rng.choice(fields)
+        space = rng.choice(["\u2028", "\u3000"])
+        return "xml_unicode_close_space", text.replace(f"</{field}>", f"</{field}{space}>", 1)
+    if choice == 9:
+        field = rng.choice(fields)
+        space = rng.choice(["\u2028", "\u3000"])
+        return "xml_unicode_open_space", text.replace(f"<{field}>", f"<{field}{space}>", 1)
     return mutate_generic(text, rng)
 
 

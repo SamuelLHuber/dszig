@@ -550,8 +550,10 @@ const Opening = struct { name: []const u8, key: []const u8, end: usize, self_clo
 
 const whitespace = unicode.whitespaceEnd;
 
-/// XML production whitespace inside tags. Outer framing intentionally uses
-/// Python/Unicode whitespace, but DSPy's tag regex only admits ASCII XML space.
+/// XML production whitespace inside opening tags. Python's regex admits
+/// Unicode whitespace, but `ElementTree.fromstring` then enforces XML's ASCII
+/// production whitespace for the opening tag. Closing tags are matched only by
+/// Python's Unicode-aware regex and do not go through ElementTree.
 fn xmlWhitespaceEnd(text: []const u8, start: usize) usize {
     var pos = start;
     while (pos < text.len) : (pos += 1) {
@@ -576,7 +578,7 @@ fn closeEnd(text: []const u8, start: usize, name: []const u8, multiline: bool) ?
     pos += name.len;
     if (multiline) {
         while (pos < text.len and (text[pos] == ' ' or text[pos] == '\t')) pos += 1;
-    } else pos = xmlWhitespaceEnd(text, pos);
+    } else pos = unicode.whitespaceEnd(text, pos);
     if (pos >= text.len or text[pos] != '>') return null;
     pos += 1;
     if (!multiline) return pos;
@@ -1119,7 +1121,7 @@ test "XML Unicode framing whitespace is trimmed without stripping multiline cont
     try testing.expectEqualStrings("\u{2003}A\u{2003}", literal.get("answer").?.string);
 }
 
-test "XML Unicode whitespace is framing but not tag syntax" {
+test "XML Unicode whitespace is framing and closing-tag syntax" {
     var memory: std.heap.ArenaAllocator = .init(testing.allocator);
     defer memory.deinit();
     const arena = memory.allocator();
@@ -1133,7 +1135,10 @@ test "XML Unicode whitespace is framing but not tag syntax" {
     const framed = try XmlAdapter.parse(arena, view, "\u{2028}<answer>A</answer>\u{2028}");
     try testing.expectEqualStrings("A", framed.get("answer").?.string);
     try testing.expectError(error.AdapterParse, XmlAdapter.parse(arena, view, "<answer\u{2028}>A</answer>"));
-    try testing.expectError(error.AdapterParse, XmlAdapter.parse(arena, view, "<answer>A</answer\u{2028}>"));
+    const unicode_close = try XmlAdapter.parse(arena, view, "<answer>A</answer\u{2028}>");
+    try testing.expectEqualStrings("A", unicode_close.get("answer").?.string);
+    const ideographic_close = try XmlAdapter.parse(arena, view, "<answer>A</answer\u{3000}>");
+    try testing.expectEqualStrings("A", ideographic_close.get("answer").?.string);
 }
 
 test "XML nullable self closing empty string and omitted optional are distinct" {
