@@ -1,0 +1,145 @@
+{
+  "media": [
+    {
+      "bytes": 1048576,
+      "wire_bytes": {
+        "dspy": [
+          1398942,
+          1398942,
+          1398942
+        ],
+        "dszig": [
+          1398942,
+          1398942,
+          1398942
+        ]
+      },
+      "wire_sha256": {
+        "dspy": [
+          "f5969c25f6e283bfbf3dacf85ef09227c79ba5e9e309ee153cc09a93852397ee"
+        ],
+        "dszig": [
+          "f5969c25f6e283bfbf3dacf85ef09227c79ba5e9e309ee153cc09a93852397ee"
+        ]
+      },
+      "dspy": {
+        "median_seconds": 0.037143677499443584,
+        "median_heap_peak_bytes": 8407886.0,
+        "total_seconds": [
+          0.03839764999975159,
+          0.035889704999135574
+        ],
+        "heap_peak_bytes": [
+          8407874,
+          8407898
+        ]
+      },
+      "dszig": {
+        "median_seconds": 0.037033946,
+        "median_heap_peak_bytes": 2137006.0,
+        "total_seconds": [
+          0.037970352,
+          0.03609754
+        ],
+        "heap_peak_bytes": [
+          2137006,
+          2137006
+        ]
+      }
+    },
+    {
+      "bytes": 8388608,
+      "wire_bytes": {
+        "dspy": [
+          11185650,
+          11185650,
+          11185650
+        ],
+        "dszig": [
+          11185650,
+          11185650,
+          11185650
+        ]
+      },
+      "wire_sha256": {
+        "dspy": [
+          "099ba94ec56268ac84d3eb5a44a2fc5eb65078d13c1157b04b54a5352a2efb0b"
+        ],
+        "dszig": [
+          "099ba94ec56268ac84d3eb5a44a2fc5eb65078d13c1157b04b54a5352a2efb0b"
+        ]
+      },
+      "dspy": {
+        "median_seconds": 0.30361565400016843,
+        "median_heap_peak_bytes": 67128254.0,
+        "total_seconds": [
+          0.29989985700012767,
+          0.3073314510002092
+        ],
+        "heap_peak_bytes": [
+          67128346,
+          67128162
+        ]
+      },
+      "dszig": {
+        "median_seconds": 0.2782153375,
+        "median_heap_peak_bytes": 16817068.0,
+        "total_seconds": [
+          0.291951427,
+          0.264479248
+        ],
+        "heap_peak_bytes": [
+          16817068,
+          16817068
+        ]
+      }
+    },
+    {
+      "bytes": 33554432,
+      "wire_bytes": {
+        "dspy": [
+          44740082,
+          44740082,
+          44740082
+        ],
+        "dszig": [
+          44740082,
+          44740082,
+          44740082
+        ]
+      },
+      "wire_sha256": {
+        "dspy": [
+          "6104791df720892a894389f4eda4b3f81e8ece73816cc012a0a542738f592707"
+        ],
+        "dszig": [
+          "6104791df720892a894389f4eda4b3f81e8ece73816cc012a0a542738f592707"
+        ]
+      },
+      "dspy": {
+        "median_seconds": 1.2987479115008682,
+        "median_heap_peak_bytes": 268454586.0,
+        "total_seconds": [
+          1.2571809260007285,
+          1.340314897001008
+        ],
+        "heap_peak_bytes": [
+          268454786,
+          268454386
+        ]
+      },
+      "dszig": {
+        "median_seconds": 1.097784437,
+        "median_heap_peak_bytes": 67148716.0,
+        "total_seconds": [
+          1.074408898,
+          1.121159976
+        ],
+        "heap_peak_bytes": [
+          67148716,
+          67148716
+        ]
+      }
+    }
+  ]
+}

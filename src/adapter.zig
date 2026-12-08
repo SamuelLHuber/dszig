@@ -124,7 +124,8 @@ pub const Adapter = enum {
 
     pub fn formatWithHistoryRenames(adapter: Adapter, arena: Allocator, view: View, demos: []const Record, inputs: *const Record, renames: []const HistoryRename) Error![]Message {
         var messages: std.ArrayList(Message) = .empty;
-        try messages.append(arena, .{ .role = .system, .content = .{ .text = try systemMessage(adapter, arena, view) } });
+        const xml_structure = if (adapter == .xml) try @import("xml.zig").XmlAdapter.fieldStructure(arena, view.outputs) else null;
+        try messages.append(arena, .{ .role = .system, .content = .{ .text = try systemMessage(adapter, arena, view, xml_structure) } });
         try formatDemos(adapter, arena, view, demos, &messages);
         if (adapter == .two_step) {
             try messages.append(arena, .{ .role = .user, .content = try renderedContent(arena, try twoStepFields(arena, view.inputs, inputs, "")) });
@@ -146,7 +147,7 @@ pub const Adapter = enum {
             const history = try History.fromValue(arena, history_value);
             try messages.appendSlice(arena, try history.formatWithRenames(adapter, arena, current_view, renames));
         }
-        const content = try userMessageContent(adapter, arena, current_view, inputs, "", true);
+        const content = try userMessageContent(adapter, arena, current_view, inputs, "", true, xml_structure);
         if (!content.isEmpty()) try messages.append(arena, .{ .role = .user, .content = content });
         return messages.items;
     }
@@ -257,9 +258,9 @@ fn twoStepSystem(arena: Allocator, view: View) Error![]const u8 {
     var aw: Writer.Allocating = .init(arena);
     const w = &aw.writer;
     w.writeAll("You are a helpful assistant that can solve tasks based on user input.\nAs input, you will be provided with:\n") catch return error.OutOfMemory;
-    try writeStripped(arena, w, fieldDescriptions, view.inputs);
+    try writeStripped(&aw, fieldDescriptions, view.inputs);
     w.writeAll("\nYour outputs must contain:\n") catch return error.OutOfMemory;
-    try writeStripped(arena, w, fieldDescriptions, view.outputs);
+    try writeStripped(&aw, fieldDescriptions, view.outputs);
     w.writeAll("\nYou should lay out your outputs in detail so that your answer can be understood by another agent") catch return error.OutOfMemory;
     if (view.instructions.len > 0) {
         w.writeAll("\nSpecific instructions: ") catch return error.OutOfMemory;
@@ -290,16 +291,16 @@ const incomplete_demo_prefix = "This is an example of the task, though some inpu
 const missing_incomplete = "Not supplied for this particular example. ";
 const missing_complete = "Not supplied for this conversation history message. ";
 
-fn systemMessage(adapter: Adapter, arena: Allocator, view: View) Error![]const u8 {
+fn systemMessage(adapter: Adapter, arena: Allocator, view: View, xml_structure: ?[]const u8) Error![]const u8 {
     if (adapter == .two_step) return twoStepSystem(arena, view);
     var aw: Writer.Allocating = .init(arena);
     const w = &aw.writer;
     writeAll(w, "Your input fields are:\n") catch return error.OutOfMemory;
-    try writeStripped(arena, w, fieldDescriptions, view.inputs);
+    try writeStripped(&aw, fieldDescriptions, view.inputs);
     writeAll(w, "\nYour output fields are:\n") catch return error.OutOfMemory;
-    try writeStripped(arena, w, fieldDescriptions, view.outputs);
+    try writeStripped(&aw, fieldDescriptions, view.outputs);
     writeAll(w, "\n") catch return error.OutOfMemory;
-    try writeStrippedStructure(adapter, arena, w, view);
+    try writeStrippedStructure(adapter, arena, &aw, view, xml_structure);
     writeAll(w, "\n") catch return error.OutOfMemory;
     try taskDescription(arena, w, view.instructions);
     return aw.written();
@@ -310,14 +311,22 @@ fn writeAll(w: *Writer, s: []const u8) Writer.Error!void {
 }
 
 fn writeStripped(
-    arena: Allocator,
-    w: *Writer,
+    aw: *Writer.Allocating,
     comptime render: fn (*Writer, []const Field) pyjson.Error!void,
     fields: []const Field,
 ) Error!void {
-    var aw: Writer.Allocating = .init(arena);
+    const start = aw.writer.end;
     render(&aw.writer, fields) catch |err| return mapWriteError(err);
-    w.writeAll(value.pyStrip(aw.written())) catch return error.OutOfMemory;
+    stripWrittenSince(aw, start);
+}
+
+/// Apply Python strip to the bytes written after `start`, moving the leading
+/// boundary inside the allocation instead of rendering through a second copy.
+fn stripWrittenSince(aw: *Writer.Allocating, start: usize) void {
+    const written = aw.writer.buffer[start..aw.writer.end];
+    const stripped = value.pyStrip(written);
+    if (stripped.ptr != written.ptr) std.mem.copyForwards(u8, written[0..stripped.len], stripped);
+    aw.writer.end = start + stripped.len;
 }
 
 pub fn mapWriteError(err: pyjson.Error) Error {
@@ -331,7 +340,7 @@ pub fn mapWriteError(err: pyjson.Error) Error {
 /// `get_field_description_string(fields)`.
 pub fn fieldDescriptionString(arena: Allocator, fields: []const Field) Error![]const u8 {
     var aw: Writer.Allocating = .init(arena);
-    try writeStripped(arena, &aw.writer, fieldDescriptions, fields);
+    try writeStripped(&aw, fieldDescriptions, fields);
     return aw.written();
 }
 
@@ -360,14 +369,33 @@ pub fn fieldSchema(arena: Allocator, field: Field) Error!Value {
             else => error.AdapterParse,
         };
     }
-    const source: []const u8 = switch (field.kind) {
-        .str => "{\"type\":\"string\"}",
-        .boolean => "{\"type\":\"boolean\"}",
-        .int => "{\"type\":\"integer\"}",
-        .float => "{\"type\":\"number\"}",
-        .str_list => "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
-        .json_object => "{\"type\":\"object\",\"additionalProperties\":true}",
-        .str_dict => "{\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}",
+    switch (field.kind) {
+        .str, .boolean, .int, .float => return typeSchema(arena, switch (field.kind) {
+            .str => "string",
+            .boolean => "boolean",
+            .int => "integer",
+            .float => "number",
+            else => unreachable,
+        }),
+        .str_list => {
+            const items = try typeSchema(arena, "string");
+            var out: Record = .empty;
+            try out.ensureTotalCapacity(arena, 2);
+            out.putAssumeCapacity("type", .{ .string = "array" });
+            out.putAssumeCapacity("items", items);
+            return .{ .object = out };
+        },
+        .json_object, .str_dict => {
+            const additional: Value = if (field.kind == .json_object)
+                .{ .bool = true }
+            else
+                try typeSchema(arena, "string");
+            var out: Record = .empty;
+            try out.ensureTotalCapacity(arena, 2);
+            out.putAssumeCapacity("type", .{ .string = "object" });
+            out.putAssumeCapacity("additionalProperties", additional);
+            return .{ .object = out };
+        },
         .literal => {
             var out: Record = .empty;
             if (field.literals.len == 1) {
@@ -381,11 +409,14 @@ pub fn fieldSchema(arena: Allocator, field: Field) Error!Value {
             return .{ .object = out };
         },
         .json => unreachable,
-    };
-    return std.json.parseFromSliceLeaky(Value, arena, source, .{}) catch |err| switch (err) {
-        error.OutOfMemory => error.OutOfMemory,
-        else => error.AdapterParse,
-    };
+    }
+}
+
+fn typeSchema(arena: Allocator, type_name: []const u8) Error!Value {
+    var out: Record = .empty;
+    try out.ensureTotalCapacity(arena, 1);
+    out.putAssumeCapacity("type", .{ .string = type_name });
+    return .{ .object = out };
 }
 
 /// JSONAdapter chooses a provider format before execution, never by retrying an
@@ -590,48 +621,48 @@ pub fn translateFieldType(w: *Writer, f: Field, is_input: bool) Writer.Error!voi
 }
 
 /// `format_field_with_value` (user role) over the translated field types.
-fn structureFields(arena: Allocator, w: *Writer, fields: []const Field, is_input: bool) Error!void {
-    var aw: Writer.Allocating = .init(arena);
-    const iw = &aw.writer;
+fn structureFields(aw: *Writer.Allocating, fields: []const Field, is_input: bool) Error!void {
+    const start = aw.writer.end;
+    const w = &aw.writer;
     for (fields, 0..) |f, i| {
-        if (i > 0) iw.writeAll("\n\n") catch return error.OutOfMemory;
-        iw.print("[[ ## {s} ## ]]\n", .{f.name}) catch return error.OutOfMemory;
-        translateFieldType(iw, f, is_input) catch return error.OutOfMemory;
+        if (i > 0) w.writeAll("\n\n") catch return error.OutOfMemory;
+        w.print("[[ ## {s} ## ]]\n", .{f.name}) catch return error.OutOfMemory;
+        translateFieldType(w, f, is_input) catch return error.OutOfMemory;
     }
-    w.writeAll(value.pyStrip(aw.written())) catch return error.OutOfMemory;
+    stripWrittenSince(aw, start);
 }
 
-fn writeStrippedStructure(adapter: Adapter, arena: Allocator, w: *Writer, view: View) Error!void {
+fn writeStrippedStructure(adapter: Adapter, arena: Allocator, aw: *Writer.Allocating, view: View, xml_structure: ?[]const u8) Error!void {
     if (adapter == .xml) {
-        w.writeAll(try XmlAdapter.fieldStructure(arena, view.outputs)) catch return error.OutOfMemory;
+        aw.writer.writeAll(xml_structure orelse try XmlAdapter.fieldStructure(arena, view.outputs)) catch return error.OutOfMemory;
         return;
     }
-    var aw: Writer.Allocating = .init(arena);
-    const sw = &aw.writer;
-    sw.writeAll("All interactions will be structured in the following way, with the appropriate values filled in.\n\n") catch
+    const strip_start = aw.writer.end;
+    const w = &aw.writer;
+    w.writeAll("All interactions will be structured in the following way, with the appropriate values filled in.\n\n") catch
         return error.OutOfMemory;
     switch (adapter) {
         .xml, .two_step => unreachable,
         .chat => {
-            try structureFields(arena, sw, view.inputs, true);
-            sw.writeAll("\n\n") catch return error.OutOfMemory;
-            try structureFields(arena, sw, view.outputs, false);
-            sw.writeAll("\n\n[[ ## completed ## ]]\n") catch return error.OutOfMemory;
+            try structureFields(aw, view.inputs, true);
+            w.writeAll("\n\n") catch return error.OutOfMemory;
+            try structureFields(aw, view.outputs, false);
+            w.writeAll("\n\n[[ ## completed ## ]]\n") catch return error.OutOfMemory;
         },
         .json => {
-            sw.writeAll("Inputs will have the following structure:\n\n") catch return error.OutOfMemory;
-            try structureFields(arena, sw, view.inputs, true);
-            sw.writeAll("\n\nOutputs will be a JSON object with the following fields.\n\n") catch return error.OutOfMemory;
+            w.writeAll("Inputs will have the following structure:\n\n") catch return error.OutOfMemory;
+            try structureFields(aw, view.inputs, true);
+            w.writeAll("\n\nOutputs will be a JSON object with the following fields.\n\n") catch return error.OutOfMemory;
             var record: Record = .empty;
             for (view.outputs) |f| {
                 var fw: Writer.Allocating = .init(arena);
                 translateFieldType(&fw.writer, f, false) catch return error.OutOfMemory;
                 try record.put(arena, f.name, .{ .string = fw.written() });
             }
-            pyjson.writeJson(sw, .{ .object = record }, .indent2) catch |err| return mapWriteError(err);
+            pyjson.writeJson(w, .{ .object = record }, .indent2) catch |err| return mapWriteError(err);
         },
     }
-    w.writeAll(value.pyStrip(aw.written())) catch return error.OutOfMemory;
+    stripWrittenSince(aw, strip_start);
 }
 
 /// `format_task_description`: dedent, then indent every line by 8 spaces.
@@ -710,7 +741,7 @@ fn formatDemos(adapter: Adapter, arena: Allocator, view: View, demos: []const Re
             if (!complete and !(hasAny(view.inputs, demo) and hasAny(view.outputs, demo))) continue;
             const prefix = if (complete) "" else incomplete_demo_prefix;
             const missing = if (complete) missing_complete else missing_incomplete;
-            try messages.append(arena, .{ .role = .user, .content = try renderedContent(arena, try userMessage(adapter, arena, view, demo, prefix, false)) });
+            try messages.append(arena, .{ .role = .user, .content = try renderedContent(arena, try userMessage(adapter, arena, view, demo, prefix, false, null)) });
             try messages.append(arena, .{ .role = .assistant, .content = .{ .text = try assistantMessage(adapter, arena, view, demo, missing) } });
         }
     }
@@ -735,21 +766,21 @@ fn hasAny(fields: []const Field, demo: *const Record) bool {
 /// `ChatAdapter.format_user_message_content(signature, inputs)` over input
 /// fields only (how `ReAct` renders its trajectory).
 pub fn formatInputs(arena: Allocator, fields: []const Field, inputs: *const Record) Error![]const u8 {
-    return userMessage(.chat, arena, .{ .instructions = "", .inputs = fields, .outputs = &.{} }, inputs, "", false);
+    return userMessage(.chat, arena, .{ .instructions = "", .inputs = fields, .outputs = &.{} }, inputs, "", false, null);
 }
 
 /// Render a history user turn using the same formatter as the current request.
 pub fn formatUser(adapter: Adapter, arena: Allocator, view: View, inputs: *const Record, main_request: bool) Error![]const u8 {
-    return userMessage(adapter, arena, view, inputs, "", main_request);
+    return userMessage(adapter, arena, view, inputs, "", main_request, null);
 }
 
 /// Render the current user turn directly into canonical content when a field
 /// is a media model. DSPy's marker string is only a transport between the
 /// formatter and content parser; carrying the canonical part avoids several
 /// media-sized copies while producing the same part sequence and text.
-fn userMessageContent(adapter: Adapter, arena: Allocator, view: View, inputs: *const Record, prefix: []const u8, main_request: bool) Error!Content {
+fn userMessageContent(adapter: Adapter, arena: Allocator, view: View, inputs: *const Record, prefix: []const u8, main_request: bool, xml_structure: ?[]const u8) Error!Content {
     if (adapter == .two_step or adapter == .xml)
-        return renderedContent(arena, try userMessage(adapter, arena, view, inputs, prefix, main_request));
+        return renderedContent(arena, try userMessage(adapter, arena, view, inputs, prefix, main_request, xml_structure));
     var has_media = false;
     for (view.inputs) |field| {
         const input = inputs.get(field.name) orelse continue;
@@ -759,7 +790,7 @@ fn userMessageContent(adapter: Adapter, arena: Allocator, view: View, inputs: *c
         }
     }
     if (!has_media)
-        return renderedContent(arena, try userMessage(adapter, arena, view, inputs, prefix, main_request));
+        return renderedContent(arena, try userMessage(adapter, arena, view, inputs, prefix, main_request, xml_structure));
 
     var text: Writer.Allocating = .init(arena);
     var parts: std.ArrayList(Value) = .empty;
@@ -793,11 +824,13 @@ fn userMessageContent(adapter: Adapter, arena: Allocator, view: View, inputs: *c
 const DirectMedia = union(enum) {
     file: @import("file.zig").File,
     image: @import("image.zig").Image,
+    audio: @import("audio.zig").Audio,
 
     fn format(self: DirectMedia, arena: Allocator) !Value {
         return switch (self) {
             .file => |file| file.format(arena),
             .image => |image| image.format(arena),
+            .audio => |audio| audio.format(arena),
         };
     }
 };
@@ -806,6 +839,7 @@ fn directMedia(input: Value) ?DirectMedia {
     if (input != .custom) return null;
     if (input.custom.get(@import("file.zig").File)) |file| return .{ .file = file.* };
     if (input.custom.get(@import("image.zig").Image)) |image| return .{ .image = image.* };
+    if (input.custom.get(@import("audio.zig").Audio)) |audio| return .{ .audio = audio.* };
     return null;
 }
 
@@ -873,9 +907,9 @@ pub fn formatAssistant(adapter: Adapter, arena: Allocator, view: View, outputs: 
     return assistantMessage(adapter, arena, view, outputs, "");
 }
 
-fn userMessage(adapter: Adapter, arena: Allocator, view: View, inputs: *const Record, prefix: []const u8, main_request: bool) Error![]const u8 {
+fn userMessage(adapter: Adapter, arena: Allocator, view: View, inputs: *const Record, prefix: []const u8, main_request: bool, xml_structure: ?[]const u8) Error![]const u8 {
     if (adapter == .two_step) return twoStepFields(arena, view.inputs, inputs, prefix);
-    if (adapter == .xml) return XmlAdapter.user(arena, view, inputs, prefix, main_request);
+    if (adapter == .xml) return XmlAdapter.user(arena, view, inputs, prefix, main_request, xml_structure);
     var aw: Writer.Allocating = .init(arena);
     const w = &aw.writer;
     w.writeAll(prefix) catch return error.OutOfMemory;
@@ -1383,7 +1417,7 @@ test "media inputs keep canonical payloads borrowed through prompt formatting" {
 
     const messages = try Adapter.chat.format(arena, view, &.{}, &inputs);
     try testing.expectEqual(@as(usize, 2), messages.len);
-    const expected = try renderedContent(arena, try userMessage(.chat, arena, view, &inputs, "", true));
+    const expected = try renderedContent(arena, try userMessage(.chat, arena, view, &inputs, "", true, null));
     try testing.expect(try Content.eql(expected, messages[1].content));
 
     try testing.expect(messages[1].content == .parts);
@@ -1422,7 +1456,7 @@ test "borrowed media inputs render the same canonical prompt parts" {
     try inputs.put(arena, "photo", boxed);
 
     const messages = try Adapter.chat.format(arena, view, &.{}, &inputs);
-    const expected = try renderedContent(arena, try userMessage(.chat, arena, view, &inputs, "", true));
+    const expected = try renderedContent(arena, try userMessage(.chat, arena, view, &inputs, "", true, null));
     try testing.expect(try Content.eql(expected, messages[1].content));
     const owning_parts = try owning_image.format(arena);
     var found = false;

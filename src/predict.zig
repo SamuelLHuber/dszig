@@ -460,6 +460,15 @@ pub const PredictState = struct {
 
     pub fn view(state: *const PredictState, arena: Allocator) Allocator.Error!adapter_mod.View {
         assert(state.descs.len == state.fields.len);
+        var overridden = false;
+        for (state.fields, state.descs, state.prefixes) |f, d, p| {
+            overridden = overridden or !std.mem.eql(u8, f.desc, d) or !std.mem.eql(u8, f.prefix, p);
+        }
+        if (!overridden) return .{
+            .instructions = state.instructions,
+            .inputs = state.fields[0..state.input_count],
+            .outputs = state.fields[state.input_count..],
+        };
         const fields = try arena.dupe(Field, state.fields);
         for (fields, state.descs, state.prefixes) |*f, d, p| {
             f.desc = d;

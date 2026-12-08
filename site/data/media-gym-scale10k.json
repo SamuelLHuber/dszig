@@ -1,0 +1,46 @@
+{
+  "counts": [
+    "10000"
+  ],
+  "reps": 1,
+  "cases": [
+    {
+      "mode": "vision",
+      "size_class": "small",
+      "wave": 32,
+      "workers": 16,
+      "results": [
+        {
+          "count": 10000,
+          "calls": 10000,
+          "media_bytes_per_call": 394294.4342,
+          "total_seconds": [
+            28.150697041
+          ],
+          "heap_peak_bytes": [
+            12975103
+          ],
+          "median_seconds": 28.150697041,
+          "median_heap_peak_bytes": 12975103,
+          "calls_per_second": 355.23099074369384,
+          "media_mib_per_second": 133.57696772154827
+        }
+      ],
+      "server_request_count": 10032,
+      "server_wire_bytes": {
+        "min": 523466,
+        "median": 527902.0,
+        "max": 528330,
+        "total": 5282505676
+      }
+    }
+  ],
+  "generated_at": "2026-12-08T01:50:29.882927+00:00",
+  "machine": {
+    "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+    "machine": "x86_64",
+    "logical_cpus": 8
+  },
+  "optimize": "ReleaseFast",
+  "zig": "0.17.0"
+}
