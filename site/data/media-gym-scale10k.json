@@ -13,7 +13,7 @@
         {
           "count": 10000,
           "calls": 10000,
-          "media_bytes_per_call": 394294,
+          "media_bytes_per_call": 394294.4342,
           "total_seconds": [
             28.150697041
           ],
@@ -23,7 +23,7 @@
           "median_seconds": 28.150697041,
           "median_heap_peak_bytes": 12975103,
           "calls_per_second": 355.23099074369384,
-          "media_mib_per_second": 133.57682062558555
+          "media_mib_per_second": 133.57696772154827
         }
       ],
       "server_request_count": 10032,
