@@ -237,6 +237,112 @@ def run_react(case):
         return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
 
 
+def answer_completion(answer):
+    return f"<answer>\n{answer}\n</answer>"
+
+
+def feedback_completion():
+    return ("<discussion>\nUse the context directly.\n</discussion>\n\n"
+            "<advice>\n{\"self\":\"Answer only with the fact.\"}\n</advice>")
+
+
+def wrapper_reward(args, pred):
+    if pred.answer == "Paris":
+        return 1.0
+    if "Paris" in pred.answer:
+        return 0.8
+    if pred.answer:
+        return 0.2
+    return 0.0
+
+
+def wrapper_script(rng, count=28):
+    answers = ["unknown", "Paris", "Everest", "", "Munich"]
+    rows = []
+    for index in range(count):
+        text = feedback_completion() if index % 7 == 6 else answer_completion(answers[index % len(answers)])
+        if rng.randrange(100) < 38:
+            _, text = af.mutate_generic(text, rng)
+        rows.append(text)
+    rows.extend([answer_completion("Paris")] * 8)
+    rows.extend([feedback_completion()] * 8)
+    return rows
+
+
+def optional_prediction_value(pred):
+    if pred is None:
+        return None
+    return serialize_object(module_prediction_value(pred))
+
+
+def wrapper_configuration(case):
+    return {
+        "N": case["n"],
+        "reward_fn": wrapper_reward,
+        "threshold": case["threshold"],
+        "fail_count": case["fail_count"],
+    }
+
+
+def run_best_of_n(case):
+    lm = ScriptedLM(case["completions"])
+    configure(lm, None)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            wrapper = dspy.BestOfN(dspy.Predict(ref.QA), **wrapper_configuration(case))
+            pred = wrapper(**QA_INPUT)
+        return {"ok": True, "value": canonical(optional_prediction_value(pred)), "consumed": len(lm.calls)}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+
+
+def run_refine(case):
+    lm = ScriptedLM(case["completions"])
+    configure(lm, None)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            wrapper = dspy.Refine(dspy.Predict(ref.QA), **wrapper_configuration(case))
+            pred = wrapper(**QA_INPUT)
+        return {"ok": True, "value": canonical(optional_prediction_value(pred)), "consumed": len(lm.calls)}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+
+
+def mcc_completion(answer="Paris", rationale="Use all attempts"):
+    return f"<rationale>\n{rationale}\n</rationale>\n\n<answer>\n{answer}\n</answer>"
+
+
+def mcc_script(rng):
+    mutation, text = mutate_cot(mcc_completion(), "xml", rng)
+    # `mutate_cot` knows the ChainOfThought plan/answer shape; generic mutations
+    # still apply cleanly here, but answer-specific XML mutations are enough for
+    # this single-call wrapper because malformed fallback behavior is the target.
+    return [text, mcc_completion(rationale="JSON fallback")]
+
+
+def mcc_rows(rng):
+    rows = []
+    for index in range(rng.choice([1, 2, 3])):
+        row = {}
+        if rng.randrange(100) < 88:
+            row["answer"] = rng.choice(["Paris", "Lyon", "Paris\nmultiline", "雪😀"])
+        if rng.randrange(100) < 70:
+            row[rng.choice(["reasoning", "rationale"])] = rng.choice(["because context", "", "multi\nline rationale"])
+        rows.append(row)
+    return rows
+
+
+def run_multichain(case):
+    lm = ScriptedLM(case["completions"])
+    configure(lm, None)
+    try:
+        compare = dspy.MultiChainComparison(ref.QA, M=2, temperature=0.7)
+        pred = compare(completions=case["attempt_rows"], **QA_INPUT)
+        return {"ok": True, "value": canonical(serialize_object(module_prediction_value(pred))), "consumed": len(lm.calls)}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+
+
 BOOTSTRAP_ROWS = [
     (["Paris is the capital of France."], "What is the capital of France?", "Paris"),
     (["Everest is the highest mountain."], "What is the highest mountain?", "Everest"),
@@ -324,7 +430,16 @@ def run_random_search(case):
         return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
 
 
-RUNNERS = {"predict": run_predict, "cot": run_cot, "react": run_react, "bootstrap": run_bootstrap, "random_search": run_random_search}
+RUNNERS = {
+    "predict": run_predict,
+    "cot": run_cot,
+    "react": run_react,
+    "best_of_n": run_best_of_n,
+    "refine": run_refine,
+    "multichain": run_multichain,
+    "bootstrap": run_bootstrap,
+    "random_search": run_random_search,
+}
 
 
 def make_case(kind, seed_value, index, rng):
@@ -341,6 +456,18 @@ def make_case(kind, seed_value, index, rng):
     elif kind == "react":
         completions = react_script(rng)
         extra = {"adapter": "xml", "mutation": "scripted_turns", "max_iters": rng.choice([0, 1, 2, 3])}
+    elif kind in ("best_of_n", "refine"):
+        completions = wrapper_script(rng)
+        extra = {
+            "adapter": "xml",
+            "mutation": "scripted_wrapper_stream",
+            "n": rng.choice([0, 1, 2, 3, 4]),
+            "threshold": rng.choice([0.2, 1.0, 2.0]),
+            "fail_count": rng.choice([None, -1, 0, 1, 3]),
+        }
+    elif kind == "multichain":
+        completions = mcc_script(rng)
+        extra = {"adapter": "xml", "mutation": "scripted_comparison_stream", "attempt_rows": mcc_rows(rng)}
     elif kind == "bootstrap":
         completions = bootstrap_script(rng)
         extra = {"adapter": "xml", "mutation": "scripted_bootstrap_stream", "max_errors": rng.choice([0, 1, 10])}
@@ -362,7 +489,7 @@ def make_case(kind, seed_value, index, rng):
 def generate(args):
     rows = []
     seed_values = [int(part, 0) for part in args.seeds.split(",")]
-    kinds = ["predict", "cot", "react", "bootstrap", "random_search"]
+    kinds = ["predict", "cot", "react", "best_of_n", "refine", "multichain", "bootstrap", "random_search"]
     for seed_value in seed_values:
         rng = random.Random(seed_value)
         for index in range(args.cases):

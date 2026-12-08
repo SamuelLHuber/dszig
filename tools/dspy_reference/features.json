@@ -82,7 +82,7 @@
    "dszig": [
     "best_of_n.zig"
    ],
-   "checks": "behavior tests vs DSPy source",
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
    "bench": [],
    "upstream": "predict/best_of_n.py",
    "sha256": "d228b6bd67fb5b1b67869ba39a714cb04362bd117707509d16860bb8ff3694e4"
@@ -752,7 +752,7 @@
    "dszig": [
     "multi_chain_comparison.zig"
    ],
-   "checks": "behavior tests vs DSPy source",
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
    "bench": [],
    "upstream": "predict/multi_chain_comparison.py",
    "sha256": "66a5b8c24e4a2825d9a5b69a24f29385ac53e40ac5b93a4ec94a87ecf3e6a73c"
@@ -902,7 +902,7 @@
    "dszig": [
     "refine.zig"
    ],
-   "checks": "refine_oracle.py",
+   "checks": "refine_oracle.py, module_fuzz.py",
    "bench": [],
    "upstream": "predict/refine.py",
    "sha256": "d34cd8760f2a32a1546d0856b1b85b07465eca3ab0615d6a70e4912de3805b7e"

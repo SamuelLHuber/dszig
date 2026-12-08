@@ -6217,8 +6217,9 @@ corrupted native-output negative control exits nonzero and writes
 It generates deterministic completion streams, executes them through real DSPy
 3.5.0 modules, and records DSPy's actual outcome. `tools/module_fuzz_consumer.zig`
 then executes the same streams through DSZig's public APIs. The default gate is
-100 cases per kind for each fixed seed 0 and 1: 1,000 total cases across
-`Predict`, `ChainOfThought`, `ReAct`, `BootstrapFewShot` and restricted-seed
+100 cases per kind for each fixed seed 0 and 1: 1,600 total cases across
+`Predict`, `ChainOfThought`, `ReAct`, `BestOfN`, `Refine`,
+`MultiChainComparison`, `BootstrapFewShot` and restricted-seed
 `BootstrapFewShotWithRandomSearch`.
 
 ```sh
@@ -6236,6 +6237,9 @@ The comparison is stronger than parse-only equality:
 
 - successful typed outputs compare losslessly;
 - ReAct output fields, termination reasons and consumed-call counts compare;
+- BestOfN/Refine attempt budgets, thresholds, optional no-selection results and
+  consumed-call counts compare;
+- MultiChainComparison completion formatting and exact M validation compare;
 - BootstrapFewShot compiled artifacts and cumulative error counts compare;
 - generated optimizer cases vary the error budget (0, 1 or 10 failures), so
   compile-time failure propagation is part of the gate;

@@ -28,6 +28,8 @@ const QA = dszig.Signature(struct {
     pub const descriptions = .{ .context = "may contain relevant facts", .answer = "often between 1 and 5 words" };
 });
 
+const QAProgram = dszig.Predict(QA);
+
 const AgentQA = dszig.Signature(struct {
     pub const Input = struct { question: []const u8 };
     pub const Output = struct { answer: []const u8 };
@@ -53,6 +55,28 @@ fn unsignedField(row: Value, name: []const u8) !usize {
     const item = try field(row, name);
     if (item != .integer or item.integer < 0) return error.InvalidReceipt;
     return @intCast(item.integer);
+}
+
+fn signedField(row: Value, name: []const u8) !i128 {
+    const item = try field(row, name);
+    if (item != .integer) return error.InvalidReceipt;
+    return item.integer;
+}
+
+fn optionalSignedField(row: Value, name: []const u8) !?i128 {
+    const item = try field(row, name);
+    if (item == .null) return null;
+    if (item != .integer) return error.InvalidReceipt;
+    return item.integer;
+}
+
+fn floatField(row: Value, name: []const u8) !f64 {
+    const item = try field(row, name);
+    return switch (item) {
+        .integer => |value| @floatFromInt(value),
+        .float => |value| value,
+        else => error.InvalidReceipt,
+    };
 }
 
 fn adapterFor(name: []const u8) !dszig.Adapter {
@@ -190,6 +214,76 @@ fn runReact(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []co
     }
 }
 
+fn qaInput() QAProgram.Input {
+    return .{ .context = &qa_context, .question = "What is the capital of France?" };
+}
+
+fn wrapperReward(_: dszig.Context, _: *const QAProgram.Input, output: *const QAProgram.Output) anyerror!f64 {
+    if (std.mem.eql(u8, output.answer, "Paris")) return 1.0;
+    if (std.mem.indexOf(u8, output.answer, "Paris") != null) return 0.8;
+    if (output.answer.len != 0) return 0.2;
+    return 0.0;
+}
+
+fn optionalAnswerValue(arena: Allocator, output: ?QAProgram.Output) !Value {
+    const value = output orelse return .null;
+    const record = try dszig.value.toRecord(arena, QAProgram.Output, value);
+    return .{ .object = record };
+}
+
+fn runBestOfN(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    const ctx = contextFor(workspace, arena, &scripted, .xml);
+    var wrapper = dszig.BestOfN(QAProgram).init(.{}, .{
+        .n = @intCast(try signedField(case, "n")),
+        .reward_fn = wrapperReward,
+        .threshold = .{ .float = try floatField(case, "threshold") },
+        .fail_count = try optionalSignedField(case, "fail_count"),
+    });
+    if (wrapper.forward(ctx, qaInput())) |output| {
+        return outcomeRow(arena, id, scripted.index, .{ .value = try optionalAnswerValue(arena, output) });
+    } else |err| {
+        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+    }
+}
+
+fn runRefine(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    const ctx = contextFor(workspace, arena, &scripted, .xml);
+    var wrapper = dszig.Refine(QAProgram).init(.{}, .{
+        .n = @intCast(try signedField(case, "n")),
+        .reward_fn = wrapperReward,
+        .threshold = .{ .float = try floatField(case, "threshold") },
+        .fail_count = try optionalSignedField(case, "fail_count"),
+        .module_code = "Predict(QA)",
+        .reward_code = "wrapper_reward",
+    });
+    if (wrapper.forward(ctx, qaInput())) |output| {
+        return outcomeRow(arena, id, scripted.index, .{ .value = try optionalAnswerValue(arena, output) });
+    } else |err| {
+        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+    }
+}
+
+fn runMultichain(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    const ctx = contextFor(workspace, arena, &scripted, .xml);
+    const rows_value = try field(case, "attempt_rows");
+    if (rows_value != .array) return error.InvalidReceipt;
+    const rows = try arena.alloc(Record, rows_value.array.items.len);
+    for (rows, rows_value.array.items) |*row, item| {
+        if (item != .object) return error.InvalidReceipt;
+        row.* = item.object;
+    }
+    const compare: dszig.MultiChainComparison(QA, 2) = .{};
+    if (compare.forward(ctx, rows, qaInput())) |output| {
+        const record = try dszig.value.toRecord(arena, @TypeOf(output), output);
+        return outcomeRow(arena, id, scripted.index, .{ .value = .{ .object = record } });
+    } else |err| {
+        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+    }
+}
+
 fn bootstrapMetric(arena: Allocator, example: *const dszig.Example, prediction: ?*const dszig.optimize.RecordPrediction, _: ?*const dszig.Trace) dszig.value.ParseError!f64 {
     const want = example.record.get("answer") orelse return error.ParseValue;
     const row = prediction orelse return error.ParseValue;
@@ -287,6 +381,9 @@ fn runCase(workspace: *dszig.Workspace, arena: Allocator, case: Value) !Value {
     if (std.mem.eql(u8, kind, "predict")) return runPredict(workspace, arena, case, id);
     if (std.mem.eql(u8, kind, "cot")) return runCot(workspace, arena, case, id);
     if (std.mem.eql(u8, kind, "react")) return runReact(workspace, arena, case, id);
+    if (std.mem.eql(u8, kind, "best_of_n")) return runBestOfN(workspace, arena, case, id);
+    if (std.mem.eql(u8, kind, "refine")) return runRefine(workspace, arena, case, id);
+    if (std.mem.eql(u8, kind, "multichain")) return runMultichain(workspace, arena, case, id);
     if (std.mem.eql(u8, kind, "bootstrap")) return runBootstrap(workspace, arena, case, id);
     if (std.mem.eql(u8, kind, "random_search")) return runRandomSearch(workspace, arena, case, id);
     return error.InvalidReceipt;
