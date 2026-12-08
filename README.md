@@ -93,7 +93,7 @@ The library targets Zig 0.17.0. The repository toolchain and CI installer pin
 the compiler and apply a Darwin-only standard-library fix for interrupted TCP
 connects. Use `devenv shell` on macOS to pick up that fix; an unpatched Zig
 0.17.0 can intermittently fail HTTP requests before sending them. The reference
-harness separately pins CPython 3.11, DSPy 3.5.0 and every Python dependency in
+harness separately pins CPython 3.11.17, DSPy 3.5.0 and every Python dependency in
 `tools/dspy_reference/uv.lock`. Python is reference tooling, not a library runtime
 dependency. `build.zig.zon` has `.dependencies = .{}`.
 
