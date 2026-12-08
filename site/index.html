@@ -51,7 +51,7 @@
 
 <section class="panel wide">
   <div class="section-title"><p class="eyebrow">releases</p><h2>Release performance and conformance</h2></div>
-  <p class="lead">DSZig tracks upstream DSPy with semantic patch releases. Select a release to inspect its verification posture.</p>
+  <p class="lead">DSZig tracks upstream DSPy with semantic patch releases. Select any release to inspect its verification posture. Publishing a new release reruns the media gym on the tagged commit, appends a fresh compatibility/performance row, preserves prior release history, commits the refreshed data to main, and deploys this page.</p>
   <div class="release-layout"><div id="releaseList" class="release-list"></div><article id="releaseDetail" class="release-detail"></article></div>
 </section>
 
@@ -64,7 +64,7 @@ python3 tools/media_gym/generate_corpus.py --out tools/media_gym/corpus --includ
 python3 tools/media_gym/run_gym.py zig-out/bin/media_gym \
   tools/media_gym/corpus/manifest.tsv \
   --modes vision,document,mixed \
-  --sizes small --counts 1,5,10,20,30,40,50,100,200,1000 --reps 3</pre>
+  --sizes small --counts 1,5,10,20,30,40,50,100,200,1000 --reps 2</pre>
   <p class="note">The generated corpus is deterministic, ignored by git, and includes small/large/huge images, low/high-fidelity PDFs, text/Markdown/HTML/JSON documents, and WAV audio. Counts are wave sizes, not a provider promise: real providers may impose request, byte, rate, or concurrency limits. The gym uses Chat Completions for image-only calls and the OpenAI Responses dialect for document/audio-bearing calls because DSZig correctly rejects non-image media in the Chat Completions dialect.</p>
 </section>
 
