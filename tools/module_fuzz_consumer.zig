@@ -128,11 +128,15 @@ fn hashObservedContent(hasher: *std.crypto.hash.sha2.Sha256, content: []const u8
     const prefix = "[error] Execution error in ";
     if (std.mem.startsWith(u8, content, prefix)) {
         if (std.mem.indexOfScalarPos(u8, content, prefix.len, ':')) |colon| {
-            // Python includes traceback frames in tool execution observations.
-            // Those frames are not a cross-language public interface; retain the
-            // tool name and compare one canonical execution-error observation.
-            hashPart(hasher, content[0 .. colon + 1]);
-            hashPart(hasher, " <execution-error>");
+            // ReAct's submit validation category is cross-language semantic
+            // evidence. Other Python tool failures carry traceback frames, so
+            // only their broad execution-error category is comparable.
+            if (std.mem.eql(u8, content[colon + 1 ..], " InvalidArguments")) {
+                hashPart(hasher, content);
+            } else {
+                hashPart(hasher, content[0 .. colon + 1]);
+                hashPart(hasher, " <execution-error>");
+            }
             return;
         }
     }

@@ -35,8 +35,24 @@ QA_INPUT = {"context": ["Paris is the capital of France.", "Apollo 11 landed in 
 REACT_QUESTION = "When did Apollo 11 land?"
 
 
+
+def canonical_execution_error(value):
+    prefix = "Execution error in "
+    if not value.startswith(prefix) or ":" not in value[len(prefix):]:
+        return value
+    end = value.index(":", len(prefix)) + 1
+    # ReAct's own submit validation is a cross-language semantic failure even
+    # though Python formats it with traceback frames and Zig exposes the error
+    # enum name. Preserve that exact category; genuinely arbitrary Python tool
+    # tracebacks remain canonicalized below.
+    if "Traceback (most recent call last)" not in value:
+        return value
+    if "ValueError: Missing required final output field(s): answer" in value:
+        return value[:end] + " InvalidArguments"
+    return value[:end] + " <execution-error>"
+
 def canonical(value):
-    """Lossless, object-order-insensitive comparison form for public values."""
+    """Lossless, insertion-order-preserving comparison form for public values."""
     if value is None:
         return ["null"]
     if isinstance(value, bool):
@@ -50,14 +66,7 @@ def canonical(value):
             return ["float", "infinity" if value > 0 else "-infinity"]
         return ["float", struct.pack(">d", value).hex()]
     if isinstance(value, str):
-        prefix = "Execution error in "
-        if value.startswith(prefix) and ":" in value[len(prefix):]:
-            # Python tool errors embed traceback frames and local file paths;
-            # those are not a cross-language interface. Preserve the tool name
-            # and compare the execution-error observation canonically.
-            end = value.index(":", len(prefix)) + 1
-            value = value[:end] + " <execution-error>"
-        return ["string", value]
+        return ["string", canonical_execution_error(value)]
     if isinstance(value, (list, tuple)):
         return ["array", [canonical(item) for item in value]]
     if isinstance(value, dict):
@@ -85,14 +94,9 @@ def hash_part(hasher, text):
 
 
 def hash_observed_content(hasher, content):
-    prefix = "[error] Execution error in "
-    if content.startswith(prefix) and ":" in content[len(prefix):]:
-        # Python includes traceback frames in tool execution observations. Those
-        # frames are not a cross-language public interface; retain the tool name
-        # and compare the failure as one canonical execution-error observation.
-        end = content.index(":", len(prefix)) + 1
-        hash_part(hasher, content[:end])
-        hash_part(hasher, " <execution-error>")
+    prefix = "[error] "
+    if content.startswith(prefix + "Execution error in "):
+        hash_part(hasher, prefix + canonical_execution_error(content[len(prefix):]))
     else:
         hash_part(hasher, content)
 
