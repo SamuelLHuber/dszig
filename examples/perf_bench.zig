@@ -86,7 +86,41 @@ const ShaWriter = struct {
     }
 };
 
-const RunFn = *const fn (*anyopaque, Allocator) anyerror![32]u8;
+const Measurement = struct {
+    io: std.Io,
+    meter: *Meter,
+    base_live: usize,
+    base_count: usize,
+    base_bytes: usize,
+    seconds: f64 = 0,
+    heap_peak_bytes: usize = 0,
+    allocation_count: usize = 0,
+    allocation_bytes: usize = 0,
+    finished: bool = false,
+
+    fn init(io: std.Io, meter: *Meter) Measurement {
+        return .{
+            .io = io,
+            .meter = meter,
+            .base_live = meter.live,
+            .base_count = meter.allocation_count,
+            .base_bytes = meter.allocation_bytes,
+        };
+    }
+
+    /// End the measured operation before result fingerprinting. Verification
+    /// work still uses the same arena, but is outside both latency and memory.
+    fn finish(self: *Measurement, start: std.Io.Timestamp) void {
+        std.debug.assert(!self.finished);
+        self.finished = true;
+        self.seconds = elapsedSeconds(self.io, start);
+        self.heap_peak_bytes = self.meter.peak - self.base_live;
+        self.allocation_count = self.meter.allocation_count - self.base_count;
+        self.allocation_bytes = self.meter.allocation_bytes - self.base_bytes;
+    }
+};
+
+const RunFn = *const fn (*anyopaque, Allocator, *Measurement) anyerror![32]u8;
 
 const CaseResult = struct {
     name: []const u8,
@@ -120,21 +154,20 @@ fn measure(parent: Allocator, gpa: Allocator, io: std.Io, name: []const u8, reps
     const counts = try parent.alloc(usize, reps);
     const bytes = try parent.alloc(usize, reps);
     var warmup_arena: std.heap.ArenaAllocator = .init(counting.allocator());
-    const expected = try run(context, warmup_arena.allocator());
+    var warmup_measurement = Measurement.init(io, &meter);
+    const expected = try run(context, warmup_arena.allocator(), &warmup_measurement);
     warmup_arena.deinit();
     for (0..reps) |index| {
-        const base_live = meter.live;
-        const base_count = meter.allocation_count;
-        const base_bytes = meter.allocation_bytes;
         meter.peak = meter.live;
         var arena_state: std.heap.ArenaAllocator = .init(counting.allocator());
         const arena = arena_state.allocator();
-        const start = std.Io.Clock.awake.now(io);
-        const digest = try run(context, arena);
-        seconds[index] = elapsedSeconds(io, start);
-        peaks[index] = meter.peak - base_live;
-        counts[index] = meter.allocation_count - base_count;
-        bytes[index] = meter.allocation_bytes - base_bytes;
+        var measurement = Measurement.init(io, &meter);
+        const digest = try run(context, arena, &measurement);
+        std.debug.assert(measurement.finished);
+        seconds[index] = measurement.seconds;
+        peaks[index] = measurement.heap_peak_bytes;
+        counts[index] = measurement.allocation_count;
+        bytes[index] = measurement.allocation_bytes;
         arena_state.deinit();
         if (!std.mem.eql(u8, &expected, &digest)) return error.NonReproducibleDigest;
     }
@@ -213,10 +246,12 @@ fn hashMessagesAndParsed(messages: []const Message, parsed: Record) ![32]u8 {
     return digest;
 }
 
-fn runAdapter(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runAdapter(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     const case: *AdapterCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
     const messages = try case.adapter.format(arena, case.view, case.demos, &case.inputs);
     const parsed = try case.adapter.parse(arena, case.view, case.completion);
+    measurement.finish(start);
     return hashMessagesAndParsed(messages, parsed);
 }
 
@@ -279,9 +314,12 @@ fn textRequest(arena: Allocator, text: []const u8) !Request {
 
 const KeyCase = struct { request: Request };
 
-fn runCacheKey(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runCacheKey(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     const case: *KeyCase = @ptrCast(@alignCast(context));
-    return dszig.cache.key(arena, case.request);
+    const start = std.Io.Clock.awake.now(measurement.io);
+    const digest = try dszig.cache.key(arena, case.request);
+    measurement.finish(start);
+    return digest;
 }
 
 const HitCase = struct {
@@ -298,9 +336,11 @@ fn hashTextWithLength(text: []const u8) [32]u8 {
     return digest;
 }
 
-fn runCacheHit(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runCacheHit(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     const case: *HitCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
     const completions = try case.cache.lm().completeResponses(arena, case.request);
+    measurement.finish(start);
     try std.testing.expectEqual(@as(usize, 1), completions.len);
     return hashTextWithLength(completions[0].text orelse "");
 }
@@ -322,19 +362,22 @@ fn hashStoreResult(count: usize, hits: u64, misses: u64, bytes: usize) [32]u8 {
     return digest;
 }
 
-fn runCacheEvict(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runCacheEvict(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     const case: *StoreCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
     var scripted: dszig.lm.ScriptedLM = .{ .responses = case.responses };
     var cache: dszig.cache.CachedLM = .{ .gpa = arena, .inner = scripted.lm(), .max_entries = case.capacity };
     defer cache.deinit();
     for (case.requests) |request| {
         _ = try cache.lm().completeResponses(arena, request);
     }
+    measurement.finish(start);
     return hashStoreResult(cache.entries.count(), cache.hits, cache.misses, 0);
 }
 
-fn runCacheDumpLoad(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runCacheDumpLoad(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     const case: *StoreCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
     var scripted: dszig.lm.ScriptedLM = .{ .responses = case.responses };
     var cache: dszig.cache.CachedLM = .{ .gpa = arena, .inner = scripted.lm(), .max_entries = case.capacity };
     defer cache.deinit();
@@ -346,7 +389,20 @@ fn runCacheDumpLoad(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
     var loaded: dszig.cache.CachedLM = .{ .gpa = arena, .inner = scripted.lm(), .max_entries = case.capacity };
     defer loaded.deinit();
     try loaded.load(bytes.written());
-    return hashStoreResult(loaded.entries.count(), cache.hits, cache.misses, bytes.written().len);
+    measurement.finish(start);
+    var roundtrip: std.Io.Writer.Allocating = .init(arena);
+    try loaded.dump(&roundtrip.writer);
+    var digest: [32]u8 = undefined;
+    var hasher: std.crypto.hash.sha2.Sha256 = .init(.{});
+    digestUsize(&hasher, loaded.entries.count());
+    digestUsize(&hasher, @intCast(cache.hits));
+    digestUsize(&hasher, @intCast(cache.misses));
+    digestUsize(&hasher, bytes.written().len);
+    hasher.update(bytes.written());
+    digestUsize(&hasher, roundtrip.written().len);
+    hasher.update(roundtrip.written());
+    hasher.final(&digest);
+    return digest;
 }
 
 fn makeStoreCase(arena: Allocator, count: usize, capacity: usize) !StoreCase {
@@ -370,19 +426,23 @@ const PersistCase = struct {
     demos: []const Record,
 };
 
-fn runProgramPersist(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runProgramPersist(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     const case: *PersistCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
     var program: PersistProgram = .{};
     program.state.demos = case.demos;
     program.compiled = true;
     const artifact = try dszig.state.saveAlloc(arena, &program);
     var reloaded: PersistProgram = .{};
     try dszig.state.load(arena, &reloaded, artifact, .{});
+    measurement.finish(start);
+    const roundtrip = try dszig.state.saveAlloc(arena, &reloaded);
     var digest: [32]u8 = undefined;
     var hasher: std.crypto.hash.sha2.Sha256 = .init(.{});
     digestUsize(&hasher, artifact.len);
     hasher.update(artifact);
-    digestUsize(&hasher, reloaded.state.demos.len);
+    digestUsize(&hasher, roundtrip.len);
+    hasher.update(roundtrip);
     digestUsize(&hasher, @intFromBool(reloaded.compiled));
     hasher.final(&digest);
     return digest;
@@ -470,10 +530,12 @@ fn ParallelBench(comptime workers: u16) type {
             return state;
         }
 
-        fn run(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+        fn run(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
             _ = arena;
             const state: *State = @ptrCast(@alignCast(context));
+            const start = std.Io.Clock.awake.now(measurement.io);
             const report = try state.pool.forward(&state.tasks, .{ .straggler_timeout_ns = 0 });
+            measurement.finish(start);
             var checksum: u64 = 0;
             for (report.results) |slot| {
                 if (slot != .value) return error.NativeParallelMismatch;
@@ -503,13 +565,15 @@ const SerialCase = struct {
     }
 };
 
-fn runParallelSerial(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runParallelSerial(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     _ = arena;
     const state: *SerialCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
     var checksum: u64 = 0;
     for (0..parallel_count) |index| {
         checksum +%= try state.program.forward(state.contexts[index], .{ .value = index });
     }
+    measurement.finish(start);
     return digestU64(checksum);
 }
 
@@ -540,8 +604,9 @@ const WireCase = struct {
     io: std.Io,
 };
 
-fn runWire(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
+fn runWire(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
     const case: *WireCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
     var client: std.http.Client = .{ .allocator = arena, .io = case.io };
     defer client.deinit();
     var openai: dszig.lm.OpenAI = .{
@@ -552,6 +617,7 @@ fn runWire(context: *anyopaque, arena: Allocator) anyerror![32]u8 {
         .max_response_bytes = 4 * 1024 * 1024,
     };
     const completions = try openai.lm().completeResponses(arena, case.request);
+    measurement.finish(start);
     try std.testing.expectEqual(@as(usize, 1), completions.len);
     return hashTextWithLength(completions[0].text orelse "");
 }
