@@ -108,6 +108,13 @@ const MediaSet = struct {
     fn pick(self: *const MediaSet, index: usize) usize {
         return index % self.bytes.len;
     }
+
+    fn cycledBytes(self: *const MediaSet, start: usize, count: usize) usize {
+        const cycles = count / self.bytes.len;
+        var total = cycles * self.total_bytes;
+        for (0..count % self.bytes.len) |index| total += self.bytes[(start + index) % self.bytes.len].len;
+        return total;
+    }
 };
 
 const State = struct {
@@ -345,13 +352,14 @@ pub fn main(init: std.process.Init) !void {
     const peaks = try arena.alloc(usize, reps);
     for (counts, 0..) |count, count_index| {
         try runCount(&state, &pool, &jobs, &tasks, count, reps, times, peaks);
-        const per_call_media = switch (mode) {
-            .vision => images.total_bytes / images.bytes.len,
-            .document => documents.total_bytes / documents.bytes.len,
-            .mixed => images.total_bytes / images.bytes.len + documents.total_bytes / documents.bytes.len + audios.bytes[0].len,
+        const media_bytes = switch (mode) {
+            .vision => images.cycledBytes(0, count),
+            .document => documents.cycledBytes(0, count),
+            .mixed => images.cycledBytes(0, count) + documents.cycledBytes(1, count) + audios.bytes[0].len * count,
         };
+        const per_call_media = @as(f64, @floatFromInt(media_bytes)) / @as(f64, @floatFromInt(count));
         if (count_index != 0) try w.writeAll(",");
-        try w.print("{{\"count\":{d},\"calls\":{d},\"media_bytes_per_call\":{d},\"total_seconds\":[", .{ count, count * reps, per_call_media });
+        try w.print("{{\"count\":{d},\"calls\":{d},\"media_bytes_per_call\":{e},\"total_seconds\":[", .{ count, count * reps, per_call_media });
         try printListF64(w, times);
         try w.writeAll("],\"heap_peak_bytes\":[");
         try printListUsize(w, peaks);
