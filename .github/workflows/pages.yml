@@ -50,6 +50,13 @@ jobs:
         if: steps.release_meta.outputs.tag == ''
         run: echo "Pages deploy only; release benchmark refresh runs for published releases."
 
+      - name: Verify published release
+        if: steps.release_meta.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release_meta.outputs.tag }}
+        run: test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = "false"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: steps.release_meta.outputs.tag != ''
         with:
