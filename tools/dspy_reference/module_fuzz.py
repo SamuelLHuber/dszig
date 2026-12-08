@@ -61,7 +61,7 @@ def canonical(value):
     if isinstance(value, (list, tuple)):
         return ["array", [canonical(item) for item in value]]
     if isinstance(value, dict):
-        return ["object", [[canonical(key), canonical(value[key])] for key in sorted(value, key=str)]]
+        return ["object", [[canonical(key), canonical(item)] for key, item in value.items()]]
     if type(value).__name__ == "Reasoning" and hasattr(value, "content"):
         return ["string", value.content]
     if hasattr(value, "model_dump"):
