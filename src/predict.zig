@@ -2954,6 +2954,20 @@ test "predict view applies DSPy cleandoc to dynamic instructions" {
     try testing.expectEqualStrings(" \nfoo", view.instructions);
 }
 
+test "predict view cleans long instructions within bounded prompt memory" {
+    const S = signature.Signature(struct {
+        pub const Input = struct {};
+        pub const Output = struct { answer: []const u8 };
+    });
+    var backing: [128 * 1024]u8 = undefined;
+    var fixed: std.heap.FixedBufferAllocator = .init(&backing);
+    var long: [4096]u8 = @splat('a');
+    var program: Predict(S) = .{};
+    program.state.instructions = &long;
+    const view = try program.state.view(fixed.allocator());
+    try testing.expectEqualStrings(&long, view.instructions);
+}
+
 test "signature equality compares named roles and metadata rather than order or annotations" {
     const A = signature.Signature(struct {
         pub const instructions = "identity";

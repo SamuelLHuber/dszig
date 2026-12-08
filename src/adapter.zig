@@ -680,10 +680,16 @@ fn taskDescription(arena: Allocator, w: *Writer, instructions: []const u8) Error
 /// uniform indentation after the first line, and drop leading/trailing blank lines.
 pub fn cleanDoc(arena: Allocator, text: []const u8) Allocator.Error![]const u8 {
     const decoded = try unicode.decode(arena, text);
-    var expanded_list: std.ArrayList(u21) = .empty;
-    const expanded_capacity = std.math.mul(usize, decoded.len, 8) catch return error.OutOfMemory;
-    try expanded_list.ensureTotalCapacity(arena, expanded_capacity);
+    var expanded_len: usize = 0;
     var column: usize = 0;
+    for (decoded) |cp| {
+        const count: usize = if (cp == '\t') 8 - column % 8 else 1;
+        expanded_len = std.math.add(usize, expanded_len, count) catch return error.OutOfMemory;
+        column = if (cp == '\n' or cp == '\r') 0 else column + count;
+    }
+    var expanded_list: std.ArrayList(u21) = .empty;
+    try expanded_list.ensureTotalCapacity(arena, expanded_len);
+    column = 0;
     for (decoded) |cp| {
         if (cp == '\t') {
             const count = 8 - column % 8;
@@ -723,10 +729,15 @@ pub fn cleanDoc(arena: Allocator, text: []const u8) Allocator.Error![]const u8 {
     var first: usize = 0;
     while (first < lines.items.len and lines.items[first].len == 0) first += 1;
 
-    var out: std.ArrayList(u21) = .empty;
+    var output_len: usize = 0;
     for (lines.items[first..], 0..) |line, i| {
-        if (i != 0) try out.append(arena, '\n');
-        try out.appendSlice(arena, line);
+        output_len = std.math.add(usize, output_len, line.len + @intFromBool(i != 0)) catch return error.OutOfMemory;
+    }
+    var out: std.ArrayList(u21) = .empty;
+    try out.ensureTotalCapacity(arena, output_len);
+    for (lines.items[first..], 0..) |line, i| {
+        if (i != 0) out.appendAssumeCapacity('\n');
+        out.appendSliceAssumeCapacity(line);
     }
     return unicode.encode(arena, out.items);
 }
