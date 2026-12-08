@@ -58,6 +58,8 @@ def main():
     print(f"| Heap reserved incl. fixed suite arena (MiB) | n/a | {zig['heap_reserved_peak_bytes'] / 2**20:,.1f} |")
     print(f"| Fixed suite arena used / reserved at startup (MiB) | n/a | {zig['arena_used_peak_bytes'] / 2**20:,.1f} / {zig['arena_bytes_max'] / 2**20:,.0f} |")
     print(f"| Peak RSS, process (MiB) | {py['maxrss_kb'] / 1024:,.0f} | {zig['maxrss_kb'] / 1024:,.0f} |")
+    print()
+    print("Note: per-call p100 is the worst single observed inter-call gap in this finite sample and is noise-sensitive, not a stable distributional bound.")
 
 
 if __name__ == "__main__":
