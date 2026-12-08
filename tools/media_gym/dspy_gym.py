@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Small DSPy comparison runner for the concurrent vision media gym."""
-import argparse, base64, hashlib, json, statistics, threading, time, tracemalloc
+import argparse, base64, hashlib, json, multiprocessing, statistics, threading, time, tracemalloc
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -37,15 +37,23 @@ class Handler(BaseHTTPRequestHandler):
 
 def median(xs): return statistics.median(xs) if xs else 0
 
+def serve(port_pipe):
+    server=Server(('127.0.0.1',0),Handler)
+    port_pipe.send(server.server_port)
+    port_pipe.close()
+    server.serve_forever()
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('base_url'); p.add_argument('image'); p.add_argument('counts'); p.add_argument('reps',type=int)
     args=p.parse_args()
-    server=None
+    server_process=None
     if args.base_url=='local':
-        server=Server(('127.0.0.1',0),Handler)
-        threading.Thread(target=server.serve_forever,daemon=True).start()
-        args.base_url=f'http://127.0.0.1:{server.server_port}/v1'
+        parent_pipe,child_pipe=multiprocessing.Pipe()
+        server_process=multiprocessing.Process(target=serve,args=(child_pipe,),daemon=True)
+        server_process.start()
+        args.base_url=f'http://127.0.0.1:{parent_pipe.recv()}/v1'
+        parent_pipe.close()
     raw=open(args.image,'rb').read(); encoded=base64.b64encode(raw).decode('ascii')
     counts=[int(x) for x in args.counts.split(',') if x]
     lm=dspy.LM('openai/media-gym',engine='lm15',model_type='chat',api_base=args.base_url,api_key='bench',cache=False,num_retries=0,timeout=30,max_tokens=None,temperature=None)
@@ -73,7 +81,7 @@ def main():
             if vals!=[2]*count: raise RuntimeError('unexpected answer')
         sec=median(times)
         results.append({'count':count,'calls':count*args.reps,'media_bytes_per_call':len(raw),'total_seconds':times,'heap_peak_bytes':peaks,'median_seconds':sec,'median_heap_peak_bytes':median(peaks),'calls_per_second':count/sec if sec else 0,'media_mib_per_second':(count*len(raw)/2**20)/sec if sec else 0})
-    if server:
-        server.shutdown(); server.server_close()
+    if server_process:
+        server_process.terminate(); server_process.join(timeout=2)
     print(json.dumps({'runtime':'dspy','workers':16,'results':results},indent=2))
 if __name__=='__main__': main()
