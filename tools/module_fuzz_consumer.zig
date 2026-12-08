@@ -70,6 +70,12 @@ fn optionalSignedField(row: Value, name: []const u8) !?i128 {
     return item.integer;
 }
 
+fn boolField(row: Value, name: []const u8) !bool {
+    const item = try field(row, name);
+    if (item != .bool) return error.InvalidReceipt;
+    return item.bool;
+}
+
 fn floatField(row: Value, name: []const u8) !f64 {
     const item = try field(row, name);
     return switch (item) {
@@ -109,14 +115,82 @@ fn errorName(err: anyerror) []const u8 {
     };
 }
 
-const Outcome = union(enum) { value: Value, failure: []const u8 };
+const Outcome = union(enum) { value: Value, failure: []const u8, failure_count: struct { name: []const u8, count: usize } };
 
-fn outcomeRow(arena: Allocator, id: []const u8, consumed: usize, outcome: Outcome) !Value {
+fn hashPart(hasher: *std.crypto.hash.sha2.Sha256, part: []const u8) void {
+    var len: [8]u8 = undefined;
+    std.mem.writeInt(u64, &len, part.len, .big);
+    hasher.update(&len);
+    hasher.update(part);
+}
+
+fn hashObservedContent(hasher: *std.crypto.hash.sha2.Sha256, content: []const u8) void {
+    const prefix = "[error] Execution error in ";
+    if (std.mem.startsWith(u8, content, prefix)) {
+        if (std.mem.indexOfScalarPos(u8, content, prefix.len, ':')) |colon| {
+            // Python includes traceback frames in tool execution observations.
+            // Those frames are not a cross-language public interface; retain the
+            // tool name and compare one canonical execution-error observation.
+            hashPart(hasher, content[0 .. colon + 1]);
+            hashPart(hasher, " <execution-error>");
+            return;
+        }
+    }
+    hashPart(hasher, content);
+}
+
+fn hashCount(hasher: *std.crypto.hash.sha2.Sha256, count: usize) void {
+    var bytes: [8]u8 = undefined;
+    std.mem.writeInt(u64, &bytes, count, .big);
+    hasher.update(&bytes);
+}
+
+fn requestFingerprint(arena: Allocator, messages: []const dszig.adapter.Message) ![]const u8 {
+    var hasher: std.crypto.hash.sha2.Sha256 = .init(.{});
+    for (messages) |message| {
+        hashPart(&hasher, "role");
+        hashPart(&hasher, message.role.name());
+        hashPart(&hasher, "content");
+        switch (message.content) {
+            .text => |content| hashObservedContent(&hasher, content),
+            // This harness's module/optimizer prompts are text-only. Structured
+            // media is covered by dedicated provider and multimodal tests.
+            .parts => return error.InvalidReceipt,
+        }
+        if (message.tool_call_id) |id| {
+            hashPart(&hasher, "tool_call_id");
+            hashPart(&hasher, id);
+        }
+        if (message.tool_calls.len != 0) {
+            hashPart(&hasher, "tool_calls");
+            hashCount(&hasher, message.tool_calls.len);
+            for (message.tool_calls) |call| {
+                hashPart(&hasher, call.id);
+                hashPart(&hasher, "function");
+                hashPart(&hasher, call.name);
+                hashPart(&hasher, call.arguments);
+            }
+        }
+    }
+    var digest: [32]u8 = undefined;
+    hasher.final(&digest);
+    const hex = std.fmt.bytesToHex(digest, .lower);
+    return std.fmt.allocPrint(arena, "{s}", .{hex});
+}
+
+fn requestHashes(arena: Allocator, history: *const dszig.lm.History) !Value {
+    var rows: dszig.Array = .init(arena);
+    try rows.ensureTotalCapacity(history.requests.items.len);
+    for (history.requests.items) |request| rows.appendAssumeCapacity(.{ .string = try requestFingerprint(arena, request.messages) });
+    return .{ .array = rows };
+}
+
+fn outcomeRow(arena: Allocator, id: []const u8, scripted: *const dszig.lm.ScriptedLM, outcome: Outcome) !Value {
     var row: Record = .empty;
     try row.ensureTotalCapacity(arena, 2);
     row.putAssumeCapacity("id", .{ .string = id });
     var outcome_record: Record = .empty;
-    try outcome_record.ensureTotalCapacity(arena, 3);
+    try outcome_record.ensureTotalCapacity(arena, 5);
     switch (outcome) {
         .value => |value| {
             outcome_record.putAssumeCapacity("ok", .{ .bool = true });
@@ -126,8 +200,14 @@ fn outcomeRow(arena: Allocator, id: []const u8, consumed: usize, outcome: Outcom
             outcome_record.putAssumeCapacity("ok", .{ .bool = false });
             outcome_record.putAssumeCapacity("error", .{ .string = name });
         },
+        .failure_count => |failure| {
+            outcome_record.putAssumeCapacity("ok", .{ .bool = false });
+            outcome_record.putAssumeCapacity("error", .{ .string = failure.name });
+            outcome_record.putAssumeCapacity("error_count", .{ .integer = @intCast(failure.count) });
+        },
     }
-    outcome_record.putAssumeCapacity("consumed", .{ .integer = @intCast(consumed) });
+    outcome_record.putAssumeCapacity("consumed", .{ .integer = @intCast(scripted.index) });
+    outcome_record.putAssumeCapacity("request_hashes", try requestHashes(arena, scripted.history.?));
     row.putAssumeCapacity("outcome", .{ .object = outcome_record });
     return .{ .object = row };
 }
@@ -136,22 +216,32 @@ fn contextFor(workspace: *dszig.Workspace, arena: Allocator, scripted: *dszig.lm
     return .{ .workspace = workspace, .arena = arena, .lm = scripted.lm(), .adapter = adapter };
 }
 
+fn explicitAdapterContext(workspace: *dszig.Workspace, arena: Allocator, scripted: *dszig.lm.ScriptedLM, adapter: dszig.Adapter) dszig.Context {
+    var ctx = contextFor(workspace, arena, scripted, adapter);
+    // The Python oracle instantiates XMLAdapter() explicitly; unlike DSPy's
+    // implicit XML default, that constructor disables native function calling.
+    if (adapter == .xml) ctx.use_native_function_calling = false;
+    return ctx;
+}
+
 fn runPredict(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
-    const ctx = contextFor(workspace, arena, &scripted, try adapterFor(try text(case, "adapter")));
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
+    const ctx = explicitAdapterContext(workspace, arena, &scripted, try adapterFor(try text(case, "adapter")));
     const program: dszig.Predict(Typed) = .{};
     const input: Typed.Input = .{ .text = "classify 雪😀", .tags = &typed_tags };
     if (program.forward(ctx, input)) |output| {
         const record = try dszig.value.toRecord(arena, Typed.Output, output);
-        return outcomeRow(arena, id, scripted.index, .{ .value = .{ .object = record } });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
 fn runCot(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
-    const ctx = contextFor(workspace, arena, &scripted, try adapterFor(try text(case, "adapter")));
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
+    const ctx = explicitAdapterContext(workspace, arena, &scripted, try adapterFor(try text(case, "adapter")));
     const program: dszig.ChainOfThought(QA) = .{};
     const input: QA.Input = .{ .context = &qa_context, .question = "What is the capital of France?" };
     if (program.forward(ctx, input)) |output| {
@@ -159,9 +249,9 @@ fn runCot(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []cons
         try record.ensureTotalCapacity(arena, 2);
         record.putAssumeCapacity("reasoning", if (output.reasoning) |reasoning| .{ .string = reasoning.content } else .null);
         record.putAssumeCapacity("answer", .{ .string = output.answer });
-        return outcomeRow(arena, id, scripted.index, .{ .value = .{ .object = record } });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
@@ -196,7 +286,8 @@ const add_tool: dszig.Tool = .{
 };
 
 fn runReact(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = contextFor(workspace, arena, &scripted, .xml);
     const agent = try dszig.ReAct(AgentQA, &.{ search_tool, add_tool }).init(arena);
     var inputs: Record = .empty;
@@ -205,12 +296,13 @@ fn runReact(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []co
     inputs.putAssumeCapacity("max_iters", try field(case, "max_iters"));
     if (agent.run(ctx, &inputs)) |prediction| {
         var record: Record = .empty;
-        try record.ensureTotalCapacity(arena, 2);
+        try record.ensureTotalCapacity(arena, 3);
         record.putAssumeCapacity("outputs", .{ .object = prediction.outputs });
+        record.putAssumeCapacity("history", try prediction.history.toValue(arena));
         record.putAssumeCapacity("termination_reason", .{ .string = @tagName(prediction.termination_reason) });
-        return outcomeRow(arena, id, scripted.index, .{ .value = .{ .object = record } });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
@@ -232,7 +324,8 @@ fn optionalAnswerValue(arena: Allocator, output: ?QAProgram.Output) !Value {
 }
 
 fn runBestOfN(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = contextFor(workspace, arena, &scripted, .xml);
     var wrapper = dszig.BestOfN(QAProgram).init(.{}, .{
         .n = @intCast(try signedField(case, "n")),
@@ -241,32 +334,34 @@ fn runBestOfN(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []
         .fail_count = try optionalSignedField(case, "fail_count"),
     });
     if (wrapper.forward(ctx, qaInput())) |output| {
-        return outcomeRow(arena, id, scripted.index, .{ .value = try optionalAnswerValue(arena, output) });
+        return outcomeRow(arena, id, &scripted, .{ .value = try optionalAnswerValue(arena, output) });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
 fn runRefine(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = contextFor(workspace, arena, &scripted, .xml);
     var wrapper = dszig.Refine(QAProgram).init(.{}, .{
         .n = @intCast(try signedField(case, "n")),
         .reward_fn = wrapperReward,
         .threshold = .{ .float = try floatField(case, "threshold") },
         .fail_count = try optionalSignedField(case, "fail_count"),
-        .module_code = "Predict(QA)",
-        .reward_code = "wrapper_reward",
+        .module_code = try text(case, "module_code"),
+        .reward_code = try text(case, "reward_code"),
     });
     if (wrapper.forward(ctx, qaInput())) |output| {
-        return outcomeRow(arena, id, scripted.index, .{ .value = try optionalAnswerValue(arena, output) });
+        return outcomeRow(arena, id, &scripted, .{ .value = try optionalAnswerValue(arena, output) });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
 fn runMultichain(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = contextFor(workspace, arena, &scripted, .xml);
     const rows_value = try field(case, "attempt_rows");
     if (rows_value != .array) return error.InvalidReceipt;
@@ -278,9 +373,9 @@ fn runMultichain(workspace: *dszig.Workspace, arena: Allocator, case: Value, id:
     const compare: dszig.MultiChainComparison(QA, 2) = .{};
     if (compare.forward(ctx, rows, qaInput())) |output| {
         const record = try dszig.value.toRecord(arena, @TypeOf(output), output);
-        return outcomeRow(arena, id, scripted.index, .{ .value = .{ .object = record } });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
@@ -292,6 +387,20 @@ fn bootstrapMetric(arena: Allocator, example: *const dszig.Example, prediction: 
     const lower_want = std.ascii.allocLowerString(arena, want.string) catch return error.OutOfMemory;
     const lower_got = std.ascii.allocLowerString(arena, got.string) catch return error.OutOfMemory;
     return if (std.mem.indexOf(u8, lower_got, lower_want) != null) 1 else 0;
+}
+
+fn gepaMetric(
+    arena: Allocator,
+    example: *const dszig.Example,
+    prediction: *const dszig.optimize.RecordPrediction,
+    trace: ?*const dszig.Trace,
+    pred_name: ?[]const u8,
+    _: ?*const dszig.Trace.Step,
+) dszig.value.ParseError!dszig.gepa.Feedback {
+    const score = try bootstrapMetric(arena, example, prediction, trace);
+    if (pred_name == null or score != 0) return .{ .score = score };
+    const gold = example.record.get("answer").?.string;
+    return .{ .score = score, .feedback = std.fmt.allocPrint(arena, "Expected {s}.", .{gold}) catch "" };
 }
 
 fn bootstrapTrainset(arena: Allocator) ![]const dszig.Example {
@@ -315,7 +424,8 @@ fn bootstrapTrainset(arena: Allocator) ![]const dszig.Example {
 }
 
 fn runBootstrap(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = contextFor(workspace, arena, &scripted, .xml);
     var optimizer: dszig.BootstrapFewShot = .{
         .metric = bootstrapMetric,
@@ -331,14 +441,188 @@ fn runBootstrap(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: 
         try record.ensureTotalCapacity(arena, 2);
         record.putAssumeCapacity("artifact", artifact);
         record.putAssumeCapacity("error_count", .{ .integer = @intCast(result.report.errors) });
-        return outcomeRow(arena, id, scripted.index, .{ .value = .{ .object = record } });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure_count = .{ .name = errorName(err), .count = optimizer.error_count } });
+    }
+}
+
+fn runCopro(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
+    const ctx = contextFor(workspace, arena, &scripted, .xml);
+    const trainset = try bootstrapTrainset(arena);
+    const optimizer: dszig.COPRO = .{
+        .metric = bootstrapMetric,
+        .breadth = @intCast(try signedField(case, "breadth")),
+        .depth = try unsignedField(case, "depth"),
+        .init_temperature = 1.4,
+        .max_errors = try unsignedField(case, "max_errors"),
+    };
+    if (optimizer.compile(QAProgram, arena, ctx, null, .{}, trainset)) |result| {
+        const artifact = try dszig.state.dumpState(arena, &result.program);
+        var candidates: dszig.Array = .init(arena);
+        try candidates.ensureTotalCapacity(result.candidates.len);
+        for (result.candidates) |candidate| {
+            var row: Record = .empty;
+            try row.ensureTotalCapacity(arena, 5);
+            row.putAssumeCapacity("predictor", .{ .integer = @intCast(candidate.predictor) });
+            row.putAssumeCapacity("instruction", .{ .string = candidate.instruction });
+            row.putAssumeCapacity("prefix", .{ .string = candidate.prefix });
+            row.putAssumeCapacity("score", .{ .float = candidate.score });
+            row.putAssumeCapacity("depth", .{ .integer = @intCast(candidate.depth) });
+            candidates.appendAssumeCapacity(.{ .object = row });
+        }
+        var record: Record = .empty;
+        try record.ensureTotalCapacity(arena, 2);
+        record.putAssumeCapacity("artifact", artifact);
+        record.putAssumeCapacity("candidates", .{ .array = candidates });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
+    } else |err| {
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
+    }
+}
+
+fn stringMatrix(arena: Allocator, matrix: []const []const []const u8) !dszig.Array {
+    var outer: dszig.Array = .init(arena);
+    try outer.ensureTotalCapacity(matrix.len);
+    for (matrix) |rows| {
+        var inner: dszig.Array = .init(arena);
+        try inner.ensureTotalCapacity(rows.len);
+        for (rows) |text_value| inner.appendAssumeCapacity(.{ .string = text_value });
+        outer.appendAssumeCapacity(.{ .array = inner });
+    }
+    return outer;
+}
+
+fn runMipro(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
+    const ctx = contextFor(workspace, arena, &scripted, .xml);
+    const trainset = try bootstrapTrainset(arena);
+    const optimizer: dszig.MIPROv2 = .{
+        .metric = bootstrapMetric,
+        .auto = null,
+        .num_candidates = try unsignedField(case, "num_candidates"),
+        .max_bootstrapped_demos = 0,
+        .max_labeled_demos = 0,
+        .max_errors = try unsignedField(case, "max_errors"),
+        .seed = @intCast(try signedField(case, "optimizer_seed")),
+    };
+    const options: dszig.MIPROv2.Options = .{
+        .valset = trainset,
+        .num_trials = try unsignedField(case, "num_trials"),
+        .minibatch = false,
+        .program_aware_proposer = false,
+        .data_aware_proposer = false,
+        .tip_aware_proposer = false,
+        .fewshot_aware_proposer = false,
+    };
+    if (optimizer.compile(QAProgram, arena, ctx, null, .{}, null, trainset, options)) |result| {
+        const artifact = try dszig.state.dumpState(arena, &result.program);
+        var trials: dszig.Array = .init(arena);
+        try trials.ensureTotalCapacity(result.trials.len);
+        for (result.trials) |trial| {
+            var params: Value = .null;
+            if (trial.params) |items| {
+                var list: dszig.Array = .init(arena);
+                try list.ensureTotalCapacity(items.len);
+                for (items) |item| list.appendAssumeCapacity(.{ .integer = @intCast(item) });
+                params = .{ .array = list };
+            }
+            var row: Record = .empty;
+            try row.ensureTotalCapacity(arena, 5);
+            row.putAssumeCapacity("number", .{ .integer = @intCast(trial.number) });
+            row.putAssumeCapacity("params", params);
+            row.putAssumeCapacity("score", .{ .float = trial.score });
+            row.putAssumeCapacity("full_eval", .{ .bool = trial.full_eval });
+            row.putAssumeCapacity("total_eval_calls_so_far", .{ .integer = @intCast(trial.total_eval_calls_so_far) });
+            trials.appendAssumeCapacity(.{ .object = row });
+        }
+        var candidates: dszig.Array = .init(arena);
+        try candidates.ensureTotalCapacity(result.candidates.len);
+        for (result.candidates) |score| candidates.appendAssumeCapacity(.{ .float = score });
+        var record: Record = .empty;
+        try record.ensureTotalCapacity(arena, 4);
+        record.putAssumeCapacity("artifact", artifact);
+        record.putAssumeCapacity("instructions", .{ .array = try stringMatrix(arena, result.instruction_candidates) });
+        record.putAssumeCapacity("trials", .{ .array = trials });
+        record.putAssumeCapacity("candidates", .{ .array = candidates });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
+    } else |err| {
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
+    }
+}
+
+fn runSimba(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
+    const ctx = contextFor(workspace, arena, &scripted, .xml);
+    const trainset = try bootstrapTrainset(arena);
+    const optimizer: dszig.SIMBA = .{
+        .metric = bootstrapMetric,
+        .bsize = try unsignedField(case, "bsize"),
+        .num_candidates = try unsignedField(case, "num_candidates"),
+        .max_steps = try unsignedField(case, "max_steps"),
+        .max_demos = try unsignedField(case, "max_demos"),
+    };
+    const options: dszig.SIMBA.Options = .{
+        .seed = @intCast(try signedField(case, "optimizer_seed")),
+        .program_code = try text(case, "module_code"),
+    };
+    if (optimizer.compile(QAProgram, arena, ctx, .{}, trainset, options)) |result| {
+        const artifact = try dszig.state.dumpState(arena, &result.program);
+        var scores: dszig.Array = .init(arena);
+        try scores.ensureTotalCapacity(result.scores.len);
+        for (result.scores) |score| scores.appendAssumeCapacity(.{ .float = score });
+        var train_scores: dszig.Array = .init(arena);
+        try train_scores.ensureTotalCapacity(result.train_scores.len);
+        for (result.train_scores) |score| train_scores.appendAssumeCapacity(if (score) |value_score| .{ .float = value_score } else .null);
+        var record: Record = .empty;
+        try record.ensureTotalCapacity(arena, 3);
+        record.putAssumeCapacity("artifact", artifact);
+        record.putAssumeCapacity("scores", .{ .array = scores });
+        record.putAssumeCapacity("train_scores", .{ .array = train_scores });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
+    } else |err| {
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
+    }
+}
+
+fn runGepa(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
+    const ctx = contextFor(workspace, arena, &scripted, .xml);
+    const trainset = try bootstrapTrainset(arena);
+    const optimizer: dszig.GEPA = .{
+        .metric = gepaMetric,
+        .max_metric_calls = try unsignedField(case, "max_metric_calls"),
+        .reflection_minibatch_size = 2,
+        .use_merge = try boolField(case, "use_merge"),
+        .seed = @intCast(try signedField(case, "optimizer_seed")),
+    };
+    if (optimizer.compile(QAProgram, arena, ctx, .{}, trainset, .{ .valset = trainset })) |result| {
+        const artifact = try dszig.state.dumpState(arena, &result.program);
+        var scores: dszig.Array = .init(arena);
+        try scores.ensureTotalCapacity(result.val_aggregate_scores.len);
+        for (result.val_aggregate_scores) |score| scores.appendAssumeCapacity(.{ .float = score });
+        var record: Record = .empty;
+        try record.ensureTotalCapacity(arena, 6);
+        record.putAssumeCapacity("artifact", artifact);
+        record.putAssumeCapacity("instructions", .{ .array = try stringMatrix(arena, result.candidates) });
+        record.putAssumeCapacity("scores", .{ .array = scores });
+        record.putAssumeCapacity("best_idx", .{ .integer = @intCast(result.best_idx) });
+        record.putAssumeCapacity("total_metric_calls", .{ .integer = @intCast(result.total_metric_calls) });
+        record.putAssumeCapacity("num_full_val_evals", .{ .integer = @intCast(result.num_full_val_evals) });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
+    } else |err| {
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
 fn runRandomSearch(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
-    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case) };
+    var history: dszig.lm.History = .{ .arena = arena };
+    var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = contextFor(workspace, arena, &scripted, .xml);
     const trainset = try bootstrapTrainset(arena);
     const search: dszig.BootstrapFewShotWithRandomSearch = .{
@@ -369,9 +653,9 @@ fn runRandomSearch(workspace: *dszig.Workspace, arena: Allocator, case: Value, i
         try record.ensureTotalCapacity(arena, 2);
         record.putAssumeCapacity("artifact", artifact);
         record.putAssumeCapacity("candidates", .{ .array = candidates });
-        return outcomeRow(arena, id, scripted.index, .{ .value = .{ .object = record } });
+        return outcomeRow(arena, id, &scripted, .{ .value = .{ .object = record } });
     } else |err| {
-        return outcomeRow(arena, id, scripted.index, .{ .failure = errorName(err) });
+        return outcomeRow(arena, id, &scripted, .{ .failure = errorName(err) });
     }
 }
 
@@ -386,6 +670,10 @@ fn runCase(workspace: *dszig.Workspace, arena: Allocator, case: Value) !Value {
     if (std.mem.eql(u8, kind, "multichain")) return runMultichain(workspace, arena, case, id);
     if (std.mem.eql(u8, kind, "bootstrap")) return runBootstrap(workspace, arena, case, id);
     if (std.mem.eql(u8, kind, "random_search")) return runRandomSearch(workspace, arena, case, id);
+    if (std.mem.eql(u8, kind, "copro")) return runCopro(workspace, arena, case, id);
+    if (std.mem.eql(u8, kind, "mipro")) return runMipro(workspace, arena, case, id);
+    if (std.mem.eql(u8, kind, "simba")) return runSimba(workspace, arena, case, id);
+    if (std.mem.eql(u8, kind, "gepa")) return runGepa(workspace, arena, case, id);
     return error.InvalidReceipt;
 }
 
@@ -405,7 +693,14 @@ pub fn main(init: std.process.Init) !void {
     var workspace: dszig.Workspace = .init(&workspace_buffer);
     var rows: dszig.Array = .init(arena);
     try rows.ensureTotalCapacity(cases.array.items.len);
-    for (cases.array.items) |case| {
+    const module_code = receipt.object.get("module_code") orelse return error.InvalidReceipt;
+    const reward_code = receipt.object.get("reward_code") orelse return error.InvalidReceipt;
+    for (cases.array.items) |original_case| {
+        var case = original_case;
+        if (case == .object) {
+            try case.object.put(arena, "module_code", module_code);
+            try case.object.put(arena, "reward_code", reward_code);
+        }
         rows.appendAssumeCapacity(try runCase(&workspace, arena, case));
         if (workspace.used() != 0) return error.WorkspaceNotReset;
     }

@@ -8,6 +8,8 @@ neither side hard-codes the expected result.
 import argparse
 import collections
 import contextlib
+import hashlib
+import inspect
 import io
 import json
 import math
@@ -48,6 +50,13 @@ def canonical(value):
             return ["float", "infinity" if value > 0 else "-infinity"]
         return ["float", struct.pack(">d", value).hex()]
     if isinstance(value, str):
+        prefix = "Execution error in "
+        if value.startswith(prefix) and ":" in value[len(prefix):]:
+            # Python tool errors embed traceback frames and local file paths;
+            # those are not a cross-language interface. Preserve the tool name
+            # and compare the execution-error observation canonically.
+            end = value.index(":", len(prefix)) + 1
+            value = value[:end] + " <execution-error>"
         return ["string", value]
     if isinstance(value, (list, tuple)):
         return ["array", [canonical(item) for item in value]]
@@ -69,6 +78,61 @@ def error_outcome(exc):
     return "other:" + type(exc).__name__
 
 
+def hash_part(hasher, text):
+    data = text.encode("utf-8")
+    hasher.update(len(data).to_bytes(8, "big"))
+    hasher.update(data)
+
+
+def hash_observed_content(hasher, content):
+    prefix = "[error] Execution error in "
+    if content.startswith(prefix) and ":" in content[len(prefix):]:
+        # Python includes traceback frames in tool execution observations. Those
+        # frames are not a cross-language public interface; retain the tool name
+        # and compare the failure as one canonical execution-error observation.
+        end = content.index(":", len(prefix)) + 1
+        hash_part(hasher, content[:end])
+        hash_part(hasher, " <execution-error>")
+    else:
+        hash_part(hasher, content)
+
+
+def fingerprint_messages(messages):
+    """Exact length-delimited digest of the text/native-tool prompt boundary."""
+    hasher = hashlib.sha256()
+    for message in messages:
+        allowed = {"role", "content", "tool_calls", "tool_call_id"}
+        if not set(message) <= allowed or not isinstance(message.get("content"), str):
+            raise RuntimeError(f"module fuzz expected simple text/tool messages, got {message!r}")
+        hash_part(hasher, "role")
+        hash_part(hasher, message["role"])
+        hash_part(hasher, "content")
+        hash_observed_content(hasher, message["content"])
+        if "tool_call_id" in message:
+            hash_part(hasher, "tool_call_id")
+            hash_part(hasher, message["tool_call_id"])
+        if "tool_calls" in message:
+            hash_part(hasher, "tool_calls")
+            hasher.update(len(message["tool_calls"]).to_bytes(8, "big"))
+            for call in message["tool_calls"]:
+                function = call["function"]
+                hash_part(hasher, call["id"])
+                hash_part(hasher, call["type"])
+                hash_part(hasher, function["name"])
+                hash_part(hasher, function["arguments"])
+    return hasher.hexdigest()
+
+
+_active_case = None
+
+
+def record_lm_call(lm, request, text):
+    messages = ref.messages_for(request)
+    lm.calls.append({"messages": messages, "completion": text})
+    if _active_case is not None:
+        _active_case["_request_messages"].append(messages)
+
+
 class ScriptedLM(ref.ReferenceLM):
     def __init__(self, responses):
         super().__init__(model="mock/module-fuzz", model_type="chat", temperature=0.0, cache=False)
@@ -77,15 +141,113 @@ class ScriptedLM(ref.ReferenceLM):
 
     def complete(self, request):
         text = next(self.responses)
-        self.calls.append({"messages": ref.messages_for(request), "completion": text})
+        record_lm_call(self, request, text)
+        return ref.text_response(self.model, text)
+
+
+class CoproDirectedLM(ref.ReferenceLM):
+    """Generate role-appropriate completions while recording the exact stream.
+
+    COPRO interleaves instruction-proposal and task-evaluation calls. Seeded
+    directed generation keeps enough streams valid to reach deep optimizer
+    behavior; the recorded stream is then fixed before DSZig consumes it.
+    """
+
+    def __init__(self, rng, mutation_percent=28):
+        super().__init__(model="mock/copro-directed-fuzz", model_type="chat", temperature=0.0, cache=False)
+        self.rng = rng
+        self.mutation_percent = mutation_percent
+        self.calls = []
+
+    def complete(self, request):
+        prompt = "\n".join(str(message.get("content", "")) for message in ref.messages_for(request))
+        if "proposed_instruction" in prompt:
+            instructions = ["Answer with the exact fact.", "Use only the supplied context.", "Be precise and concise."]
+            prefixes = ["Answer:", "Answer exactly:", "Final answer:"]
+            instruction = instructions[self.rng.randrange(len(instructions))]
+            prefix = prefixes[self.rng.randrange(len(prefixes))]
+            text = f"<proposed_instruction>\n{instruction}\n</proposed_instruction>"
+            if "proposed_prefix_for_output_field" in prompt:
+                text += f"\n\n<proposed_prefix_for_output_field>\n{prefix}\n</proposed_prefix_for_output_field>"
+        else:
+            correct = "Paris"
+            if "highest mountain" in prompt:
+                correct = "Everest"
+            elif "largest ocean" in prompt:
+                correct = "Pacific"
+            answer = correct if self.rng.randrange(100) < 76 else self.rng.choice(["unknown", "Munich", correct + " perhaps"])
+            text = f"<answer>\n{answer}\n</answer>"
+        if self.rng.randrange(100) < self.mutation_percent:
+            _, text = af.mutate_generic(text, self.rng)
+        record_lm_call(self, request, text)
+        return ref.text_response(self.model, text)
+
+
+class SimbaDirectedLM(CoproDirectedLM):
+    """SIMBA-aware directed stream with rollout-dependent quality differences."""
+
+    def complete(self, request):
+        prompt = "\n".join(str(message.get("content", "")) for message in ref.messages_for(request))
+        if "module_advice" in prompt:
+            text = ("<discussion>\nUse the more reliable run.\n</discussion>\n\n"
+                    "<module_advice>\n<self>\nAnswer with the exact fact.\n</self>\n</module_advice>")
+        elif "proposed_instruction" in prompt:
+            return super().complete(request)
+        else:
+            correct = "Paris"
+            if "highest mountain" in prompt:
+                correct = "Everest"
+            elif "largest ocean" in prompt:
+                correct = "Pacific"
+            good_percent = 76
+            rollout = ref.rollout_id(self)
+            if isinstance(rollout, int) and rollout % 2 == 1:
+                good_percent = 28
+            if "Answer with the exact fact." in prompt:
+                good_percent = 100
+            answer = correct if self.rng.randrange(100) < good_percent else self.rng.choice(["unknown", "Munich", correct + " perhaps"])
+            text = f"<answer>\n{answer}\n</answer>"
+        if self.rng.randrange(100) < self.mutation_percent:
+            _, text = af.mutate_generic(text, self.rng)
+        record_lm_call(self, request, text)
+        return ref.text_response(self.model, text)
+
+
+class GepaDirectedLM(CoproDirectedLM):
+    """GEPA-aware directed stream with JSON reflection proposals."""
+
+    instructions = ["Answer with the exact fact.", "Use the context and answer only the fact.", "Be precise and concise."]
+
+    def complete(self, request):
+        prompt = "\n".join(str(message.get("content", "")) for message in ref.messages_for(request))
+        if "new_instruction" in prompt:
+            instruction = self.instructions[self.rng.randrange(len(self.instructions))]
+            text = json.dumps({"new_instruction": instruction}, ensure_ascii=False)
+        elif "proposed_instruction" in prompt:
+            return super().complete(request)
+        else:
+            correct = "Paris"
+            if "highest mountain" in prompt:
+                correct = "Everest"
+            elif "largest ocean" in prompt:
+                correct = "Pacific"
+            good_percent = 68
+            if any(instruction in prompt for instruction in self.instructions):
+                good_percent = 100
+            answer = correct if self.rng.randrange(100) < good_percent else self.rng.choice(["unknown", "Munich", correct + " perhaps"])
+            text = f"<answer>\n{answer}\n</answer>"
+        if self.rng.randrange(100) < self.mutation_percent:
+            _, text = af.mutate_generic(text, self.rng)
+        record_lm_call(self, request, text)
         return ref.text_response(self.model, text)
 
 
 def configure(lm, adapter_name=None):
-    # `None` is the fixed XML default used by the native consumer. Make it
-    # explicit: `dspy.configure(adapter=None)` would otherwise inherit whatever
-    # adapter a prior generated case installed in this Python process.
-    adapter = ADAPTERS[adapter_name]() if adapter_name else dspy.XMLAdapter()
+    # `None` is the fixed implicit XML default used by the native consumer.
+    # Unlike bare XMLAdapter(), DSPy's implicit default enables native function
+    # calling. Make it explicit so one generated case cannot inherit whatever
+    # adapter a prior case installed in this Python process.
+    adapter = ADAPTERS[adapter_name]() if adapter_name else dspy.XMLAdapter(use_native_function_calling=True)
     dspy.configure(lm=lm, adapter=adapter)
 
 
@@ -230,6 +392,7 @@ def run_react(case):
         pred = agent(question=REACT_QUESTION)
         value = {
             "outputs": serialize_object(module_prediction_value(pred)),
+            "history": serialize_object(pred.history),
             "termination_reason": pred.termination_reason,
         }
         return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
@@ -430,6 +593,187 @@ def run_random_search(case):
         return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
 
 
+def optimizer_artifact(compiled):
+    artifact = serialize_object(compiled.dump_state(json_mode=True))
+    artifact["metadata"] = {"dependency_versions": {"python": "3.11", "dspy": "3.5.0", "cloudpickle": "3.1"}}
+    return artifact
+
+
+def run_copro(case):
+    rng = random.Random(case["directed_seed"])
+    lm = CoproDirectedLM(rng)
+    configure(lm, None)
+    trainset = [dspy.Example(context=context, question=question, answer=answer).with_inputs("context", "question")
+                for context, question, answer in BOOTSTRAP_ROWS]
+    optimizer = dspy.COPRO(
+        metric=bootstrap_metric,
+        breadth=case["breadth"],
+        depth=case["depth"],
+        init_temperature=1.4,
+    )
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), dspy.context(max_errors=case["max_errors"]):
+            compiled = optimizer.compile(
+                dspy.Predict(ref.QA),
+                trainset=trainset,
+                eval_kwargs={"num_threads": 1, "display_progress": False},
+            )
+        candidates = [
+            {
+                "predictor": 0,
+                "instruction": row["instruction"],
+                "prefix": row["prefix"],
+                "score": row["score"],
+                "depth": row["depth"],
+            }
+            for row in compiled.candidate_programs
+        ]
+        value = {"artifact": optimizer_artifact(compiled), "candidates": candidates}
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
+    except Exception as exc:  # noqa: BLE001
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+
+
+class RecordingMIPROv2(dspy.MIPROv2):
+    def _propose_instructions(self, *args, **kwargs):
+        self.instruction_candidates = super()._propose_instructions(*args, **kwargs)
+        return self.instruction_candidates
+
+
+def mipro_trial_rows(logs):
+    rows = []
+    for number in sorted(logs):
+        log = logs[number]
+        param_keys = [key for key in sorted(log) if key.endswith("_predictor_instruction") or key.endswith("_predictor_demos")]
+        rows.append({
+            "number": number,
+            "params": [log[key] for key in param_keys] if param_keys else None,
+            "score": log["full_eval_score"] if "mb_score" not in log else log["mb_score"],
+            "full_eval": "mb_score" not in log,
+            "total_eval_calls_so_far": log.get("total_eval_calls_so_far", 0),
+        })
+    return rows
+
+
+def run_mipro(case):
+    rng = random.Random(case["directed_seed"])
+    lm = CoproDirectedLM(rng, mutation_percent=case["mutation_percent"])
+    configure(lm, None)
+    trainset = [dspy.Example(context=context, question=question, answer=answer).with_inputs("context", "question")
+                for context, question, answer in BOOTSTRAP_ROWS]
+    optimizer = RecordingMIPROv2(
+        metric=bootstrap_metric,
+        auto=None,
+        num_candidates=case["num_candidates"],
+        max_bootstrapped_demos=0,
+        max_labeled_demos=0,
+        num_threads=1,
+        max_errors=case["max_errors"],
+        seed=case["optimizer_seed"],
+    )
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            compiled = optimizer.compile(
+                dspy.Predict(ref.QA),
+                trainset=trainset,
+                valset=trainset,
+                num_trials=case["num_trials"],
+                minibatch=False,
+                program_aware_proposer=False,
+                data_aware_proposer=False,
+                tip_aware_proposer=False,
+                fewshot_aware_proposer=False,
+            )
+        value = {
+            "artifact": optimizer_artifact(compiled),
+            "instructions": [list(optimizer.instruction_candidates[index]) for index in sorted(optimizer.instruction_candidates)],
+            "trials": mipro_trial_rows(compiled.trial_logs),
+            "candidates": [row["score"] for row in compiled.candidate_programs],
+        }
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
+    except Exception as exc:  # noqa: BLE001
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+
+
+def simba_metric(example, pred, trace=None):
+    return float(bootstrap_metric(example, pred, trace))
+
+
+def run_simba(case):
+    rng = random.Random(case["directed_seed"])
+    lm = SimbaDirectedLM(rng, mutation_percent=case["mutation_percent"])
+    configure(lm, None)
+    trainset = [dspy.Example(context=context, question=question, answer=answer).with_inputs("context", "question")
+                for context, question, answer in BOOTSTRAP_ROWS]
+    optimizer = dspy.SIMBA(
+        metric=simba_metric,
+        bsize=case["bsize"],
+        num_candidates=case["num_candidates"],
+        max_steps=case["max_steps"],
+        max_demos=case["max_demos"],
+        num_threads=1,
+    )
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            compiled = optimizer.compile(dspy.Predict(ref.QA), trainset=trainset, seed=case["optimizer_seed"])
+        value = {
+            "artifact": optimizer_artifact(compiled),
+            "scores": [row["score"] for row in compiled.candidate_programs],
+            "train_scores": [compiled.trial_logs[index].get("train_score") for index in sorted(compiled.trial_logs)],
+        }
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
+    except Exception as exc:  # noqa: BLE001
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+
+
+def gepa_metric(gold, pred, trace=None, pred_name=None, pred_trace=None):
+    score = float(bootstrap_metric(gold, pred, trace))
+    if pred_name is None or score:
+        return score
+    return dspy.Prediction(score=score, feedback=f"Expected {gold.answer}.")
+
+
+def run_gepa(case):
+    rng = random.Random(case["directed_seed"])
+    lm = GepaDirectedLM(rng, mutation_percent=case["mutation_percent"])
+    configure(lm, None)
+    trainset = [dspy.Example(context=context, question=question, answer=answer).with_inputs("context", "question")
+                for context, question, answer in BOOTSTRAP_ROWS]
+    try:
+        optimizer = dspy.GEPA(
+            metric=gepa_metric,
+            max_metric_calls=case["max_metric_calls"],
+            reflection_lm=lm,
+            num_threads=1,
+            seed=case["optimizer_seed"],
+            reflection_minibatch_size=2,
+            use_merge=case["use_merge"],
+            track_stats=True,
+        )
+        with contextlib.redirect_stdout(io.StringIO()):
+            compiled = optimizer.compile(dspy.Predict(ref.QA), trainset=trainset, valset=trainset)
+        details = compiled.detailed_results
+        value = {
+            "artifact": optimizer_artifact(compiled),
+            "instructions": [[predictor.signature.instructions for _, predictor in candidate.named_predictors()] for candidate in details.candidates],
+            "scores": list(details.val_aggregate_scores),
+            "best_idx": details.best_idx,
+            "total_metric_calls": details.total_metric_calls,
+            "num_full_val_evals": details.num_full_val_evals,
+        }
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
+    except Exception as exc:  # noqa: BLE001
+        case["completions"] = [row["completion"] for row in lm.calls]
+        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+
+
 RUNNERS = {
     "predict": run_predict,
     "cot": run_cot,
@@ -439,6 +783,10 @@ RUNNERS = {
     "multichain": run_multichain,
     "bootstrap": run_bootstrap,
     "random_search": run_random_search,
+    "copro": run_copro,
+    "mipro": run_mipro,
+    "simba": run_simba,
+    "gepa": run_gepa,
 }
 
 
@@ -471,6 +819,52 @@ def make_case(kind, seed_value, index, rng):
     elif kind == "bootstrap":
         completions = bootstrap_script(rng)
         extra = {"adapter": "xml", "mutation": "scripted_bootstrap_stream", "max_errors": rng.choice([0, 1, 10])}
+    elif kind == "copro":
+        completions = []
+        extra = {
+            "adapter": "xml",
+            "mutation": "directed_copro_stream",
+            "directed_seed": rng.getrandbits(63),
+            "breadth": rng.choice([2, 3]),
+            "depth": rng.choice([0, 1, 2]),
+            "max_errors": rng.choice([0, 1, 10]),
+        }
+    elif kind == "mipro":
+        completions = []
+        extra = {
+            "adapter": "xml",
+            "mutation": "directed_mipro_stream",
+            "directed_seed": rng.getrandbits(63),
+            "mutation_percent": rng.choice([0, 10, 25]),
+            "num_candidates": 2,
+            "num_trials": rng.choice([1, 2, 3]),
+            "optimizer_seed": rng.choice([0, 1, 9]),
+            "max_errors": rng.choice([0, 1, 10]),
+        }
+    elif kind == "simba":
+        completions = []
+        extra = {
+            "adapter": "xml",
+            "mutation": "directed_simba_stream",
+            "directed_seed": rng.getrandbits(63),
+            "mutation_percent": rng.choice([0, 10, 25]),
+            "bsize": rng.choice([2, 3]),
+            "num_candidates": rng.choice([2, 3]),
+            "max_steps": rng.choice([0, 1, 2]),
+            "max_demos": rng.choice([0, 1]),
+            "optimizer_seed": rng.choice([0, 1, 9]),
+        }
+    elif kind == "gepa":
+        completions = []
+        extra = {
+            "adapter": "xml",
+            "mutation": "directed_gepa_stream",
+            "directed_seed": rng.getrandbits(63),
+            "mutation_percent": rng.choice([0, 10, 25]),
+            "max_metric_calls": rng.choice([8, 12, 16]),
+            "optimizer_seed": rng.choice([0, 1, 9]),
+            "use_merge": rng.choice([False, True]),
+        }
     else:
         completions = bootstrap_script(rng, 32)
         extra = {"adapter": "xml", "mutation": "scripted_random_search_stream", "max_errors": rng.choice([0, 1, 10])}
@@ -482,14 +876,22 @@ def make_case(kind, seed_value, index, rng):
         "completions": completions,
         **extra,
     }
-    case["dspy"] = RUNNERS[kind](case)
+    global _active_case
+    case["_request_messages"] = []
+    _active_case = case
+    try:
+        case["dspy"] = RUNNERS[kind](case)
+    finally:
+        _active_case = None
+    messages = case.pop("_request_messages")
+    case["request_hashes"] = [fingerprint_messages(row) for row in messages]
     return case
 
 
 def generate(args):
     rows = []
     seed_values = [int(part, 0) for part in args.seeds.split(",")]
-    kinds = ["predict", "cot", "react", "best_of_n", "refine", "multichain", "bootstrap", "random_search"]
+    kinds = ["predict", "cot", "react", "best_of_n", "refine", "multichain", "bootstrap", "random_search", "copro", "mipro", "simba", "gepa"]
     for seed_value in seed_values:
         rng = random.Random(seed_value)
         for index in range(args.cases):
@@ -501,6 +903,10 @@ def generate(args):
         "cases_per_seed_per_kind": args.cases,
         "seeds": seed_values,
         "kinds": kinds,
+        # DSPy feedback prompts inspect Python source. Record the pinned 3.5.0
+        # source once so the native harness can supply the same explicit strings.
+        "module_code": inspect.getsource(dspy.Predict),
+        "reward_code": inspect.getsource(wrapper_reward),
         "cases": rows,
     }
     output = Path(args.output)
@@ -531,11 +937,15 @@ def compare(args):
         expected = case["dspy"]
         actual = row["outcome"]
         same_success = expected["ok"] and actual.get("ok") and canonical(actual.get("value")) == expected["value"]
-        # Python exception classes are not Zig's public error interface. At this
-        # layer failure equality is broad, but the consumed-call count is exact.
-        same_failure = not expected["ok"] and not actual.get("ok")
+        # Adapter parse failure is a public cross-language category. Other
+        # Python exception classes are not Zig's public error interface, so
+        # those remain broad; consumed calls and request hashes are exact.
+        same_failure = (not expected["ok"] and not actual.get("ok") and
+                        (expected["error"] != "adapter_parse" or actual.get("error") == "adapter_parse"))
         same_consumption = actual.get("consumed") == expected["consumed"]
-        if not ((same_success or same_failure) and same_consumption):
+        same_requests = actual.get("request_hashes") == case["request_hashes"]
+        same_error_count = ("error_count" not in expected and "error_count" not in actual) or actual.get("error_count") == expected.get("error_count")
+        if not ((same_success or same_failure) and same_consumption and same_requests and same_error_count):
             mismatches.append({"case": case, "native": actual})
     total = len(source["cases"])
     if missing or mismatches or extra_ids or duplicate_ids:

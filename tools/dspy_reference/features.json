@@ -182,7 +182,7 @@
    "dszig": [
     "copro.zig"
    ],
-   "checks": "suite replay candidates and scores",
+   "checks": "suite replay candidates and scores, module_fuzz.py",
    "bench": [
     "dates_copro"
    ],
@@ -348,7 +348,7 @@
     "optimize.zig",
     "parallel.zig"
    ],
-   "checks": "bootstrap_rag_eval scores, suite replay (serial); `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
+   "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
    "bench": [
     "rag",
     "dates"
@@ -402,7 +402,7 @@
    "dszig": [
     "gepa.zig"
    ],
-   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay",
+   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py",
    "bench": [
     "dates_gepa"
    ],
@@ -508,7 +508,7 @@
     "anthropic.zig",
     "gemini.zig"
    ],
-   "checks": "lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings",
+   "checks": "wire_fuzz.py, lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings",
    "bench": [],
    "upstream": "clients/lm.py",
    "sha256": "315245e58d7d20bd33c90a613cd5aaade97be622148e64e88315ae9494348f8e"
@@ -727,7 +727,7 @@
     "mipro.zig",
     "tpe.zig"
    ],
-   "checks": "suite replay instructions and trial logs, optuna_tpe.json",
+   "checks": "suite replay instructions and trial logs, optuna_tpe.json, module_fuzz.py",
    "bench": [
     "dates_mipro",
     "dates_mipro_aware"
@@ -802,7 +802,7 @@
     "parallel.zig",
     "parallel_state.zig"
    ],
-   "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
+   "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; concurrency_fuzz.py; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
    "bench": [],
    "upstream": "predict/parallel.py",
    "sha256": "9359c28c44cb0067a262e0e0ac3bd90a22bafc78510f6e477a353fd7b26d3d19"
@@ -927,7 +927,7 @@
     "simba.zig",
     "nprandom.zig"
    ],
-   "checks": "simba.json (serial and native-pool rollouts), suite replay train scores",
+   "checks": "simba.json (serial and native-pool rollouts), suite replay train scores, module_fuzz.py",
    "bench": [
     "dates_simba"
    ],
