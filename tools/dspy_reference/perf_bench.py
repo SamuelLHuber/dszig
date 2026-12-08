@@ -97,7 +97,7 @@ def commit_sha():
         return "unknown"
 
 
-def markdown(benchmarks):
+def markdown(benchmarks, reps):
     print("| Benchmark | Case | p50 ms | p99 ms | p100 ms | Median peak heap B | Median alloc count | Median alloc bytes |")
     print("|---|---|---:|---:|---:|---:|---:|---:|")
     for benchmark in benchmarks:
@@ -109,6 +109,9 @@ def markdown(benchmarks):
                 f"{statistics.median(case['heap_peak_bytes']):,.0f} | "
                 f"{statistics.median(case['allocation_counts']):,.0f} | {statistics.median(case['allocation_bytes']):,.0f} |"
             )
+    if reps < 30:
+        print()
+        print(f"Note: with {reps} measured repetitions, p99 is a small-sample order statistic and p100 is the observed maximum, not a stable distributional bound. Use 30+ repetitions for percentile trend decisions.")
 
 
 def main():
@@ -174,7 +177,7 @@ def main():
         with open(json_out, "w", encoding="utf-8") as out:
             json.dump(artifact, out, indent=2)
             out.write("\n")
-    markdown(benchmarks)
+    markdown(benchmarks, reps)
 
 
 if __name__ == "__main__":

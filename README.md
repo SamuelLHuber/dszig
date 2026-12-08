@@ -4685,8 +4685,11 @@ heap is also intentional.
 The JSON artifact has `schema_version`, commit SHA, repetition count, machine
 metadata, workload parameters, raw arrays for seconds, peak heap, allocation
 counts and allocation bytes, plus p50/p99/p100 time and median memory summaries.
-Keep those artifacts by commit for trend analysis. Timing is noisy, so compare
-base and head back-to-back on the same machine. Adapter, cache, parallel and
+With the default seven repetitions, p99 is only a small-sample order statistic
+and p100 is the observed maximum, not a stable distributional bound; use 30 or
+more repetitions when a percentile regression decision matters. Keep those
+artifacts by commit for trend analysis. Timing is noisy, so compare base and
+head back-to-back on the same machine. Adapter, cache, parallel and
 persistence heap/allocation measurements are deterministic for a fixed commit
 and workload; wire request/response memory can vary per repetition with TCP
 segmentation, so compare its medians and p100 rather than requiring every network-buffer growth
