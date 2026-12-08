@@ -83,6 +83,18 @@ def mutate_json_payload(api, payload, mutation, rng):
             value["output"] = [{"type": "function_call", "name": "probe", "arguments": "[1,2]"}]
         elif mutation == "tool_unicode":
             value["output"] = [{"type": "function_call", "name": "probe", "arguments": json.dumps({"é": "😀\n\x7f"}, ensure_ascii=False)}]
+        elif mutation == "output_wrong_type":
+            value["output"] = "answer"
+        elif mutation == "message_missing_content":
+            value["output"] = [{"type": "message"}]
+        elif mutation == "content_empty_list":
+            value["output"] = [{"type": "message", "content": []}]
+        elif mutation == "text_missing":
+            value["output"] = [{"type": "message", "content": [{"type": "output_text"}]}]
+        elif mutation == "tool_missing_name":
+            value["output"] = [{"type": "function_call", "arguments": "{}"}]
+        elif mutation == "tool_missing_arguments":
+            value["output"] = [{"type": "function_call", "name": "probe"}]
         elif mutation == "ignored_entries":
             value["output"] = [None, 17, {}, {"type": "unknown"}]
             value["output_text"] = "fallback"
@@ -123,6 +135,20 @@ def mutate_json_payload(api, payload, mutation, rng):
             call_id = "item_id" if mutation == "tool_item_id" else "call_0"
             message["content"] = None
             message["tool_calls"] = [{"id": call_id, "type": "function", "function": {"name": "probe", "arguments": arguments}}]
+        elif mutation == "choices_empty":
+            value["choices"] = []
+        elif mutation == "choices_missing":
+            value.pop("choices", None)
+        elif mutation == "message_missing":
+            choice.pop("message", None)
+        elif mutation == "content_missing":
+            message.pop("content", None)
+        elif mutation == "tool_missing_name":
+            message["content"] = None
+            message["tool_calls"] = [{"id": "call_0", "type": "function", "function": {"arguments": "{}"}}]
+        elif mutation == "tool_missing_arguments":
+            message["content"] = None
+            message["tool_calls"] = [{"id": "call_0", "type": "function", "function": {"name": "probe"}}]
         elif mutation == "ignored_entries":
             value["choices"] = [None, 17, {}, {"type": "unknown"}, choice]
     return value
@@ -132,9 +158,12 @@ JSON_MUTATIONS = [
     "identity", "status_failed", "server_error", "output_null", "output_fallback",
     "empty_output", "refusal", "empty_refusal", "split_text", "unicode_text",
     "text_none", "text_bool", "text_list", "reasoning", "tool_call", "tool_item_id",
-    "tool_partial_json", "tool_list_json", "tool_unicode", "ignored_entries",
+    "tool_partial_json", "tool_list_json", "tool_unicode", "output_wrong_type",
+    "message_missing_content", "content_empty_list", "text_missing", "tool_missing_name",
+    "tool_missing_arguments", "choices_empty", "choices_missing", "message_missing",
+    "content_missing", "ignored_entries",
 ]
-WIRE_MUTATIONS = ["none", "none", "none", "truncate", "append_garbage", "bad_quote", "duplicate_close"]
+WIRE_MUTATIONS = ["none"] * 8 + ["truncate", "append_garbage", "bad_quote", "duplicate_close"]
 
 
 def mutate_wire_bytes(raw, mutation):
