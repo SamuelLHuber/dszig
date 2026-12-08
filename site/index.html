@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DSZig — DSPy, but Zig</title>
+<meta name="description" content="DSZig benchmark gym, release conformance, multimodal stress results, and reproduction commands.">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<header class="hero">
+  <nav><strong>dszig.</strong><span>DSPy 3.5.0 compatibility / Zig speed</span><a href="./evals.html">Evals</a><a href="https://github.com/SamuelLHuber/dszig">GitHub</a></nav>
+  <div class="hero-copy">
+    <p class="eyebrow">benchmark gym</p>
+    <h1>dszig.</h1>
+    <p class="tagline">DSPy, but Zig.<br>Less noise. More proof.</p>
+    <p class="plain">If you are not using Zig, use <a href="https://dspy.ai/">DSPy</a>. If you are using Zig, you may enjoy this.</p>
+    <a class="jump" href="#numbers" aria-label="jump to performance numbers">↓</a>
+  </div>
+</header>
+
+<main>
+<section id="numbers" class="panel wide">
+  <div class="section-title"><p class="eyebrow">performance</p><h2>Multimodal stress gym</h2></div>
+  <p class="lead">Generated high-entropy PNGs, PDFs, documents, and WAV audio are pushed through trivial one-answer pipelines against a local OpenAI-compatible server. Measured here with Zig 0.17.0 ReleaseFast. This removes model latency and measures what DSZig controls: media canonicalization, serialization, transfer, parsing, concurrency, and memory.</p>
+  <div class="controls">
+    <label>Size <select id="sizeSelect"><option>small</option><option>large</option><option>huge</option></select></label>
+    <label>Pipeline <select id="modeSelect"><option>vision</option><option>document</option><option>mixed</option></select></label>
+  </div>
+  <div class="metric-grid" id="headlineMetrics"></div>
+  <div id="dspyCompare" class="note"></div>
+  <div class="chart-grid">
+    <article><h3>Throughput</h3><canvas class="chart" id="throughputChart"></canvas><p>calls per second by simultaneous request count</p></article>
+    <article><h3>Memory</h3><canvas class="chart" id="memoryChart"></canvas><p>peak requested heap per measured wave</p></article>
+  </div>
+  <details class="details"><summary>Raw measured data</summary><pre id="rawData">loading…</pre></details>
+</section>
+
+<section class="panel">
+  <div class="section-title"><p class="eyebrow">reference point</p><h2>DSZig versus Python DSPy</h2></div>
+  <div class="comparison">
+    <div><strong id="speedup">625×</strong><span>less framework time on the DSPy 3.5.0 replay suite</span></div>
+    <div><strong>4.37×</strong><span>less heap memory</span></div>
+    <div><strong>6.75×</strong><span>lower process RSS</span></div>
+    <div><strong>945/945</strong><span>DSZig tests passing in the optimization PR</span></div>
+  </div>
+  <p class="note">Measured in <a href="https://github.com/SamuelLHuber/dszig/pull/14">PR #14</a>: 687 recorded DSPy 3.5.0 calls, exact transcript replay, plus live-model transcript parity checks. Framework time excludes network/model latency.</p>
+  <div id="wireReference" class="note"></div>
+</section>
+
+<section class="panel wide">
+  <div class="section-title"><p class="eyebrow">releases</p><h2>Release performance and conformance</h2></div>
+  <p class="lead">DSZig tracks upstream DSPy with semantic patch releases. Select any release to inspect its verification posture. Publishing a new release reruns the media gym on the tagged commit, appends a fresh compatibility/performance row, preserves prior release history, commits the refreshed data to main, and deploys this page. Rows before media-gym automation remain selectable as historical conformance context.</p>
+  <div class="release-layout"><div id="releaseList" class="release-list"></div><article id="releaseDetail" class="release-detail"></article></div>
+</section>
+
+<section class="panel">
+  <div class="section-title"><p class="eyebrow">reproduce</p><h2>Run the gym</h2></div>
+  <pre class="code">git clone https://github.com/SamuelLHuber/dszig
+cd dszig
+zig build -Doptimize=ReleaseFast
+python3 tools/media_gym/generate_corpus.py --out tools/media_gym/corpus --include-huge
+python3 tools/media_gym/run_gym.py zig-out/bin/media_gym \
+  tools/media_gym/corpus/manifest.tsv \
+  --modes vision,document,mixed \
+  --sizes small --counts 1,5,10,20,30,40,50,100,200,1000 --reps 2</pre>
+  <p class="note">The generated corpus is deterministic, ignored by git, and includes small/large/huge images, low/high-fidelity PDFs, text/Markdown/HTML/JSON documents, and WAV audio. Counts are wave sizes, not a provider promise: real providers may impose request, byte, rate, or concurrency limits. The gym uses Chat Completions for image-only calls and the OpenAI Responses dialect for document/audio-bearing calls because DSZig correctly rejects non-image media in the Chat Completions dialect.</p>
+</section>
+
+<section class="panel">
+  <div class="section-title"><p class="eyebrow">start</p><h2>Getting started</h2></div>
+  <pre class="code">zig build examples
+./zig-out/bin/bootstrap</pre>
+  <p>Then inspect <code>examples/</code> for replay, RAG, parallel execution, live-model suites, media benchmarking, and optimizer examples. For the programming model itself, use the <a href="https://dspy.ai/">DSPy documentation</a>; DSZig keeps the same concepts while exposing them as Zig types.</p>
+</section>
+
+<section class="panel wide cta">
+  <h2>Traces and evals?</h2>
+  <p>Collect pipeline traces in MLflow, Langfuse, an OTLP collector such as Maple, or plain Grafana.</p>
+  <a class="button" href="./evals.html">Open the evals guide</a>
+</section>
+</main>
+<footer><p>DSZig is independent Zig infrastructure inspired by DSPy. Use DSPy when Zig is not your runtime.</p></footer>
+<script src="./site.js"></script>
+</body>
+</html>

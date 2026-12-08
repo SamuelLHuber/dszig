@@ -1,0 +1,163 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, .github/workflows/pages.yml, tools/media_gym/**]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to benchmark and append to the matrix
+        required: false
+        type: string
+      release_published_at:
+        description: Release publication timestamp
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh-release-benchmarks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Resolve release metadata
+        id: release_meta
+        shell: bash
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          EVENT_DATE: ${{ github.event.release.published_at }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_DATE: ${{ inputs.release_published_at }}
+        run: |
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          date="${EVENT_DATE:-$INPUT_DATE}"
+          if [ -n "$tag" ] && [ -z "$date" ]; then date="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+
+      - name: No release benchmark refresh needed
+        if: steps.release_meta.outputs.tag == ''
+        run: echo "Pages deploy only; release benchmark refresh runs for published releases."
+
+      - name: Verify published release
+        if: steps.release_meta.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release_meta.outputs.tag }}
+        run: test "$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json isDraft --jq .isDraft)" = "false"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.release_meta.outputs.tag != ''
+        with:
+          ref: main
+          path: current
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.release_meta.outputs.tag != ''
+        with:
+          ref: ${{ steps.release_meta.outputs.tag }}
+          path: release-src
+
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        if: steps.release_meta.outputs.tag != ''
+        with:
+          version: "0.13.13"
+
+      - name: Install Zig 0.17.0 (sha256-verified)
+        if: steps.release_meta.outputs.tag != ''
+        run: current/.github/scripts/install-zig.sh
+
+      - name: Build tagged media gym
+        if: steps.release_meta.outputs.tag != ''
+        working-directory: release-src
+        run: zig build -Doptimize=ReleaseFast
+
+      - name: Generate deterministic multimodal corpus
+        if: steps.release_meta.outputs.tag != ''
+        run: python3 release-src/tools/media_gym/generate_corpus.py --out "$RUNNER_TEMP/media-corpus" --include-huge
+
+      - name: Run release media-gym sweeps
+        if: steps.release_meta.outputs.tag != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$GITHUB_WORKSPACE/release-src/zig-out/bin/media_gym"
+          manifest="$RUNNER_TEMP/media-corpus/manifest.tsv"
+          data="$GITHUB_WORKSPACE/current/site/data"
+          runner="python3 $GITHUB_WORKSPACE/release-src/tools/media_gym/run_gym.py"
+          counts=1,5,10,20,30,40,50,100,200,1000
+          $runner "$binary" "$manifest" --sizes small --counts "$counts" --reps 2 > "$data/media-gym-small.json"
+          $runner "$binary" "$manifest" --modes vision --sizes small --counts 10000 --reps 2 > "$data/media-gym-scale10k.json"
+          $runner "$binary" "$manifest" --modes vision --sizes small --counts 100000 --reps 2 > "$data/media-gym-scale100k.json"
+          $runner "$binary" "$manifest" --sizes large --counts 1,5,10,20,30,40,50,100,200 --reps 2 > "$data/media-gym-large.json"
+          $runner "$binary" "$manifest" --sizes large --counts 1000 --reps 2 > "$data/media-gym-large1k.json"
+          $runner "$binary" "$manifest" --modes vision,mixed --sizes huge --counts 1,5 --reps 2 > "$data/media-gym-huge.json"
+
+      - name: Refresh DSPy wire-equivalence reference
+        if: steps.release_meta.outputs.tag != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          data="$GITHUB_WORKSPACE/current/site/data"
+          uv run --locked --project release-src/tools/dspy_reference \
+            python release-src/tools/dspy_reference/media_bench.py \
+            release-src/zig-out/bin/media_bench 2 > "$RUNNER_TEMP/media-reference.out"
+          tail -n 1 "$RUNNER_TEMP/media-reference.out" > "$data/dspy-media-reference.json"
+
+      - name: Refresh concurrent DSPy comparison
+        if: steps.release_meta.outputs.tag != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          data="$GITHUB_WORKSPACE/current/site/data"
+          image="$(find "$RUNNER_TEMP/media-corpus" -name 'image-small-low-0.png' -print -quit)"
+          uv run --locked --project release-src/tools/dspy_reference \
+            python release-src/tools/media_gym/dspy_gym.py local "$image" 50 2 \
+            > "$data/dspy-gym-small.json"
+
+      - name: Update release matrix
+        if: steps.release_meta.outputs.tag != ''
+        run: python3 release-src/tools/media_gym/update_release_data.py --tag "${{ steps.release_meta.outputs.tag }}" --date "${{ steps.release_meta.outputs.date }}" --data-dir current/site/data
+
+      - name: Commit refreshed benchmark data
+        if: steps.release_meta.outputs.tag != ''
+        working-directory: current
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- site/data; then
+            echo "benchmark data unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data
+          git commit -m "Update benchmark matrix for ${{ steps.release_meta.outputs.tag }} [skip ci]"
+          git push origin HEAD:main
+
+  deploy:
+    needs: refresh-release-benchmarks
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
