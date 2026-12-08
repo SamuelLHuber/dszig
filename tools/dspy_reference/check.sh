@@ -14,7 +14,8 @@
 #   5. Seeded OpenAI Responses/Chat JSON and Chat SSE wire bytes produce the
 #      same exact request bodies, convenience outputs, failure categories and canonical stream events.
 #   6. Seeded concurrent arithmetic evaluation produces the same input-order
-#      rows, failure_score substitutions, aggregate scores and outcomes.
+#      rows, failure_score substitutions, serial error-limit outcomes,
+#      aggregate scores and worker-use invariants.
 #   7. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
