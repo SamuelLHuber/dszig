@@ -6279,11 +6279,12 @@ prompts inspect Python source; the receipt carries pinned DSPy `Predict` and
 harness reward source once, and DSZig supplies those explicit strings through
 the existing source-code options.
 
-Python tool execution observations include Python traceback frames. Those
-frames cannot be a cross-language public interface, so request digests and
-structured ReAct history compare the tool name and a canonical execution-error
-marker rather than file paths or frame text; successful tool values and
-unknown-tool observations still compare exactly. Dynamic instructions follow
+Python tool execution observations include Python traceback frames. File paths
+and frame text cannot be a cross-language public interface, but ReAct's
+missing-final-output validation is semantic: request digests and structured
+history compare its exact `InvalidArguments` category. Arbitrary Python tool
+tracebacks compare as one canonical execution-error marker; successful tool
+values and unknown-tool observations still compare exactly. Dynamic instructions follow
 CPython `inspect.cleandoc` semantics, including eight-column tab expansion and
 uniform indentation removal, because that is how DSPy's `signature.instructions`
 property exposes them. MIPROv2 is restricted to manual two-candidate/no-demo/no-minibatch
@@ -6300,9 +6301,11 @@ stream events. `tools/wire_fuzz_consumer.zig` serves the same bytes to DSZig's
 public OpenAI LM implementation. The default gate is 50 cases for each fixed
 seed 0 and 1 (100 cases).
 
-JSON cases vary status/error bodies, output shapes, refusals, split and Unicode
+JSON cases vary status/error bodies, output shapes and wrong container types,
+missing content/text/tool fields, empty choices, refusals, split and Unicode
 text, scalar/list type confusion, reasoning items, tool calls, partial/list/Unicode
-arguments and ignored entries. Chat SSE cases vary role omission, usage presence,
+arguments and ignored entries. A minority also corrupt the otherwise valid JSON
+bytes by truncation, appended garbage, quote damage or duplicate closers. Chat SSE cases vary role omission, usage presence,
 finish reasons, tool-call fragments, Unicode, unknown fields, split data lines,
 comments, malformed chunks, missing/late terminal events and stream error events.
 Every loopback request body compares by exact byte count and SHA-256, closing
@@ -6338,7 +6341,7 @@ evaluation rows and executes them with real DSPy `Evaluate(num_threads=1, 2 or
 4)`. `tools/concurrency_fuzz_consumer.zig` executes the same rows through
 DSZig's bounded `parallel.Evaluator`. The default gate is 50 cases for each
 fixed seed 0 and 1 (100 cases), varying row count, wrong answers, program and
-metric failures, failure_score and worker count.
+metric failures, failure_score, worker count and serial error budgets.
 
 The gate compares input-order detailed rows, retained/failed predictions,
 failure_score substitution, binary64 row scores, aggregate score and outcome.
@@ -6346,10 +6349,11 @@ Both sides also record distinct worker use in the arithmetic program after a
 small scheduling yield. Exact worker counts are scheduler-dependent, so the
 stable oracle is the invariant that serial cases use one worker while parallel
 cases use more than one and never more than `num_threads`; ignoring the case's
-worker count fails this comparison. It intentionally sets `max_errors` above
-the row count so every task finishes:
-error-budget cancellation is timing-dependent under concurrent scheduling and
-cannot provide a stable cross-runtime oracle. The deterministic module uses no
+worker count fails this comparison. Serial cases also use deterministic
+`max_errors` budgets of one, two or row-count-plus-one, so error-limit
+cancellation itself is part of the oracle. Parallel cases keep the budget above
+the row count because cancellation timing under concurrent scheduling cannot
+provide a stable cross-runtime oracle. The deterministic module uses no
 LM, isolating worker execution, result reassembly and aggregation rather than
 provider behavior.
 

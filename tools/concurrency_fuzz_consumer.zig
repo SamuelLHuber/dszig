@@ -141,7 +141,7 @@ fn runWorkers(comptime workers: u16, init: std.process.Init, workspace: *dszig.W
     const program: Program = .{};
     thread_count = 0;
     if (evaluator.evaluateDetailed(arena, &contexts, &program, devset, Program.metric, .{
-        .max_errors = @intCast(devset.len + 1),
+        .max_errors = @intCast(try signedField(case, "max_errors")),
         .straggler_timeout_ns = 0,
     })) |result| {
         var rows: dszig.Array = .init(arena);

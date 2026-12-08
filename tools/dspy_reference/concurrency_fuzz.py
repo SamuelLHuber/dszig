@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Seeded concurrent-evaluation differential fuzzing against real DSPy 3.5.0.
 
-The deterministic arithmetic module uses no LM. Cases keep max_errors above the
-number of examples so every scheduled row finishes; this isolates concurrent
-worker execution, input-order result reassembly, failure_score substitution and
-score aggregation from timing-dependent cancellation, which cannot be a stable
-differential oracle.
+The deterministic arithmetic module uses no LM. Parallel cases keep max_errors
+above the number of examples so every scheduled row finishes; serial cases also
+exercise deterministic error-limit cancellation. Timing-dependent parallel
+cancellation and straggler resubmission cannot be stable differential oracles.
 """
 import argparse
 import json
@@ -55,11 +54,14 @@ def make_case(seed, index, rng):
             "metric_fail": rng.randrange(100) < 18,
             "correct": rng.randrange(100) < 68,
         })
+    num_threads = rng.choice([1, 2, 4])
+    max_errors = rng.choice([1, 2, count + 1]) if num_threads == 1 else count + 1
     return {
         "id": f"{seed}/{index}",
         "seed": seed,
         "case_index": index,
-        "num_threads": rng.choice([1, 2, 4]),
+        "num_threads": num_threads,
+        "max_errors": max_errors,
         "failure_score": rng.choice([0.0, -0.25, 0.5]),
         "rows": rows,
     }
@@ -72,7 +74,7 @@ def run_dspy(case):
         metric=metric,
         num_threads=case["num_threads"],
         display_progress=False,
-        max_errors=len(devset) + 1,
+        max_errors=case["max_errors"],
         failure_score=case["failure_score"],
     )
     thread_ids = set()
