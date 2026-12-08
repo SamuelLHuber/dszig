@@ -90,7 +90,8 @@ def write_pdf(path: Path, pages: int, fidelity: str, variant: int) -> None:
             text += "\n" + hashlib.sha256(f"{variant}:{page}".encode()).hexdigest() * 12
         stream = f"BT /F1 10 Tf 40 780 Td ({text}) Tj ET".encode()
         if fidelity == "high":
-            stream += b"\n" + rng_bytes(f"pdf-{variant}-{page}".encode(), 1024 * 1024)
+            noise = rng_bytes(f"pdf-{variant}-{page}".encode(), 512 * 1024).hex().encode()
+            stream += b"\n%" + noise + b"\n"
         objects[content_id] = b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"
         objects[page_id] = f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents {content_id} 0 R >>".encode()
     objects[2] = b"<< /Type /Pages /Kids [" + b" ".join(kids) + b"] /Count " + str(pages).encode() + b" >>"
