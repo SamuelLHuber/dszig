@@ -7,11 +7,25 @@ const Allocator = std.mem.Allocator;
 const Value = dszig.Value;
 const Record = dszig.value.Record;
 
-const limits: dszig.parallel.Limits = .{ .workers = 4, .tasks = 12, .attempts = 12, .failures = 12 };
+const max_attempts = 12;
 const input_keys = [_][]const u8{ "value", "program_fail", "correct" };
 
 var workspace_buffer: [1024 * 1024]u8 = undefined;
-var scratch_buffers: [limits.attempts][16 * 1024]u8 = undefined;
+var scratch_buffers: [max_attempts][16 * 1024]u8 = undefined;
+var thread_lock: std.atomic.Value(bool) = .init(false);
+var thread_ids: [max_attempts]usize = undefined;
+var thread_count: usize = 0;
+
+fn noteThread() void {
+    const id = std.Thread.getCurrentId();
+    while (thread_lock.swap(true, .acquire)) std.atomic.spinLoopHint();
+    defer thread_lock.store(false, .release);
+    for (thread_ids[0..thread_count]) |seen| if (seen == id) return;
+    if (thread_count < thread_ids.len) {
+        thread_ids[thread_count] = id;
+        thread_count += 1;
+    }
+}
 
 fn field(row: Value, name: []const u8) !Value {
     if (row != .object) return error.InvalidReceipt;
@@ -45,7 +59,7 @@ fn floatField(row: Value, name: []const u8) !f64 {
     };
 }
 
-fn outcomeRow(arena: Allocator, id: []const u8, outcome: union(enum) { value: Value, failure: []const u8 }) !Value {
+fn outcomeRow(arena: Allocator, id: []const u8, worker_count: usize, outcome: union(enum) { value: Value, failure: []const u8 }) !Value {
     var result: Record = .empty;
     try result.ensureTotalCapacity(arena, 2);
     switch (outcome) {
@@ -59,9 +73,10 @@ fn outcomeRow(arena: Allocator, id: []const u8, outcome: union(enum) { value: Va
         },
     }
     var row: Record = .empty;
-    try row.ensureTotalCapacity(arena, 2);
+    try row.ensureTotalCapacity(arena, 3);
     row.putAssumeCapacity("id", .{ .string = id });
     row.putAssumeCapacity("outcome", .{ .object = result });
+    row.putAssumeCapacity("worker_count", .{ .integer = @intCast(worker_count) });
     return .{ .object = row };
 }
 
@@ -70,6 +85,8 @@ const Program = struct {
     pub const Output = struct { answer: i64 };
 
     pub fn forward(_: *const Program, _: dszig.Context, input: Input) !Output {
+        noteThread();
+        for (0..200) |_| std.Thread.yield() catch break;
         if (input.program_fail) return error.LMFailure;
         return .{ .answer = 2 * input.value + @as(i64, @intFromBool(!input.correct)) };
     }
@@ -106,7 +123,8 @@ fn examples(arena: Allocator, case: Value) ![]dszig.Example {
     return out;
 }
 
-fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+fn runWorkers(comptime workers: u16, init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    const limits: dszig.parallel.Limits = .{ .workers = workers, .tasks = max_attempts, .attempts = max_attempts, .failures = max_attempts };
     const devset = try examples(arena, case);
     const Evaluator = dszig.parallel.Evaluator(Program, limits);
     const evaluator = try arena.create(Evaluator);
@@ -121,6 +139,7 @@ fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator
         context.* = .{ .workspace = workspace, .arena = undefined, .lm = model.lm() };
     }
     const program: Program = .{};
+    thread_count = 0;
     if (evaluator.evaluateDetailed(arena, &contexts, &program, devset, Program.metric, .{
         .max_errors = @intCast(devset.len + 1),
         .straggler_timeout_ns = 0,
@@ -142,10 +161,19 @@ fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator
         try value_record.ensureTotalCapacity(arena, 2);
         value_record.putAssumeCapacity("score", .{ .float = result.summary.score });
         value_record.putAssumeCapacity("rows", .{ .array = rows });
-        return outcomeRow(arena, id, .{ .value = .{ .object = value_record } });
+        return outcomeRow(arena, id, thread_count, .{ .value = .{ .object = value_record } });
     } else |err| {
-        return outcomeRow(arena, id, .{ .failure = @errorName(err) });
+        return outcomeRow(arena, id, thread_count, .{ .failure = @errorName(err) });
     }
+}
+
+fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
+    return switch (try signedField(case, "num_threads")) {
+        1 => runWorkers(1, init, workspace, arena, case, id),
+        2 => runWorkers(2, init, workspace, arena, case, id),
+        4 => runWorkers(4, init, workspace, arena, case, id),
+        else => error.InvalidReceipt,
+    };
 }
 
 pub fn main(init: std.process.Init) !void {

@@ -6342,7 +6342,12 @@ metric failures, failure_score and worker count.
 
 The gate compares input-order detailed rows, retained/failed predictions,
 failure_score substitution, binary64 row scores, aggregate score and outcome.
-It intentionally sets `max_errors` above the row count so every task finishes:
+Both sides also record distinct worker use in the arithmetic program after a
+small scheduling yield. Exact worker counts are scheduler-dependent, so the
+stable oracle is the invariant that serial cases use one worker while parallel
+cases use more than one and never more than `num_threads`; ignoring the case's
+worker count fails this comparison. It intentionally sets `max_errors` above
+the row count so every task finishes:
 error-budget cancellation is timing-dependent under concurrent scheduling and
 cannot provide a stable cross-runtime oracle. The deterministic module uses no
 LM, isolating worker execution, result reassembly and aggregation rather than

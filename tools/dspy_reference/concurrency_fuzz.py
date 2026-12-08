@@ -11,6 +11,8 @@ import argparse
 import json
 import random
 import sys
+import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, "tools/dspy_reference")
@@ -23,7 +25,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class ArithmeticModule(dspy.Module):
+    def __init__(self, thread_ids):
+        super().__init__()
+        self.thread_ids = thread_ids
+
     def forward(self, value, program_fail, correct):
+        self.thread_ids.add(threading.get_ident())
+        # A tiny yield makes worker-use evidence deterministic instead of
+        # depending on one fast worker consuming the whole queue first.
+        time.sleep(0.002)
         if program_fail:
             raise RuntimeError("program failure")
         return dspy.Prediction(answer=2 * value + (0 if correct else 1))
@@ -65,17 +75,18 @@ def run_dspy(case):
         max_errors=len(devset) + 1,
         failure_score=case["failure_score"],
     )
+    thread_ids = set()
     try:
-        result = evaluator(ArithmeticModule())
+        result = evaluator(ArithmeticModule(thread_ids))
         rows = []
         for _, prediction, score in result.results:
             rows.append({
                 "answer": prediction.get("answer") if prediction else None,
                 "score": score,
             })
-        return {"ok": True, "value": mf.canonical({"score": result.score, "rows": rows})}
+        return len(thread_ids), {"ok": True, "value": mf.canonical({"score": result.score, "rows": rows})}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": mf.error_outcome(exc)}
+        return len(thread_ids), {"ok": False, "error": mf.error_outcome(exc)}
 
 
 def generate(path, cases, seeds):
@@ -84,7 +95,7 @@ def generate(path, cases, seeds):
         rng = random.Random(seed)
         for index in range(cases):
             case = make_case(seed, index, rng)
-            case["dspy"] = run_dspy(case)
+            case["dspy_worker_count"], case["dspy"] = run_dspy(case)
             rows.append(case)
     receipt = {"format": "dszig-concurrency-fuzz-v1", "dspy": dspy.__version__, "count": len(rows), "cases": rows}
     Path(path).write_text(json.dumps(receipt, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
@@ -106,6 +117,20 @@ def compare(receipt_path, native_path):
         want = case["dspy"]
         got = row["outcome"]
         same = want["ok"] == got["ok"] and (not want["ok"] or want["value"] == mf.canonical(got["value"]))
+
+        def worker_count_ok(count):
+            if not isinstance(count, int):
+                return False
+            if case["num_threads"] == 1:
+                return count == 1
+            return 1 < count <= case["num_threads"]
+
+        # Exact distinct-worker counts are scheduler-dependent even when every
+        # worker is correctly configured. The stable concurrent evidence is the
+        # invariant: serial cases use exactly one worker and parallel cases use
+        # more than one but never more than num_threads.
+        if not worker_count_ok(case.get("dspy_worker_count")) or not worker_count_ok(row.get("worker_count")):
+            same = False
         if not same:
             mismatches.append({"case": case, "native": got})
     extra = sorted(set(native_rows) - {case["id"] for case in expected["cases"]})
