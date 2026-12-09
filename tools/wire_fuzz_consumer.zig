@@ -186,11 +186,41 @@ fn serve(io: std.Io, listener: *std.Io.net.Server, body: []const u8, content_typ
     });
 }
 
-fn messages() []const dszig.adapter.Message {
-    const static = struct {
-        const rows = [_]dszig.adapter.Message{.{ .role = .user, .content = .{ .text = "probe" } }};
+fn requestMessages(arena: Allocator, shape: Value) ![]const dszig.adapter.Message {
+    const rows = try field(shape, "messages");
+    if (rows != .array) return error.InvalidReceipt;
+    const out = try arena.alloc(dszig.adapter.Message, rows.array.items.len);
+    for (out, rows.array.items) |*message, row| {
+        const role = try text(row, "role");
+        const content = try text(row, "content");
+        message.* = .{
+            .role = if (std.mem.eql(u8, role, "user")) .user else if (std.mem.eql(u8, role, "assistant")) .assistant else return error.InvalidReceipt,
+            .content = .{ .text = content },
+        };
+    }
+    return out;
+}
+
+fn numberField(row: Value, name: []const u8) !f64 {
+    const item = try field(row, name);
+    return switch (item) {
+        .integer => |value| @floatFromInt(value),
+        .float => |value| value,
+        else => error.InvalidReceipt,
     };
-    return &static.rows;
+}
+
+fn requestOptions(shape: Value) !dszig.lm.Options {
+    const row = try field(shape, "options");
+    if (row != .object) return error.InvalidReceipt;
+    var out: dszig.lm.Options = .{};
+    if (row.object.get("temperature")) |_| out.temperature = try numberField(row, "temperature");
+    if (row.object.get("top_p")) |_| out.top_p = try numberField(row, "top_p");
+    if (row.object.get("max_tokens")) |item| {
+        if (item != .integer or item.integer < 0) return error.InvalidReceipt;
+        out.max_tokens = @as(?u32, @intCast(item.integer));
+    }
+    return out;
 }
 
 fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
@@ -221,10 +251,13 @@ fn runCase(init: std.process.Init, workspace: *dszig.Workspace, arena: Allocator
     var lm = provider.lm();
     lm.model_type = if (std.mem.eql(u8, api, "responses")) .responses else .chat;
     var capture: Capture = .{ .arena = arena, .rows = .init(arena) };
+    const shape = try field(case, "request_shape");
+    const request_messages = try requestMessages(arena, shape);
+    const options = try requestOptions(shape);
     const request: dszig.lm.Request = if (std.mem.eql(u8, wire, "sse"))
-        .{ .messages = messages(), .stream_sink = .{ .context = &capture, .on_event = Capture.observe } }
+        .{ .messages = request_messages, .options = options, .stream_sink = .{ .context = &capture, .on_event = Capture.observe } }
     else
-        .{ .messages = messages() };
+        .{ .messages = request_messages, .options = options };
     _ = workspace;
     var outcome_value: ?Value = null;
     var failure: ?[]const u8 = null;

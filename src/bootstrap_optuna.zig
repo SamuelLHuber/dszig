@@ -620,8 +620,8 @@ test "BootstrapOptuna catches individual evaluation failures but never swallows 
     try testing.expectEqual(@as(usize, 0), partial.best_trial);
     for (partial.trials) |trial| try testing.expectEqual(@as(?f64, 0), trial.score);
     const abort_val = try testExamples(arena, &.{ "fail", "fail", "fail", "fail", "fail", "fail", "fail", "fail", "fail", "fail" });
-    try testing.expectError(error.LMFailure, optimizer.compile(TestProgram, arena, testing.io, ctx, .{ .fail = true }, null, 3, trainset, abort_val));
-    try testing.expectError(error.LMFailure, optimizer.compile(TestProgram, arena, testing.io, ctx, .{ .fail = true, .fail_after_first = true }, null, 3, trainset, abort_val));
+    try testing.expectError(error.ExecutionCanceled, optimizer.compile(TestProgram, arena, testing.io, ctx, .{ .fail = true }, null, 3, trainset, abort_val));
+    try testing.expectError(error.ExecutionCanceled, optimizer.compile(TestProgram, arena, testing.io, ctx, .{ .fail = true, .fail_after_first = true }, null, 3, trainset, abort_val));
 }
 
 test "BootstrapOptuna inherits the caller limit in bootstrap and trial evaluation" {
@@ -667,7 +667,7 @@ test "BootstrapOptuna inherits the caller limit in bootstrap and trial evaluatio
         rows[1..],
     ));
     try testing.expectEqual(@as(usize, 1), history.requests.items.len);
-    try testing.expectError(error.ParseValue, opt.compile(
+    try testing.expectError(error.ExecutionCanceled, opt.compile(
         P,
         a,
         testing.io,

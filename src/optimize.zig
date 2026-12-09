@@ -281,8 +281,9 @@ const EvaluationRetention = struct {
 };
 
 /// Run `program` and `metric` over `devset`. Failed examples score 0; once
-/// `max_errors` failures accumulate, return an error. An empty devset returns
-/// `error.EmptyDevset` before invoking the program or metric.
+/// `max_errors` failures accumulate, return `error.ExecutionCanceled`, matching
+/// DSPy's ParallelExecutor. An empty devset returns `error.EmptyDevset` before
+/// invoking the program or metric.
 pub fn evaluate(
     comptime P: type,
     ctx: Context,
@@ -353,7 +354,9 @@ fn scoreDevset(
             err) catch |err| blk: {
             if (err == error.OutOfMemory) return error.OutOfMemory;
             errors += 1;
-            if (errors >= max_errors) return err;
+            // DSPy's ParallelExecutor hides the triggering item failure once
+            // the configured error budget is exhausted, even for num_threads=1.
+            if (errors >= max_errors) return error.ExecutionCanceled;
             break :blk null;
         };
         const score = scored orelse options.failure_score;

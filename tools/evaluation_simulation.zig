@@ -174,7 +174,10 @@ fn expected_result(scenario: *const Case) Expected {
         scenario.len;
     const stop_index = @min(fatal_index, budget_index);
     if (stop_index < scenario.len) {
-        expected.failure = classify(&scenario.rows[stop_index]).?;
+        expected.failure = if (stop_index == budget_index)
+            error.ExecutionCanceled
+        else
+            classify(&scenario.rows[stop_index]).?;
         expected.calls = @as(u32, stop_index) + 1;
         return expected;
     }

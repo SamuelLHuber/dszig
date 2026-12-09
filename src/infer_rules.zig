@@ -1009,7 +1009,7 @@ test "InferRules missing metric runs prediction before evaluation errors" {
     const student: TestProgram = .{};
     var optimizer = try InferRules.init(a, .{});
     const dataset = try testExamples(a, 2);
-    try testing.expectError(error.MissingMetric, optimizer.evaluateProgram(TestProgram, ctx, &student, dataset));
+    try testing.expectError(error.ExecutionCanceled, optimizer.evaluateProgram(TestProgram, ctx, &student, dataset));
     try testing.expectEqual(@as(usize, 2), state.history.requests.items.len);
     optimizer.max_errors = 3;
     try testing.expectEqual(@as(f64, 0), try optimizer.evaluateProgram(TestProgram, ctx, &student, dataset));
