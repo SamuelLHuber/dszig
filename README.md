@@ -6329,6 +6329,14 @@ The comparison is stronger than parse-only equality:
   reasons and consumed-call counts compare;
 - BestOfN/Refine attempt budgets, thresholds, optional no-selection results and
   consumed-call counts compare;
+- Predict cases systematically vary dynamic instruction whitespace, including
+  leading blank/indentation, eight-column tabs, Unicode and uniform indentation;
+  a deterministic subset round-trips program state before inference, exercising
+  DSPy's clean-on-save/clean-on-read instruction behavior;
+- ReAct streams include deliberate arbitrary tool execution failures in addition
+  to submit validation failures; Python traceback text canonicalizes to the same
+  broad execution-error marker as native `ToolFailed` while request digests,
+  structured history, termination and final outputs remain exact;
 - MultiChainComparison completion formatting and exact M validation compare;
 - BootstrapFewShot compiled artifacts and cumulative error counts compare;
 - generated optimizer cases vary the error budget (0, 1 or 10 failures), so
@@ -6345,11 +6353,13 @@ The comparison is stronger than parse-only equality:
   selection, metric-call counts and compiled artifacts compare;
 - XML/Chat-to-JSON fallback is visible because fallback consumes another
   scripted completion; `adapter_parse`, ReAct no-submit/submit-failed,
-  MultiChainComparison attempt-count and missing-answer failure categories compare exactly;
+  MultiChainComparison attempt-count, missing-answer, evaluation-cancellation
+  and COPRO no-candidate failure categories compare exactly;
 - the native consumer asserts that fixed workspace memory returns to zero after
   every case, so cases cannot leak scratch state into each other;
-- non-parse failure equality is broad (success versus failure), because Python
-  exception classes/messages are not Zig's public error interface.
+- unclassified Python exception classes would still compare only broad
+  success-versus-failure, because they are not Zig's public error interface;
+  the deterministic corpus's failure cases currently all land in exact categories.
 
 Random-search evaluation is pinned to serial DSPy execution (`num_threads=1`)
 because a shared scripted response stream is order-sensitive; concurrent
@@ -6396,11 +6406,16 @@ arguments and ignored entries. A minority also corrupt the otherwise valid JSON
 bytes by truncation, appended garbage, quote damage or duplicate closers. Chat SSE cases vary role omission, usage presence,
 finish reasons, tool-call fragments, Unicode, unknown fields, split data lines,
 comments, malformed chunks, missing/late terminal events and stream error events.
-Every loopback request body compares by exact byte count and SHA-256, closing
-the outgoing request-serialization gap for these cases. Successful values
-compare losslessly; failures compare broad categories rather
-than Python exception text, while preserving and comparing the canonical event
-prefix consumed before the failure. Stream events compare event kind, payload
+Request shapes vary single-message and multi-turn user/assistant history,
+short/Unicode/indented/long prompt text, and safe generation options
+(`temperature`, `top_p` and `max_tokens`). Every loopback request body compares
+by exact byte count and SHA-256, closing the outgoing request-serialization gap
+for these cases. Successful values compare losslessly. JSON failures compare
+success-versus-failure agreement only: Python concrete exception classes and
+messages are retained in the corpus as audit evidence, but DSZig's public
+provider boundary exposes broad `error.LMFailure`, so Python exception taxonomy
+is not a cross-language oracle. SSE failures additionally preserve and compare
+the canonical event prefix consumed before the failure. Stream events compare event kind, payload
 text/tool fields, finish reason and normalized usage counters. DSZig's sink is
 the lower-level provider stream and observes a terminal provider-error event;
 DSPy exposes the checked lm15 engine stream, whose guard raises before yielding
@@ -6417,7 +6432,9 @@ uv run --project tools/dspy_reference --locked \
   tools/dspy_reference/wire_fuzz.py compare /tmp/wire_fuzz.json /tmp/wire_fuzz_native.json
 ```
 
-This is loopback OpenAI wire evidence only. It does not cover Responses SSE,
+This is loopback OpenAI wire evidence only. It proves exact request bytes for
+the generated profile matrix, not serialization of every possible lm15 request.
+It does not cover Responses SSE,
 provider retries/timeouts, authentication behavior, non-OpenAI providers or a
 live network. A corrupted native-output negative control exits nonzero and
 writes `zig-out/wire_fuzz_mismatches.json`.

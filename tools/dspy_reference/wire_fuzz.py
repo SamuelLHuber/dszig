@@ -21,8 +21,9 @@ sys.path.insert(0, "tools/dspy_reference")
 import dspy  # noqa: E402
 import file_oracle as fo  # noqa: E402
 import module_fuzz as mf  # noqa: E402
-from dspy._vendor.lm15 import Message, Request, RouterConfig  # noqa: E402
+from dspy._vendor.lm15 import Config, Message, Request, RouterConfig  # noqa: E402
 from dspy.clients.engines.lm15_engine import LM15Engine  # noqa: E402
+from dspy.clients.call_result import convenience_output  # noqa: E402
 
 if dspy.__version__ != "3.5.0":
     raise RuntimeError("This fuzzer requires DSPy 3.5.0")
@@ -237,9 +238,59 @@ SSE_MUTATIONS = [
 ]
 
 
+PROMPT_PROFILES = [
+    "probe",
+    "雪😀\nsecond line",
+    "  leading indentation\n\tand a tab\ntrail  ",
+    "probe-" + "x" * 512,
+]
+OPTION_PROFILES = [
+    {},
+    {"temperature": 0.7},
+    {"max_tokens": 17},
+    {"top_p": 0.5},
+    {"temperature": 0.0, "max_tokens": 3, "top_p": 1.0},
+]
+HISTORY_PROFILES = ["single", "short_turn", "unicode_turn"]
+
+
+def request_shape(seed, index):
+    prompt = PROMPT_PROFILES[(seed + index) % len(PROMPT_PROFILES)]
+    options = OPTION_PROFILES[(seed * 2 + index) % len(OPTION_PROFILES)]
+    history = HISTORY_PROFILES[(seed + 2 * index) % len(HISTORY_PROFILES)]
+    if history == "short_turn":
+        messages = [
+            {"role": "user", "content": "earlier question"},
+            {"role": "assistant", "content": "earlier answer"},
+            {"role": "user", "content": prompt},
+        ]
+    elif history == "unicode_turn":
+        messages = [
+            {"role": "user", "content": "最初の質問 😀"},
+            {"role": "assistant", "content": "回答\n次の行"},
+            {"role": "user", "content": prompt},
+        ]
+    else:
+        messages = [{"role": "user", "content": prompt}]
+    return {"messages": messages, "options": options}
+
+
+def lm15_messages(shape):
+    rows = []
+    for row in shape["messages"]:
+        if row["role"] == "user":
+            rows.append(Message.user(row["content"]))
+        elif row["role"] == "assistant":
+            rows.append(Message.assistant(row["content"]))
+        else:
+            raise RuntimeError(f"unsupported request-profile role: {row['role']}")
+    return tuple(rows)
+
+
 def make_case(seed, index, rng):
     family = rng.choice(["responses_json", "chat_json", "chat_sse"])
-    case = {"id": f"{seed}/{index}/{family}", "seed": seed, "case_index": index, "family": family}
+    case = {"id": f"{seed}/{index}/{family}", "seed": seed, "case_index": index, "family": family,
+            "request_shape": request_shape(seed, index)}
     if family == "chat_sse":
         mutation = "identity" if index == 0 else rng.choice(SSE_MUTATIONS)
         if mutation == "unicode":
@@ -316,7 +367,8 @@ def run_dspy_case(case, server, stream_engine):
     server.body = body
     server.content_type = "text/event-stream" if case["wire"] == "sse" else "application/json"
     if case["wire"] == "sse":
-        request = Request(model="openai-chat:gpt-4o", messages=(Message.user("probe"),))
+        shape = case["request_shape"]
+        request = Request(model="openai-chat:gpt-4o", messages=lm15_messages(shape), config=Config(**shape["options"]))
         rows = []
         try:
             for event in stream_engine.stream(request):
@@ -332,10 +384,23 @@ def run_dspy_case(case, server, stream_engine):
                     api_base=f"http://127.0.0.1:{server.server_port}/v1",
                     api_key="wire-fuzz-not-a-secret", cache=False, num_retries=0,
                     timeout=2, max_tokens=None, temperature=None)
-    result = fo.observe(lambda: model(prompt="probe"))
+    shape = case["request_shape"]
+    request = Request(model="openai/gpt-4o", messages=lm15_messages(shape), config=Config(**shape["options"]))
+
+    def call():
+        response = model(request)
+        output = convenience_output(response, logprobs=False)
+        return [output] if model_type == "responses" or len(output) > 1 else [output["text"]]
+
+    result = fo.observe(call)
     if result["ok"]:
         return {"ok": True, "value": mf.canonical(result["value"])}
-    return {"ok": False, "error": mf.error_outcome(Exception(result.get("error", "error")))}
+    # Python exposes concrete exception classes/messages while DSZig's public
+    # provider boundary intentionally exposes the broad error.LMFailure. Keep
+    # the Python evidence for audit and mismatch reports, but do not pretend it
+    # is a cross-language error-interface equality oracle.
+    return {"ok": False, "error": "other:" + result.get("error", "Exception"),
+            "python_error": result.get("error"), "python_message": result.get("message")}
 
 
 def generate(path, cases, seeds):

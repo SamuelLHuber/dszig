@@ -112,6 +112,8 @@ fn errorName(err: anyerror) []const u8 {
         error.ScriptExhausted => "script_exhausted",
         error.AttemptCountMismatch => "attempt_count_mismatch",
         error.MissingField => "missing_field",
+        error.ExecutionCanceled => "execution_canceled",
+        error.NoCandidates => "no_candidates",
         error.OutOfMemory => "out_of_memory",
         else => "other_native_error",
     };
@@ -126,6 +128,14 @@ fn hashPart(hasher: *std.crypto.hash.sha2.Sha256, part: []const u8) void {
     hasher.update(part);
 }
 
+fn hashJoinedParts(hasher: *std.crypto.hash.sha2.Sha256, first: []const u8, second: []const u8) void {
+    var len: [8]u8 = undefined;
+    std.mem.writeInt(u64, &len, first.len + second.len, .big);
+    hasher.update(&len);
+    hasher.update(first);
+    hasher.update(second);
+}
+
 fn hashObservedContent(hasher: *std.crypto.hash.sha2.Sha256, content: []const u8) void {
     const prefix = "[error] Execution error in ";
     if (std.mem.startsWith(u8, content, prefix)) {
@@ -136,8 +146,7 @@ fn hashObservedContent(hasher: *std.crypto.hash.sha2.Sha256, content: []const u8
             if (std.mem.eql(u8, content[colon + 1 ..], " InvalidArguments")) {
                 hashPart(hasher, content);
             } else {
-                hashPart(hasher, content[0 .. colon + 1]);
-                hashPart(hasher, " <execution-error>");
+                hashJoinedParts(hasher, content[0 .. colon + 1], " <execution-error>");
             }
             return;
         }
@@ -234,7 +243,18 @@ fn runPredict(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []
     var history: dszig.lm.History = .{ .arena = arena };
     var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = explicitAdapterContext(workspace, arena, &scripted, try adapterFor(try text(case, "adapter")));
-    const program: dszig.Predict(Typed) = .{};
+    var program: dszig.Predict(Typed) = .{};
+    if (case.object.get("instructions")) |instructions| {
+        if (instructions != .string) return error.InvalidReceipt;
+        program.state.instructions = instructions.string;
+    }
+    if (case.object.get("state_roundtrip")) |roundtrip| {
+        if (roundtrip != .bool) return error.InvalidReceipt;
+        if (roundtrip.bool) {
+            const saved = try dszig.state.dumpState(arena, &program);
+            try dszig.state.loadState(arena, &program, saved, .{});
+        }
+    }
     const input: Typed.Input = .{ .text = "classify 雪😀", .tags = &typed_tags };
     if (program.forward(ctx, input)) |output| {
         const record = try dszig.value.toRecord(arena, Typed.Output, output);
@@ -268,6 +288,10 @@ fn reactSearch(ctx: dszig.Context, _: *const Record) dszig.react.ToolError!Value
     return .{ .array = list };
 }
 
+fn reactExplode(_: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
+    return error.ToolFailed;
+}
+
 fn reactAdd(_: dszig.Context, args: *const Record) dszig.react.ToolError!Value {
     const a = args.get("a") orelse return error.InvalidArguments;
     if (a != .integer) return error.InvalidArguments;
@@ -291,11 +315,17 @@ const add_tool: dszig.Tool = .{
     .func = reactAdd,
 };
 
+const explode_tool: dszig.Tool = .{
+    .name = "explode",
+    .args = &.{.{ .name = "value", .schema_type = "string" }},
+    .func = reactExplode,
+};
+
 fn runReact(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []const u8) !Value {
     var history: dszig.lm.History = .{ .arena = arena };
     var scripted: dszig.lm.ScriptedLM = .{ .responses = try completions(arena, case), .history = &history };
     const ctx = contextFor(workspace, arena, &scripted, .xml);
-    const agent = try dszig.ReAct(AgentQA, &.{ search_tool, add_tool }).init(arena);
+    const agent = try dszig.ReAct(AgentQA, &.{ search_tool, add_tool, explode_tool }).init(arena);
     var inputs: Record = .empty;
     try inputs.ensureTotalCapacity(arena, 2);
     inputs.putAssumeCapacity("question", .{ .string = "When did Apollo 11 land?" });

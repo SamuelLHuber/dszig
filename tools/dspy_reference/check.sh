@@ -12,7 +12,9 @@
 #      artifacts, scores, consumed-call counts and exact LM request digests in
 #      both runtimes.
 #   5. Seeded OpenAI Responses/Chat JSON and Chat SSE wire bytes produce the
-#      same exact request bodies, convenience outputs, failure categories and canonical stream events.
+#      same exact request bodies, convenience outputs, broad success/failure agreement
+#      and canonical stream-event prefixes. Python exception classes/messages are
+#      audit evidence there, not a cross-language error-interface oracle.
 #   6. Seeded concurrent arithmetic evaluation produces the same input-order
 #      rows, failure_score substitutions, serial error-limit outcomes,
 #      aggregate scores and bounded worker-use counts.

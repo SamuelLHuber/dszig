@@ -3313,13 +3313,13 @@ test "Evaluate counts program and metric failures together and keeps allocation 
 
     for ([_]usize{ 0, 1 }) |max_errors| {
         calls = 0;
-        try testing.expectError(error.ParseValue, dszig.optimize.evaluate(P, ctx, &program, &devset, P.metric, max_errors));
+        try testing.expectError(error.ExecutionCanceled, dszig.optimize.evaluate(P, ctx, &program, &devset, P.metric, max_errors));
         try testing.expectEqual(@as(usize, 1), calls);
     }
 
     const program_failure = try dszig.Example.fromJson(arena, "{\"question\":\"program_fail\"}", &.{"question"});
     calls = 0;
-    try testing.expectError(error.ParseValue, dszig.optimize.evaluate(P, ctx, &program, &.{ program_failure, devset[0], devset[1] }, P.metric, 2));
+    try testing.expectError(error.ExecutionCanceled, dszig.optimize.evaluate(P, ctx, &program, &.{ program_failure, devset[0], devset[1] }, P.metric, 2));
     try testing.expectEqual(@as(usize, 2), calls);
 
     for ([_][]const u8{ "metric_oom", "program_oom" }) |question| {
@@ -4178,7 +4178,7 @@ test "detailed evaluation preserves successful predictions after scratch reuse" 
         try dszig.Example.fromJson(arena, "{\"question\":\"last\"}", inputs),
     };
     const ctx: dszig.Context = .{ .workspace = dszig.workspace.forTests(), .arena = arena, .lm = undefined, .max_errors = 2 };
-    try testing.expectError(error.ParseValue, dszig.optimize.evaluateDetailed(
+    try testing.expectError(error.ExecutionCanceled, dszig.optimize.evaluateDetailed(
         P,
         arena,
         ctx,
@@ -4467,8 +4467,9 @@ test "random search inherits the outer budget for bootstrap and candidate evalua
         const devset = if (seed == -3) trainset else trainset[1..];
         search.max_errors = null;
         P.forward_calls = 0;
+        const expected_error: anyerror = if (seed == -3) error.ExecutionCanceled else error.ParseValue;
         try testing.expectError(
-            error.ParseValue,
+            expected_error,
             search.compile(P, arena, testing.allocator, ctx, .{}, null, trainset, devset, options),
         );
         try testing.expectEqual(@as(u32, 1), P.forward_calls);

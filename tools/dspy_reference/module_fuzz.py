@@ -34,6 +34,14 @@ TYPED_INPUT = {"text": "classify 雪😀", "tags": ["alpha", "multi\nline"]}
 QA_INPUT = {"context": ["Paris is the capital of France.", "Apollo 11 landed in 1969."], "question": "What is the capital of France?"}
 REACT_QUESTION = "When did Apollo 11 land?"
 
+INSTRUCTION_PROFILES = [
+    "Answer precisely.",
+    "\n   \n  Answer precisely.\n\tUse exact fields.\n",
+    " \nfoo",
+    "\tAnswer with tabs\n        nested indent\n\n",
+    "雪😀\n  Unicode instructions\n\tTabbed continuation",
+]
+
 
 
 def canonical_execution_error(value):
@@ -45,6 +53,8 @@ def canonical_execution_error(value):
     # though Python formats it with traceback frames and Zig exposes the error
     # enum name. Preserve that exact category; genuinely arbitrary Python tool
     # tracebacks remain canonicalized below.
+    if value.endswith(": ToolFailed"):
+        return value[:end] + " <execution-error>"
     if "Traceback (most recent call last)" not in value:
         return value
     if "ValueError: Missing required final output field(s): answer" in value:
@@ -85,6 +95,14 @@ def error_outcome(exc):
     if isinstance(exc, dspy.AdapterParseError):
         return "adapter_parse"
     return "other:" + type(exc).__name__
+
+
+def optimizer_error(exc):
+    if type(exc) is Exception and str(exc) == "Execution cancelled due to errors or interruption.":
+        return "execution_canceled"
+    if isinstance(exc, IndexError) and str(exc) == "list index out of range":
+        return "no_candidates"
+    return error_outcome(exc)
 
 
 def module_error(exc):
@@ -335,7 +353,11 @@ def run_predict(case):
     lm = ScriptedLM(case["completions"])
     configure(lm, case["adapter"])
     try:
-        pred = dspy.Predict(ref.Typed)(**TYPED_INPUT)
+        signature = ref.Typed.with_instructions(case["instructions"]) if "instructions" in case else ref.Typed
+        program = dspy.Predict(signature)
+        if case.get("state_roundtrip"):
+            program.load_state(program.dump_state())
+        pred = program(**TYPED_INPUT)
         return {"ok": True, "value": canonical(serialize_object(module_prediction_value(pred))), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001 - public failure behavior is evidence.
         return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
@@ -361,6 +383,10 @@ def add(a: int, b: int = 2) -> int:
     return a + b
 
 
+def explode(value: str) -> str:
+    raise RuntimeError("boom")
+
+
 def react_call(name, args, call_id=None):
     return {"name": name, "args": args, **({"id": call_id} if call_id is not None else {})}
 
@@ -373,17 +399,20 @@ def react_turn(thought, calls):
 SUBMIT = react_call("submit", {"answer": "1969"})
 
 
-def react_script(rng):
+def react_script(rng, force_execution_error=False):
     mode = rng.randrange(9)
     submit = react_turn("Done", [SUBMIT])
     search_turn = react_turn("Search first", [react_call("search", {"query": "moon landing"})])
     add_turn = react_turn("Add one", [react_call("add", {"a": 1969, "b": 1})])
-    if mode == 0:
+    explode_turn = react_turn("Exercise an execution error", [react_call("explode", {"value": "boom"})])
+    if force_execution_error:
+        rows = [search_turn, explode_turn, submit]
+    elif mode == 0:
         rows = [submit]
     elif mode == 1:
         rows = [search_turn, submit]
     elif mode == 2:
-        rows = [search_turn, add_turn, submit]
+        rows = [search_turn, explode_turn if rng.randrange(2) == 0 else add_turn, submit]
     elif mode == 3:
         rows = ["not XML", "not JSON", submit]
     elif mode == 4:
@@ -406,7 +435,7 @@ def run_react(case):
     lm = ScriptedLM(case["completions"])
     configure(lm, None)
     try:
-        agent = dspy.ReAct("question -> answer", tools=[search, add], max_iters=case["max_iters"])
+        agent = dspy.ReAct("question -> answer", tools=[search, add, explode], max_iters=case["max_iters"])
         pred = agent(question=REACT_QUESTION)
         value = {
             "outputs": serialize_object(module_prediction_value(pred)),
@@ -572,7 +601,7 @@ def run_bootstrap(case):
         }
         return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls), "error_count": optimizer.error_count}
+        return {"ok": False, "error": optimizer_error(exc), "consumed": len(lm.calls), "error_count": optimizer.error_count}
 
 
 def run_random_search(case):
@@ -608,7 +637,7 @@ def run_random_search(case):
         ]
         return {"ok": True, "value": canonical({"artifact": artifact, "candidates": candidates}), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+        return {"ok": False, "error": optimizer_error(exc), "consumed": len(lm.calls)}
 
 
 def optimizer_artifact(compiled):
@@ -651,7 +680,7 @@ def run_copro(case):
         return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
         case["completions"] = [row["completion"] for row in lm.calls]
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+        return {"ok": False, "error": optimizer_error(exc), "consumed": len(lm.calls)}
 
 
 class RecordingMIPROv2(dspy.MIPROv2):
@@ -714,7 +743,7 @@ def run_mipro(case):
         return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
         case["completions"] = [row["completion"] for row in lm.calls]
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+        return {"ok": False, "error": optimizer_error(exc), "consumed": len(lm.calls)}
 
 
 def simba_metric(example, pred, trace=None):
@@ -747,7 +776,7 @@ def run_simba(case):
         return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
         case["completions"] = [row["completion"] for row in lm.calls]
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+        return {"ok": False, "error": optimizer_error(exc), "consumed": len(lm.calls)}
 
 
 def gepa_metric(gold, pred, trace=None, pred_name=None, pred_trace=None):
@@ -789,7 +818,7 @@ def run_gepa(case):
         return {"ok": True, "value": canonical(value), "consumed": len(lm.calls)}
     except Exception as exc:  # noqa: BLE001
         case["completions"] = [row["completion"] for row in lm.calls]
-        return {"ok": False, "error": error_outcome(exc), "consumed": len(lm.calls)}
+        return {"ok": False, "error": optimizer_error(exc), "consumed": len(lm.calls)}
 
 
 RUNNERS = {
@@ -814,13 +843,16 @@ def make_case(kind, seed_value, index, rng):
         mutation, completion = mutate_typed(typed_completion(adapter), adapter, rng)
         completions = [completion, typed_completion("json")]
         extra = {"adapter": adapter, "mutation": mutation}
+        if (seed_value + index) % 4 != 0:
+            extra["instructions"] = INSTRUCTION_PROFILES[(seed_value * 2 + index) % len(INSTRUCTION_PROFILES)]
+            extra["state_roundtrip"] = (seed_value + index) % 2 == 0
     elif kind == "cot":
         adapter = rng.choice(["xml", "chat", "json"])
         mutation, completion = mutate_cot(cot_completion(adapter), adapter, rng)
         completions = [completion, cot_completion("json")]
         extra = {"adapter": adapter, "mutation": mutation}
     elif kind == "react":
-        completions = react_script(rng)
+        completions = react_script(rng, force_execution_error=(seed_value + index) % 5 == 0)
         extra = {"adapter": "xml", "mutation": "scripted_turns", "max_iters": rng.choice([0, 1, 2, 3])}
     elif kind in ("best_of_n", "refine"):
         completions = wrapper_script(rng)
@@ -955,10 +987,11 @@ def compare(args):
         expected = case["dspy"]
         actual = row["outcome"]
         same_success = expected["ok"] and actual.get("ok") and canonical(actual.get("value")) == expected["value"]
-        # Adapter parse and ReAct terminal failures are public cross-language
-        # categories. Other Python exception classes are not Zig's public error
-        # interface, so those remain broad; consumed calls and request hashes are exact.
-        exact_errors = {"adapter_parse", "react_no_submit", "react_submit_failed", "attempt_count_mismatch", "missing_field"}
+        # Adapter parse, ReAct terminal and the stable optimizer/evaluation
+        # categories in exact_errors are public cross-language categories. Other
+        # Python exception classes are not Zig's public error interface, so those
+        # remain broad; consumed calls and request hashes are exact.
+        exact_errors = {"adapter_parse", "react_no_submit", "react_submit_failed", "attempt_count_mismatch", "missing_field", "execution_canceled", "no_candidates"}
         same_failure = (not expected["ok"] and not actual.get("ok") and
                         (expected["error"] not in exact_errors or actual.get("error") == expected["error"]))
         same_consumption = actual.get("consumed") == expected["consumed"]

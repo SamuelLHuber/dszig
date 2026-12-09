@@ -434,7 +434,7 @@ test "COPRO stops candidate evaluation at the caller's error limit" {
     };
     const ctx: Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = a, .lm = model.lm(), .max_errors = 1 };
     var opt: COPRO = .{ .metric = MetricFailure.score, .breadth = 2, .depth = 1 };
-    try testing.expectError(error.ParseValue, opt.compile(
+    try testing.expectError(error.ExecutionCanceled, opt.compile(
         predict.Predict(TestQA),
         a,
         ctx,
