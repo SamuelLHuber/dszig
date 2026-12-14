@@ -34,6 +34,16 @@ if [ "$(uname -m)" = x86_64 ]; then zig_backend=(-fllvm); fi
 cd "$here"
 uv sync --locked --quiet
 uv run --locked check_optimizer_exports.py
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/errors_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/errors_consumer")
+uv run --locked errors_oracle.py "$tmp/errors_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/runtime_apis_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/runtime_apis_consumer")
+uv run --locked runtime_apis_oracle.py "$tmp/runtime_apis_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/image_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/image_consumer")
+uv run --locked image_oracle.py "$tmp/image_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/usage_tracker_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/usage_tracker_consumer")
+uv run --locked usage_tracker_oracle.py "$tmp/usage_tracker_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/streamify_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/streamify_consumer")
+uv run --locked streamify_oracle.py "$tmp/streamify_consumer"
 uv run --locked canonical_retry_oracle.py
 uv run --locked probe_simba_prompt_lm.py
 uv run --locked bootstrap_teacher_oracle.py

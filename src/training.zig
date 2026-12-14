@@ -10,6 +10,62 @@ const Value = @import("runtime_value.zig").Value;
 const pyjson = @import("pyjson.zig");
 
 pub const Format = enum { chat, completion, grpo_chat };
+
+/// Native equivalent of `dspy.Provider` (`clients/provider.py`).
+/// Describes provider fine-tuning/reinforce capabilities and lifecycle hooks
+/// without Python inheritance or runtime monkey-patching.
+pub const Provider = struct {
+    finetunable: bool = false,
+    reinforceable: bool = false,
+    is_provider_model_fn: *const fn ([]const u8) bool = defaultIsProviderModel,
+    launch_fn: *const fn (*lm.OpenAI) anyerror!void = defaultNoop,
+    kill_fn: *const fn (*lm.OpenAI) anyerror!void = defaultNoop,
+    finetune_fn: ?*const fn (*Job, *const lm.OpenAI, Request) anyerror!void = null,
+
+    pub const default: Provider = .{};
+
+    /// Built-in OpenAI supervised fine-tuning provider backed by `training.Job`.
+    pub const openai: Provider = .{
+        .finetunable = true,
+        .reinforceable = false,
+        .is_provider_model_fn = isOpenAIModel,
+        .launch_fn = defaultNoop,
+        .kill_fn = defaultNoop,
+        .finetune_fn = openaiFinetune,
+    };
+
+    pub fn isProviderModel(self: Provider, model: []const u8) bool {
+        return self.is_provider_model_fn(model);
+    }
+
+    pub fn launch(self: Provider, target: *lm.OpenAI) anyerror!void {
+        return self.launch_fn(target);
+    }
+
+    pub fn kill(self: Provider, target: *lm.OpenAI) anyerror!void {
+        return self.kill_fn(target);
+    }
+
+    pub fn finetune(self: Provider, job: *Job, source: *const lm.OpenAI, request: Request) anyerror!void {
+        if (!self.finetunable) return error.UnsupportedFeature;
+        const start_fn = self.finetune_fn orelse return error.UnsupportedFeature;
+        return start_fn(job, source, request);
+    }
+
+    fn defaultIsProviderModel(_: []const u8) bool {
+        return false;
+    }
+
+    fn isOpenAIModel(model: []const u8) bool {
+        return std.mem.startsWith(u8, model, "openai/");
+    }
+
+    fn defaultNoop(_: *lm.OpenAI) anyerror!void {}
+
+    fn openaiFinetune(job: *Job, source: *const lm.OpenAI, request: Request) anyerror!void {
+        return job.start(source, request);
+    }
+};
 pub const Status = enum {
     not_started,
     pending,

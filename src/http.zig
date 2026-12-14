@@ -49,6 +49,7 @@ pub const Response = struct {
 
 pub const FailureDecision = union(enum) {
     retry,
+    retry_with: anyerror,
     terminal: anyerror,
 };
 
@@ -200,6 +201,10 @@ pub const Transport = struct {
                 if (prepared.classify_failure) |classify| {
                     if (classify(self.client.allocator, r.status, r.body)) |decision| switch (decision) {
                         .retry => should_retry = true,
+                        .retry_with => |err| {
+                            should_retry = true;
+                            last_error = err;
+                        },
                         .terminal => |err| return err,
                     };
                 }
@@ -526,10 +531,10 @@ fn dropRedirectHeader(name: []const u8, remove_auth: bool, remove_body: bool) bo
             std.ascii.eqlIgnoreCase(name, "transfer-encoding")));
 }
 
-/// Transport failures, HTTP 429 and server errors are retryable.
+/// Transport failures, HTTP 408/429 and server errors are retryable.
 pub fn retryable(status: ?std.http.Status) bool {
     const s = status orelse return true;
-    return s == .too_many_requests or @backingInt(s) >= 500;
+    return s == .request_timeout or s == .too_many_requests or @backingInt(s) >= 500;
 }
 
 test "URI quoting preserves requests Unicode and invalid percent rules" {

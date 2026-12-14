@@ -229,6 +229,59 @@ pub const Runtime = struct {
     };
 };
 
+/// Native equivalent of `dspy.FinalOutput` (`primitives/code_interpreter.py`).
+/// Returned by an interpreter execution when `SUBMIT()` terminates the loop.
+pub const FinalOutput = struct {
+    output: Value,
+
+    pub fn init(output: Value) FinalOutput {
+        return .{ .output = output };
+    }
+
+    pub fn eql(self: FinalOutput, other: FinalOutput) bool {
+        return valueEql(self.output, other.output);
+    }
+
+    pub fn formatRepr(self: FinalOutput, writer: *std.Io.Writer) !void {
+        try writer.writeAll("FinalOutput(");
+        try pyjson.writeRepr(writer, self.output, 0);
+        try writer.writeByte(')');
+    }
+
+    pub fn asResult(self: FinalOutput) Runtime.Result {
+        return .{ .submit = self.output };
+    }
+
+    fn valueEql(a: Value, b: Value) bool {
+        if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
+        return switch (a) {
+            .null => true,
+            .bool => |v| v == b.bool,
+            .integer => |v| v == b.integer,
+            .float => |v| v == b.float,
+            .number_string => |v| std.mem.eql(u8, v, b.number_string),
+            .string => |v| std.mem.eql(u8, v, b.string),
+            .array => |arr| {
+                if (arr.items.len != b.array.items.len) return false;
+                for (arr.items, b.array.items) |x, y| {
+                    if (!valueEql(x, y)) return false;
+                }
+                return true;
+            },
+            .object => |obj| {
+                if (obj.count() != b.object.count()) return false;
+                var it = obj.iterator();
+                while (it.next()) |entry| {
+                    const other_val = b.object.get(entry.key_ptr.*) orelse return false;
+                    if (!valueEql(entry.value_ptr.*, other_val)) return false;
+                }
+                return true;
+            },
+            .custom => |c| c.ptr == b.custom.ptr and c.vtable == b.custom.vtable,
+        };
+    }
+};
+
 pub const Factory = struct {
     ptr: *anyopaque,
     /// Open must clean up internally if it fails. Every success receives one close.

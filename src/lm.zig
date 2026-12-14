@@ -176,10 +176,7 @@ pub fn decisionFromValue(arena: Allocator, input: @import("runtime_value.zig").V
     });
 }
 
-pub const Error = error{
-    NoLM,
-    LMFailure,
-    ContextWindowExceeded,
+pub const Error = @import("errors.zig").LMError || error{
     /// The engine canceled generation. Do not retry the request.
     Canceled,
     /// A custom engine explicitly classified this failed attempt as safe to replay.
@@ -2678,7 +2675,7 @@ pub const OpenAI = struct {
             .method = .POST,
             .body_provider = .{ .context = &wire, .prepare = wire_module.Prepared.prepareBody, .content_length = wire_module.Prepared.bodyLength, .write = wire_module.Prepared.writeBody },
             .response_consumer = &consumer,
-            .classify_failure = classifyGenerationFailure,
+            .classify_failure = classifyProviderFailure,
             .content_type = "application/json",
             .authorization = auth,
         }) catch |err| return sdkCodecError(err);
@@ -3026,8 +3023,35 @@ pub const OpenAI = struct {
         return switch (err) {
             error.OutOfMemory => error.OutOfMemory,
             error.ContextWindowExceeded => error.ContextWindowExceeded,
+            error.NoLM => error.NoLM,
+            error.LMAuth => error.LMAuth,
+            error.LMBilling => error.LMBilling,
+            error.LMCollectionLimit => error.LMCollectionLimit,
+            error.LMConfiguration => error.LMConfiguration,
+            error.LMInvalidRequest => error.LMInvalidRequest,
+            error.LMLockTimeout => error.LMLockTimeout,
+            error.LMProvider => error.LMProvider,
+            error.LMRateLimit => error.LMRateLimit,
+            error.LMServer => error.LMServer,
+            error.LMStreamAssembly => error.LMStreamAssembly,
+            error.LMTimeout => error.LMTimeout,
+            error.LMTransport => error.LMTransport,
+            error.LMUnexpected => error.LMUnexpected,
+            error.UnsupportedFeature => error.UnsupportedFeature,
+            error.LMUnsupportedModel => error.LMUnsupportedModel,
             else => error.LMFailure,
         };
+    }
+
+    fn classifyProviderFailure(
+        _: Allocator,
+        status: std.http.Status,
+        body: []const u8,
+    ) ?http.FailureDecision {
+        const errors_mod = @import("errors.zig");
+        const kind = errors_mod.classifyProviderHttpError(.openai, @backingInt(status), body);
+        const err = kind.toError();
+        return if (kind.isRetryable()) .{ .retry_with = err } else .{ .terminal = err };
     }
 
     fn classifyGenerationFailure(
@@ -3146,7 +3170,7 @@ pub const OpenAI = struct {
             .url = url,
             .method = .POST,
             .body_provider = .{ .context = &wire, .prepare = @import("openai_request.zig").Prepared.prepareBody, .content_length = @import("openai_request.zig").Prepared.bodyLength, .write = @import("openai_request.zig").Prepared.writeBody },
-            .classify_failure = classifyGenerationFailure,
+            .classify_failure = classifyProviderFailure,
             .content_type = "application/json",
             .authorization = auth,
         };
@@ -4550,7 +4574,7 @@ test "OpenAI generation parses non-200 success in buffered and streamed calls" {
     ));
     defer request.release();
     for ([_]Fixture.Case{ .created, .bad_request, .context_overflow }) |scenario| {
-        const expected_error = if (scenario == .context_overflow) error.ContextWindowExceeded else error.LMFailure;
+        const expected_error = if (scenario == .context_overflow) error.ContextWindowExceeded else error.LMInvalidRequest;
         for ([_]bool{ false, true }) |streaming| {
             errdefer std.debug.print("OpenAI loopback case: {s}, streaming={}\n", .{ @tagName(scenario), streaming });
             var serving = try io.concurrent(Fixture.serve, .{ io, &listener, streaming, scenario });
