@@ -244,6 +244,24 @@ def build_cases():
             return word.upper()
         return {"message": {"message": word}}
 
+    scalar_error_bodies = [
+        '{"error":123}',
+        '{"error":null}',
+        '{"error":true}',
+        '{"error":false}',
+        '{"error":0}',
+        '{"error":["model not found"]}',
+        '{"error":["rate limit"]}',
+        '{"error":{"message":[],"code":"insufficient_quota"}}',
+        '{"error":{"message":{},"code":"insufficient_quota"}}',
+        '{"error":{"message":0,"code":"insufficient_quota"}}',
+        '{"error":{"message":false,"code":"insufficient_quota"}}',
+        '{"error":{"message":1.5,"code":"insufficient_quota"}}',
+    ]
+    for body in scalar_error_bodies:
+        for status in (400, 404, 429):
+            raw_provider_cases.append(("openai", status, body))
+
     for index in range(240):
         provider = ("openai", "anthropic", "gemini")[index % 3]
         status = (400, 401, 403, 404, 408, 409, 429, 500, 503)[index % 9]
