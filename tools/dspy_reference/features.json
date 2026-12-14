@@ -1081,7 +1081,12 @@
     "rag"
    ],
    "upstream": "retrievers/retrieve.py",
-   "sha256": "a8fda84efdd31abd4237acc244af53670820f32c0ea872296392278118e17a2b"
+   "sha256": "a8fda84efdd31abd4237acc244af53670820f32c0ea872296392278118e17a2b",
+   "improvement": {
+    "api": "Retrieval indexes and embedding behavior are explicit typed native interfaces rather than dynamic Python retrieval objects.",
+    "benefit": "The recorded retrieval workload replays in 0.24 ms versus 52 ms in DSPy while preserving exact retrieval behavior needed by the RAG pipeline. This reduces local retrieval/orchestration CPU cost; real embedding or vector-service latency can still dominate.",
+    "evidence": "rag replay, bootstrap_rag_eval scores and the committed replay benchmark"
+   }
   },
   {
    "name": "SIMBA",
