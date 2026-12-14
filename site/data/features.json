@@ -1575,7 +1575,7 @@
    "dszig": [
     "stream_status.zig"
    ],
-   "checks": "stream_status_oracle.py (default/custom provider emission, finish/Completed suppression, tool/module/LM event coverage; mutated-message negative control); native unit tests in stream_status.zig",
+   "checks": "stream_status_oracle.py (default/custom provider emission, event payload propagation, finish/Completed suppression, tool/module/LM event coverage; mutated-message negative control); native unit tests in stream_status.zig",
    "warning": "Status messages use borrowed prefix/text/suffix segments and an explicit writer rather than a mutable Python dataclass with one owned string; concatenated output is oracle-identical.",
    "upstream": "streaming/messages.py",
    "improvement": {
@@ -1592,7 +1592,7 @@
     "stream_status.zig",
     "async_stream.zig"
    ],
-   "checks": "stream_status_oracle.py (default provider and custom hook across tool/module/LM start/end events; mutated-message negative control); native unit tests in stream_status.zig/async_stream.zig",
+   "checks": "stream_status_oracle.py (default provider and custom hook across tool/module/LM start/end events, including event payload propagation and failure/tool-output suppression; mutated-message negative control); native unit tests in stream_status.zig/async_stream.zig",
    "warning": "Customization is an explicit native event hook rather than Python subclass methods. The hook sees a typed event union and returns optional borrowed message segments; dynamic monkey-patching and class identity are absent.",
    "upstream": "streaming/messages.py"
   },

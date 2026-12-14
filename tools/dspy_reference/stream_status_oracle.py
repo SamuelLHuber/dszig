@@ -30,22 +30,22 @@ class Tool:
 
 class CustomProvider(StatusMessageProvider):
     def tool_start_status_message(self, instance, inputs):
-        return "custom tool start"
+        return f"custom tool start {instance.name}"
 
     def tool_end_status_message(self, outputs):
-        return "custom tool end"
+        return "custom tool end failure" if outputs is None else f"custom tool end {outputs['result']}"
 
     def module_start_status_message(self, instance, inputs):
-        return "custom module start"
+        return f"custom module start {inputs['question']}"
 
     def module_end_status_message(self, outputs):
-        return "custom module end"
+        return f"custom module end {outputs['answer']}"
 
     def lm_start_status_message(self, instance, inputs):
-        return "custom lm start"
+        return f"custom lm start {inputs['messages'][0]['content']}"
 
     def lm_end_status_message(self, outputs):
-        return "custom lm end"
+        return f"custom lm end {outputs['text']}"
 
 
 EVENTS = [
@@ -71,19 +71,19 @@ async def run_events(custom):
             elif event == "tool_start_finish":
                 callback.on_tool_start("c", Tool("finish"), {})
             elif event == "tool_end":
-                callback.on_tool_end("c", {"result": 1})
+                callback.on_tool_end("c", {"result": "ok"})
             elif event == "tool_end_completed":
                 callback.on_tool_end("c", "Completed.")
             elif event == "tool_end_failure":
                 callback.on_tool_end("c", None, exception=ValueError("tool failed"))
             elif event == "lm_start":
-                callback.on_lm_start("c", object(), {})
+                callback.on_lm_start("c", object(), {"messages": [{"role": "user", "content": "hello"}]})
             elif event == "lm_end":
                 callback.on_lm_end("c", {"text": "done"})
             elif event == "module_start":
-                callback.on_module_start("c", object(), {})
+                callback.on_module_start("c", object(), {"question": "q"})
             elif event == "module_end":
-                callback.on_module_end("c", {"answer": 1})
+                callback.on_module_end("c", {"answer": "yes"})
             else:
                 raise AssertionError(event)
     return queue.items

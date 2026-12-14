@@ -24,25 +24,61 @@ const Collector = struct {
     fn provide(ptr: *anyopaque, event: status.Event) ?status.Message {
         _ = ptr;
         return switch (event) {
-            .tool_start => .{ .text = "custom tool start" },
-            .tool_end => .{ .text = "custom tool end" },
-            .module_start => .{ .text = "custom module start" },
-            .module_end => .{ .text = "custom module end" },
-            .lm_start => .{ .text = "custom lm start" },
-            .lm_end => .{ .text = "custom lm end" },
+            .tool_start => |tool| .{ .prefix = "custom tool start ", .text = tool.name },
+            .tool_end => |end| switch (end) {
+                .output => |output| if (output == .object)
+                    if (output.object.get("result")) |result|
+                        if (result == .string)
+                            status.Message{ .prefix = "custom tool end ", .text = result.string }
+                        else
+                            null
+                    else
+                        null
+                else
+                    null,
+                .failure => .{ .text = "custom tool end failure" },
+            },
+            .module_start => |module| blk: {
+                const record = module.input.as(dszig.value.Record) orelse break :blk null;
+                const question = record.get("question") orelse break :blk null;
+                if (question != .string) break :blk null;
+                break :blk .{ .prefix = "custom module start ", .text = question.string };
+            },
+            .module_end => |end| switch (end) {
+                .output => |view| blk: {
+                    const record = view.as(dszig.value.Record) orelse break :blk null;
+                    const answer = record.get("answer") orelse break :blk null;
+                    if (answer != .string) break :blk null;
+                    break :blk .{ .prefix = "custom module end ", .text = answer.string };
+                },
+                .failure => null,
+            },
+            .lm_start => |start| blk: {
+                if (start.request.messages.len == 0) break :blk null;
+                const content = start.request.messages[0].content;
+                if (content != .text) break :blk null;
+                break :blk .{ .prefix = "custom lm start ", .text = content.text };
+            },
+            .lm_end => |end| switch (end) {
+                .output => |completions| if (completions.len == 0 or completions[0].text == null)
+                    null
+                else
+                    status.Message{ .prefix = "custom lm end ", .text = completions[0].text.? },
+                .failure => null,
+            },
         };
     }
 };
 
 const Module = struct { value: u8 = 0 };
 
-fn emitEvent(sink: status.Sink, name: []const u8, module: *const Module, input: *const dszig.value.Record, output: *const dszig.value.Record, model: lm.LM, request: *const lm.Request, completions: []const lm.Completion) !void {
+fn emitEvent(sink: status.Sink, name: []const u8, module: *const Module, input: *const dszig.value.Record, output: *const dszig.value.Record, tool_output: Value, model: lm.LM, request: *const lm.Request, completions: []const lm.Completion) !void {
     if (std.mem.eql(u8, name, "tool_start")) {
         sink.notify(.{ .tool_start = .{ .name = "search", .input = input } });
     } else if (std.mem.eql(u8, name, "tool_start_finish")) {
         sink.notify(.{ .tool_start = .{ .name = "finish", .input = input } });
     } else if (std.mem.eql(u8, name, "tool_end")) {
-        sink.notify(.{ .tool_end = .{ .output = .{ .string = "result" } } });
+        sink.notify(.{ .tool_end = .{ .output = tool_output } });
     } else if (std.mem.eql(u8, name, "tool_end_completed")) {
         sink.notify(.{ .tool_end = .{ .output = .{ .string = "Completed." } } });
     } else if (std.mem.eql(u8, name, "tool_end_failure")) {
@@ -76,13 +112,19 @@ pub fn main(init: std.process.Init) !void {
         };
         const module: Module = .{};
         var input: dszig.value.Record = .empty;
+        try input.put(arena, "question", .{ .string = "q" });
         var output: dszig.value.Record = .empty;
+        try output.put(arena, "answer", .{ .string = "yes" });
         const responses = [_][]const u8{"ok"};
         var scripted: lm.ScriptedLM = .{ .responses = &responses };
-        const request: lm.Request = .{ .messages = &.{} };
+        var tool_output_record: dszig.value.Record = .empty;
+        try tool_output_record.put(arena, "result", .{ .string = "ok" });
+        const tool_output: Value = .{ .object = tool_output_record };
+        const messages = [_]dszig.adapter.Message{.{ .role = .user, .content = .{ .text = "hello" } }};
+        const request: lm.Request = .{ .messages = &messages };
         const completions = [_]lm.Completion{.{ .text = "done" }};
         for ((try reqField(case, "events")).array.items) |event| {
-            try emitEvent(sink, event.string, &module, &input, &output, scripted.lm(), &request, &completions);
+            try emitEvent(sink, event.string, &module, &input, &output, tool_output, scripted.lm(), &request, &completions);
         }
         const expected = (try reqField(case, "messages")).array.items;
         if (expected.len != collector.messages.items.len) {

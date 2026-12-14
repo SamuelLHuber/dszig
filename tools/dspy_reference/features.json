@@ -1796,7 +1796,7 @@
    "dszig": [
     "stream_status.zig"
    ],
-   "checks": "stream_status_oracle.py (default/custom provider emission, finish/Completed suppression, tool/module/LM event coverage; mutated-message negative control); native unit tests in stream_status.zig",
+   "checks": "stream_status_oracle.py (default/custom provider emission, event payload propagation, finish/Completed suppression, tool/module/LM event coverage; mutated-message negative control); native unit tests in stream_status.zig",
    "bench": [],
    "upstream": "streaming/messages.py",
    "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
@@ -1815,7 +1815,7 @@
     "stream_status.zig",
     "async_stream.zig"
    ],
-   "checks": "stream_status_oracle.py (default provider and custom hook across tool/module/LM start/end events; mutated-message negative control); native unit tests in stream_status.zig/async_stream.zig",
+   "checks": "stream_status_oracle.py (default provider and custom hook across tool/module/LM start/end events, including event payload propagation and failure/tool-output suppression; mutated-message negative control); native unit tests in stream_status.zig/async_stream.zig",
    "bench": [],
    "upstream": "streaming/messages.py",
    "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
