@@ -1,0 +1,1028 @@
+{
+ "format": "dszig-feature-map-v1",
+ "dspy": "3.5.0",
+ "counts": {
+  "native": 37,
+  "partial": 55,
+  "missing": 23
+ },
+ "features": [
+  {
+   "name": "Adapter",
+   "status": "partial",
+   "dszig": [
+    "adapter.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "upstream": "adapters/base.py"
+  },
+  {
+   "name": "AdapterParseError",
+   "status": "partial",
+   "dszig": [
+    "adapter.zig"
+   ],
+   "checks": "error.AdapterParse outcome compared in suite cases",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "Audio",
+   "status": "partial",
+   "dszig": [
+    "audio.zig",
+    "media_download.zig"
+   ],
+   "checks": "native unit tests in audio.zig; encoded audio only (no decoding/transcoding); no committed DSPy oracle",
+   "upstream": "adapters/types/audio.py"
+  },
+  {
+   "name": "AvatarOptimizer",
+   "status": "partial",
+   "dszig": [
+    "avatar_optimizer.zig",
+    "avatar.zig"
+   ],
+   "checks": "native unit tests in avatar.zig/avatar_optimizer.zig; no committed DSPy oracle (DSPy 3.5 constructor calls removed TypedPredictor)",
+   "upstream": "teleprompt/avatar_optimizer.py"
+  },
+  {
+   "name": "BaseLM",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "lm_response_oracle.py, request_schema_oracle.py",
+   "upstream": "clients/base_lm.py"
+  },
+  {
+   "name": "BaseModule",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "named predictor discovery tests",
+   "upstream": "primitives/base_module.py"
+  },
+  {
+   "name": "BestOfN",
+   "status": "native",
+   "dszig": [
+    "best_of_n.zig"
+   ],
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
+   "upstream": "predict/best_of_n.py"
+  },
+  {
+   "name": "BetterTogether",
+   "status": "partial",
+   "dszig": [
+    "better_together.zig",
+    "better_together_optimizers.zig"
+   ],
+   "checks": "native unit tests in better_together.zig, tests/behavior.zig; no committed DSPy oracle",
+   "upstream": "teleprompt/bettertogether.py"
+  },
+  {
+   "name": "BootstrapFewShot",
+   "status": "native",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py",
+   "upstream": "teleprompt/bootstrap.py"
+  },
+  {
+   "name": "BootstrapFewShotWithOptuna",
+   "status": "partial",
+   "dszig": [
+    "bootstrap_optuna.zig",
+    "tpe.zig"
+   ],
+   "checks": "bootstrap_optuna_oracle.py, optuna_tpe.json",
+   "upstream": "teleprompt/teleprompt_optuna.py"
+  },
+  {
+   "name": "BootstrapFewShotWithRandomSearch",
+   "status": "native",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "suite replay candidates, module_fuzz.py",
+   "upstream": "teleprompt/random_search.py"
+  },
+  {
+   "name": "BootstrapFinetune",
+   "status": "partial",
+   "dszig": [
+    "bootstrap_finetune.zig",
+    "bootstrap_finetune_data.zig",
+    "training.zig"
+   ],
+   "checks": "finetune-data tests in tests/behavior.zig and bootstrap_finetune_data.zig; no committed DSPy oracle",
+   "upstream": "teleprompt/bootstrap_finetune.py"
+  },
+  {
+   "name": "BootstrapRS",
+   "status": "native",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "alias of BootstrapFewShotWithRandomSearch",
+   "upstream": "teleprompt/random_search.py"
+  },
+  {
+   "name": "BoundingBox",
+   "status": "native",
+   "dszig": [
+    "bounding_box.zig"
+   ],
+   "checks": "bounding_box_oracle.py, bounding_box_identity_oracle.py",
+   "upstream": "adapters/types/bounding_box.py"
+  },
+  {
+   "name": "COPRO",
+   "status": "native",
+   "dszig": [
+    "copro.zig"
+   ],
+   "checks": "suite replay candidates and scores, module_fuzz.py",
+   "upstream": "teleprompt/copro_optimizer.py"
+  },
+  {
+   "name": "ChainOfThought",
+   "status": "native",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "upstream": "predict/chain_of_thought.py"
+  },
+  {
+   "name": "ChatAdapter",
+   "status": "native",
+   "dszig": [
+    "adapter.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py",
+   "upstream": "adapters/chat_adapter.py"
+  },
+  {
+   "name": "Code",
+   "status": "native",
+   "dszig": [
+    "code.zig"
+   ],
+   "checks": "code_oracle.py, code_identity_oracle.py",
+   "upstream": "adapters/types/code.py"
+  },
+  {
+   "name": "CodeExecutionError",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "CodeInterpreter",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "CodeInterpreterError",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "ColBERTv2",
+   "status": "native",
+   "dszig": [
+    "colbertv2.zig"
+   ],
+   "checks": "colbertv2_oracle.py (81 HTTP requests)",
+   "upstream": "dsp/colbertv2.py"
+  },
+  {
+   "name": "Completions",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "suite replay",
+   "upstream": "primitives/prediction.py"
+  },
+  {
+   "name": "ContextWindowExceededError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "DSPyError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "Embedder",
+   "status": "native",
+   "dszig": [
+    "embedder.zig"
+   ],
+   "checks": "embeddings_oracle.py",
+   "upstream": "clients/embedding.py"
+  },
+  {
+   "name": "Embeddings",
+   "status": "native",
+   "dszig": [
+    "embeddings.zig"
+   ],
+   "checks": "embeddings_oracle.py",
+   "upstream": "retrievers/embeddings.py"
+  },
+  {
+   "name": "EmbeddingsWithScores",
+   "status": "native",
+   "dszig": [
+    "embeddings.zig"
+   ],
+   "checks": "embeddings_oracle.py",
+   "upstream": "retrievers/embeddings.py"
+  },
+  {
+   "name": "Ensemble",
+   "status": "native",
+   "dszig": [
+    "ensemble.zig"
+   ],
+   "checks": "ensemble.json",
+   "upstream": "teleprompt/ensemble.py"
+  },
+  {
+   "name": "Evaluate",
+   "status": "partial",
+   "dszig": [
+    "optimize.zig",
+    "parallel.zig"
+   ],
+   "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
+   "upstream": "evaluate/evaluate.py"
+  },
+  {
+   "name": "Example",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "suite replay",
+   "upstream": "primitives/example.py"
+  },
+  {
+   "name": "File",
+   "status": "native",
+   "dszig": [
+    "file.zig"
+   ],
+   "checks": "file_oracle.py",
+   "upstream": "adapters/types/file.py"
+  },
+  {
+   "name": "FinalOutput",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "Flex",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "predict/flex/flex.py"
+  },
+  {
+   "name": "GEPA",
+   "status": "partial",
+   "dszig": [
+    "gepa.zig"
+   ],
+   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py",
+   "upstream": "teleprompt/gepa/gepa.py"
+  },
+  {
+   "name": "History",
+   "status": "native",
+   "dszig": [
+    "history.zig"
+   ],
+   "checks": "react.json",
+   "upstream": "adapters/types/history.py"
+  },
+  {
+   "name": "Image",
+   "status": "partial",
+   "dszig": [
+    "image.zig",
+    "media_download.zig"
+   ],
+   "checks": "native unit tests in image.zig; no committed DSPy oracle",
+   "upstream": "adapters/types/image.py"
+  },
+  {
+   "name": "InferRules",
+   "status": "native",
+   "dszig": [
+    "infer_rules.zig"
+   ],
+   "checks": "infer_rules_oracle.py",
+   "upstream": "teleprompt/infer_rules.py"
+  },
+  {
+   "name": "InputField",
+   "status": "partial",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "compile-fail cases, format_cases.json",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "InterpreterPool",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/interpreter_pool.py"
+  },
+  {
+   "name": "JSONAdapter",
+   "status": "native",
+   "dszig": [
+    "adapter.zig",
+    "json_repair.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
+   "upstream": "adapters/json_adapter.py"
+  },
+  {
+   "name": "KNN",
+   "status": "native",
+   "dszig": [
+    "knn.zig"
+   ],
+   "checks": "knn_oracle.py",
+   "upstream": "predict/knn.py"
+  },
+  {
+   "name": "KNNFewShot",
+   "status": "native",
+   "dszig": [
+    "knn_fewshot.zig"
+   ],
+   "checks": "knn_oracle.py",
+   "upstream": "teleprompt/knn_fewshot.py"
+  },
+  {
+   "name": "LM",
+   "status": "partial",
+   "dszig": [
+    "lm.zig",
+    "http.zig",
+    "anthropic.zig",
+    "gemini.zig"
+   ],
+   "checks": "wire_fuzz.py, lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings",
+   "upstream": "clients/lm.py"
+  },
+  {
+   "name": "LMAuthError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMBillingError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMCollectionLimitError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMConfigurationError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMInvalidRequestError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMLockTimeoutError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMNotConfiguredError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMProviderError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMRateLimitError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMServerError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMStreamAssemblyError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMTimeoutError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMTransportError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMUnexpectedError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMUnsupportedFeatureError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMUnsupportedModelError",
+   "status": "partial",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "Zig error set, not Python exception classes",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LabeledFewShot",
+   "status": "native",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "golden tests",
+   "upstream": "teleprompt/vanilla.py"
+  },
+  {
+   "name": "LocalInterpreter",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/local_interpreter.py"
+  },
+  {
+   "name": "MIPROv2",
+   "status": "native",
+   "dszig": [
+    "mipro.zig",
+    "tpe.zig"
+   ],
+   "checks": "suite replay instructions and trial logs, optuna_tpe.json, module_fuzz.py",
+   "upstream": "teleprompt/mipro_optimizer_v2.py"
+  },
+  {
+   "name": "Module",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "comptime program structs",
+   "upstream": "primitives/module.py"
+  },
+  {
+   "name": "MultiChainComparison",
+   "status": "native",
+   "dszig": [
+    "multi_chain_comparison.zig"
+   ],
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
+   "upstream": "predict/multi_chain_comparison.py"
+  },
+  {
+   "name": "OldField",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "OldInputField",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "OldOutputField",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "OutputField",
+   "status": "partial",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "compile-fail cases, format_cases.json",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "Parallel",
+   "status": "partial",
+   "dszig": [
+    "parallel.zig",
+    "parallel_state.zig"
+   ],
+   "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; concurrency_fuzz.py; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
+   "upstream": "predict/parallel.py"
+  },
+  {
+   "name": "Predict",
+   "status": "native",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "upstream": "predict/predict.py"
+  },
+  {
+   "name": "Prediction",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "suite replay",
+   "upstream": "primitives/prediction.py"
+  },
+  {
+   "name": "Provider",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "clients/provider.py"
+  },
+  {
+   "name": "PythonInterpreter",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/python_interpreter.py"
+  },
+  {
+   "name": "RLM",
+   "status": "partial",
+   "dszig": [
+    "rlm.zig",
+    "bounded_python.zig",
+    "bounded_python_rlm.zig"
+   ],
+   "checks": "native unit tests in rlm.zig/bounded_python*.zig; caller-supplied runtime or a narrow bounded Python profile, not a general Python interpreter; no committed DSPy oracle",
+   "upstream": "predict/rlm.py"
+  },
+  {
+   "name": "ReAct",
+   "status": "native",
+   "dszig": [
+    "react.zig",
+    "tool.zig"
+   ],
+   "checks": "react.json, refine_react_oracle.py, suite replay, module_fuzz.py",
+   "upstream": "predict/react.py"
+  },
+  {
+   "name": "ReActV2",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "predict/react_v2.py"
+  },
+  {
+   "name": "Reasoning",
+   "status": "native",
+   "dszig": [
+    "reasoning.zig"
+   ],
+   "checks": "reasoning_identity_oracle.py",
+   "upstream": "adapters/types/reasoning.py"
+  },
+  {
+   "name": "Refine",
+   "status": "native",
+   "dszig": [
+    "refine.zig"
+   ],
+   "checks": "refine_oracle.py, module_fuzz.py",
+   "upstream": "predict/refine.py"
+  },
+  {
+   "name": "Retrieve",
+   "status": "native",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "bootstrap_rag.json, suite replay",
+   "upstream": "retrievers/retrieve.py"
+  },
+  {
+   "name": "SIMBA",
+   "status": "native",
+   "dszig": [
+    "simba.zig",
+    "nprandom.zig"
+   ],
+   "checks": "simba.json (serial and native-pool rollouts), suite replay train scores, module_fuzz.py",
+   "upstream": "teleprompt/simba.py"
+  },
+  {
+   "name": "SandboxSerializable",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/sandbox_serializable.py"
+  },
+  {
+   "name": "Signature",
+   "status": "partial",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "compile-fail cases, format_cases.json, nested.json",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "SignatureMeta",
+   "status": "partial",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "comptime signatures",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "Tool",
+   "status": "native",
+   "dszig": [
+    "tool.zig"
+   ],
+   "checks": "react.json, tool_argument_repair_oracle.py",
+   "upstream": "adapters/types/tool.py"
+  },
+  {
+   "name": "ToolCallResults",
+   "status": "native",
+   "dszig": [
+    "tool.zig"
+   ],
+   "checks": "react.json",
+   "upstream": "adapters/types/tool.py"
+  },
+  {
+   "name": "ToolCalls",
+   "status": "native",
+   "dszig": [
+    "tool.zig"
+   ],
+   "checks": "react.json",
+   "upstream": "adapters/types/tool.py"
+  },
+  {
+   "name": "TrainingJob",
+   "status": "partial",
+   "dszig": [
+    "training.zig"
+   ],
+   "checks": "native unit tests in training.zig; OpenAI jobs only; no committed DSPy oracle",
+   "upstream": "clients/provider.py"
+  },
+  {
+   "name": "TwoStepAdapter",
+   "status": "native",
+   "dszig": [
+    "adapter.zig"
+   ],
+   "checks": "two_step_oracle.py",
+   "upstream": "adapters/two_step_adapter.py"
+  },
+  {
+   "name": "Type",
+   "status": "partial",
+   "dszig": [
+    "types.zig"
+   ],
+   "checks": "nested.json",
+   "upstream": "adapters/types/base_type.py"
+  },
+  {
+   "name": "XMLAdapter",
+   "status": "native",
+   "dszig": [
+    "xml.zig",
+    "xml_schema.zig"
+   ],
+   "checks": "xml.json, adapter_fuzz.py",
+   "upstream": "adapters/xml_adapter.py"
+  },
+  {
+   "name": "asyncify",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "utils/asyncify.py"
+  },
+  {
+   "name": "bootstrap_trace_data",
+   "status": "partial",
+   "dszig": [
+    "bootstrap_trace.zig"
+   ],
+   "checks": "trace-bootstrap tests in tests/behavior.zig; no committed DSPy oracle",
+   "upstream": "teleprompt/bootstrap_trace.py"
+  },
+  {
+   "name": "configure",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "explicit Context instead of global settings",
+   "upstream": "dsp/utils/settings.py"
+  },
+  {
+   "name": "configure_cache",
+   "status": "partial",
+   "dszig": [
+    "cache.zig",
+    "request_cache.zig"
+   ],
+   "checks": "cache tests",
+   "upstream": "clients/__init__.py"
+  },
+  {
+   "name": "configure_dspy_loggers",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "utils/logging_utils.py"
+  },
+  {
+   "name": "context",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "explicit Context",
+   "upstream": null
+  },
+  {
+   "name": "disable_litellm_logging",
+   "status": "missing",
+   "dszig": [],
+   "checks": "no litellm",
+   "upstream": "clients/__init__.py"
+  },
+  {
+   "name": "disable_logging",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "utils/logging_utils.py"
+  },
+  {
+   "name": "enable_litellm_logging",
+   "status": "missing",
+   "dszig": [],
+   "checks": "no litellm",
+   "upstream": "clients/__init__.py"
+  },
+  {
+   "name": "enable_logging",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "utils/logging_utils.py"
+  },
+  {
+   "name": "ensure_signature",
+   "status": "partial",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "comptime",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "infer_prefix",
+   "status": "partial",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "format_cases.json",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "inspect_history",
+   "status": "native",
+   "dszig": [
+    "history_log.zig",
+    "lm_history.zig"
+   ],
+   "checks": "DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig)",
+   "upstream": "clients/base_lm.py"
+  },
+  {
+   "name": "is_retryable_lm_error",
+   "status": "partial",
+   "dszig": [
+    "http.zig"
+   ],
+   "checks": "transport retry tests",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "load",
+   "status": "native",
+   "dszig": [
+    "state.zig"
+   ],
+   "checks": "check_artifact.py (DSPy loads and re-saves DSZig artifacts)",
+   "upstream": "utils/saving.py"
+  },
+  {
+   "name": "load_settings",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "dsp/utils/settings.py"
+  },
+  {
+   "name": "majority",
+   "status": "native",
+   "dszig": [
+    "ensemble.zig"
+   ],
+   "checks": "ensemble.json",
+   "upstream": "predict/aggregation.py"
+  },
+  {
+   "name": "make_signature",
+   "status": "partial",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "comptime",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "resolve_interpreter_factory",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "settings",
+   "status": "partial",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "explicit Context",
+   "upstream": null
+  },
+  {
+   "name": "streamify",
+   "status": "partial",
+   "dszig": [
+    "predict_stream.zig",
+    "async_stream.zig",
+    "openai_stream.zig",
+    "chat_stream_listener.zig",
+    "json_stream_listener.zig",
+    "xml_stream_listener.zig",
+    "stream_status.zig"
+   ],
+   "checks": "native unit tests in predict_stream.zig/async_stream.zig and the stream listeners; no committed DSPy oracle",
+   "upstream": "streaming/streamify.py"
+  },
+  {
+   "name": "syncify",
+   "status": "missing",
+   "dszig": [],
+   "checks": "",
+   "upstream": "utils/syncify.py"
+  },
+  {
+   "name": "track_usage",
+   "status": "partial",
+   "dszig": [
+    "usage_tracker.zig",
+    "lm_usage.zig"
+   ],
+   "checks": "native unit tests in usage_tracker.zig; no committed DSPy oracle",
+   "upstream": null
+  }
+ ]
+}

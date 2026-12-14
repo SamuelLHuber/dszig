@@ -50,6 +50,22 @@
   <div id="wireReference" class="note"></div>
 </section>
 
+<section class="panel compatibility-panel" id="compatibility">
+  <div class="section-title"><p class="eyebrow">compatibility</p><h2>DSPy feature map</h2></div>
+  <p class="lead">Every public DSPy 3.5.0 name, classified from the reviewed upstream tracking metadata. Core APIs are pinned first. Hover a status for its meaning; select it for evidence, caveats, implementation files, and tracking links.</p>
+  <div id="compatSummary" class="compat-summary"></div>
+  <div class="compat-controls">
+    <label>Search <input id="compatSearch" type="search" placeholder="Predict, GEPA, LM…" autocomplete="off"></label>
+    <label>Status <select id="compatFilter"><option value="all">all</option><option value="native">compatible</option><option value="partial">partial</option><option value="missing">missing</option></select></label>
+  </div>
+  <div class="compat-table-wrap table-wrap">
+    <table class="compat-table">
+      <thead><tr><th>feature</th><th>status</th><th>inspect</th></tr></thead>
+      <tbody id="compatRows"><tr><td colspan="3">loading…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
 <section class="panel wide">
   <div class="section-title"><p class="eyebrow">releases</p><h2>Release performance and conformance</h2></div>
   <p class="lead">DSZig tracks upstream DSPy with semantic patch releases. Select any release to inspect its verification posture. Publishing a new release reruns the media gym on the tagged commit, appends a fresh compatibility/performance row, preserves prior release history, commits the refreshed data to main, and deploys this page. Rows before media-gym automation remain selectable as historical conformance context.</p>

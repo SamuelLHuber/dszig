@@ -14,3 +14,56 @@ releases();
 
 async function wireReference(){const el=$('#wireReference');if(!el)return;const d=await fetch('data/dspy-media-reference.json').then(r=>r.ok?r.json():null).catch(()=>null);if(!d?.media)return;const rows=d.media.map(r=>`<tr><td>${fmt(r.bytes/2**20,0)} MiB</td><td>${r.wire_sha256.dspy.length===1&&r.wire_sha256.dspy[0]===r.wire_sha256.dszig[0]?'exact match':'differs'}</td><td>${fmt(r.dspy.median_heap_peak_bytes/r.dszig.median_heap_peak_bytes)}× less</td><td>${fmt(r.dspy.median_seconds/r.dszig.median_seconds)}× faster</td></tr>`).join('');el.innerHTML=`<h3>Single-image wire equivalence</h3><div class="table-wrap" tabindex="0"><table><thead><tr><th>image</th><th>request body</th><th>DSZig heap</th><th>DSZig time</th></tr></thead><tbody>${rows}</tbody></table></div>`}
 wireReference();
+
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function compatibility(){
+  const body=$('#compatRows'),summary=$('#compatSummary'),search=$('#compatSearch'),filter=$('#compatFilter');
+  if(!body||!summary||!search||!filter)return;
+  const repo='https://github.com/SamuelLHuber/dszig';
+  const data=await fetch('data/features.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  if(!data?.features){body.innerHTML='<tr><td colspan="3" class="compat-empty">Compatibility metadata unavailable.</td></tr>';return}
+  const priority=['Predict','ChainOfThought','ReAct','LM','Signature','InputField','OutputField','ChatAdapter','JSONAdapter','XMLAdapter','Evaluate','BootstrapFewShot','COPRO','MIPROv2','GEPA','SIMBA','Ensemble','Refine','BestOfN','Parallel','Module','Example','Prediction','Image','Audio','File'];
+  const rank=new Map(priority.map((name,index)=>[name,index]));
+  const rows=[...data.features].sort((a,b)=>(rank.get(a.name)??priority.length)-(rank.get(b.name)??priority.length)||a.name.localeCompare(b.name));
+  summary.innerHTML=[['native','compatible'],['partial','partial'],['missing','missing']].map(([status,label])=>`<span class="compat-count ${status}">${data.counts[status]||0} ${label}</span>`).join('')+`<span class="compat-count">${rows.length} public DSPy ${esc(data.dspy)} names</span>`;
+  const sourceLink=file=>`<a href="${repo}/blob/main/src/${encodeURIComponent(file)}">${esc(file)}</a>`;
+  const primary=r=>r.dszig.length?sourceLink(r.dszig[0]):`<a href="${repo}#feature-map">README status</a>`;
+  const title=r=>({
+    native:'Compatible — select for proof evidence and implementation files',
+    partial:'Partial compatibility — select for warnings, tracking and tests',
+    missing:'Not compatible yet — select for implementation status and tracking'
+  }[r.status]);
+  const detail=r=>{
+    const evidence=r.checks||'No committed DSPy oracle yet.';
+    const text={
+      native:`Compatible within the verified interface. Evidence: ${evidence}`,
+      partial:`Partial compatibility. Review the compatibility limits before relying on this API. Warnings, limits and test evidence: ${evidence}`,
+      missing:'Not implemented yet. This row is the compatibility tracker placeholder; the README feature map marks it missing rather than claiming parity.'
+    }[r.status];
+    const files=r.dszig.length?`<span><strong>Implementation:</strong> ${r.dszig.map(sourceLink).join(' ')}</span>`:'';
+    return `<p><strong>dspy.${esc(r.name)}</strong> — ${esc(text)}</p><div class="compat-links">${files}<a href="${repo}/blob/main/tools/dspy_reference/features.json">tracking metadata</a><a href="${repo}#feature-map">README feature map</a><a href="${repo}#compatibility-limits">compatibility limits</a>${r.upstream?`<span class="note">upstream: <code>${esc(r.upstream)}</code></span>`:''}</div>`;
+  };
+  function render(){
+    const q=search.value.trim().toLowerCase(),wanted=filter.value;
+    const visible=rows.filter(r=>(wanted==='all'||r.status===wanted)&&(!q||[r.name,r.status,r.upstream,r.checks,...r.dszig].join(' ').toLowerCase().includes(q)));
+    if(!visible.length){body.innerHTML='<tr><td colspan="3" class="compat-empty">No matching features.</td></tr>';return}
+    body.innerHTML=visible.map((r,i)=>{
+      const icon={native:'✓',partial:'!',missing:'×'}[r.status];
+      const label={native:'compatible',partial:'partial',missing:'missing'}[r.status];
+      return `<tr class="compat-row" data-status="${r.status}"><td class="compat-name"><code>dspy.${esc(r.name)}</code><small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false" aria-controls="compat-detail-${i}"><span>${icon}</span><span>${label}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" id="compat-detail-${i}" hidden><td colspan="3">${detail(r)}</td></tr>`;
+    }).join('');
+  }
+  body.addEventListener('click',event=>{
+    const button=event.target.closest('.compat-badge');
+    if(!button)return;
+    const detail=button.closest('tr')?.nextElementSibling;
+    if(!detail?.classList.contains('compat-detail'))return;
+    const open=detail.hidden;
+    detail.hidden=!open;
+    button.setAttribute('aria-expanded',String(open));
+  });
+  search.addEventListener('input',render);
+  filter.addEventListener('change',render);
+  render();
+}
+compatibility();
