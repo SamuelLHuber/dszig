@@ -2,7 +2,13 @@
   "counts": [
     "10000"
   ],
-  "reps": 1,
+  "reps": 2,
+  "generated_at": "2026-12-14T22:12:19.964540+00:00",
+  "machine": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "logical_cpus": 4
+  },
   "cases": [
     {
       "mode": "vision",
@@ -12,35 +18,30 @@
       "results": [
         {
           "count": 10000,
-          "calls": 10000,
+          "calls": 20000,
           "media_bytes_per_call": 394294.4342,
           "total_seconds": [
-            28.150697041
+            57.413546173,
+            57.273905819
           ],
           "heap_peak_bytes": [
-            12975103
+            13001410,
+            13001765
           ],
-          "median_seconds": 28.150697041,
-          "median_heap_peak_bytes": 12975103,
-          "calls_per_second": 355.23099074369384,
-          "media_mib_per_second": 133.57696772154827
+          "median_seconds": 57.343725996,
+          "median_heap_peak_bytes": 13001587.5,
+          "calls_per_second": 174.386993979037,
+          "media_mib_per_second": 65.57447540550537
         }
       ],
-      "server_request_count": 10032,
+      "server_request_count": 20032,
       "server_wire_bytes": {
         "min": 523466,
         "median": 527902.0,
         "max": 528330,
-        "total": 5282505676
+        "total": 10548162576
       }
     }
-  ],
-  "generated_at": "2026-12-08T01:50:29.882927+00:00",
-  "machine": {
-    "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
-    "machine": "x86_64",
-    "logical_cpus": 8
-  },
-  "optimize": "ReleaseFast",
-  "zig": "0.17.0"
+  ]
 }
+

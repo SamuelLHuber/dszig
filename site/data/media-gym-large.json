@@ -10,7 +10,13 @@
     "100",
     "200"
   ],
-  "reps": 1,
+  "reps": 2,
+  "generated_at": "2026-12-14T22:33:36.477675+00:00",
+  "machine": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "logical_cpus": 4
+  },
   "cases": [
     {
       "mode": "vision",
@@ -20,146 +26,164 @@
       "results": [
         {
           "count": 1,
-          "calls": 1,
+          "calls": 2,
           "media_bytes_per_call": 5224608.0,
           "total_seconds": [
-            0.15891075
+            0.22862119,
+            0.228576607
           ],
           "heap_peak_bytes": [
-            10470037
+            10472951,
+            10472951
           ],
-          "median_seconds": 0.15891075,
-          "median_heap_peak_bytes": 10470037,
-          "calls_per_second": 6.292840478067092,
-          "media_mib_per_second": 31.354546265061522
+          "median_seconds": 0.22859889849999998,
+          "median_heap_peak_bytes": 10472951.0,
+          "calls_per_second": 4.374474271580972,
+          "media_mib_per_second": 21.79614379415142
         },
         {
           "count": 5,
-          "calls": 5,
+          "calls": 10,
           "media_bytes_per_call": 5426568.4,
           "total_seconds": [
-            0.194600065
+            0.456171109,
+            0.395178981
           ],
           "heap_peak_bytes": [
-            54366409
+            54380979,
+            54380979
           ],
-          "median_seconds": 0.194600065,
-          "median_heap_peak_bytes": 54366409,
-          "calls_per_second": 25.693722147523435,
-          "media_mib_per_second": 132.96960895932276
+          "median_seconds": 0.425675045,
+          "median_heap_peak_bytes": 54380979.0,
+          "calls_per_second": 11.746049148829009,
+          "media_mib_per_second": 60.787905822641754
         },
         {
           "count": 10,
-          "calls": 10,
+          "calls": 20,
           "media_bytes_per_call": 5427073.9,
           "total_seconds": [
-            0.307285139
+            0.793622863,
+            0.795333019
           ],
           "heap_peak_bytes": [
-            108742081
+            108771221,
+            108771221
           ],
-          "median_seconds": 0.307285139,
-          "median_heap_peak_bytes": 108742081,
-          "calls_per_second": 32.543064179878876,
-          "media_mib_per_second": 168.4318678251701
+          "median_seconds": 0.794477941,
+          "median_heap_peak_bytes": 108771221.0,
+          "calls_per_second": 12.58688188046243,
+          "media_mib_per_second": 65.14543355545099
         },
         {
           "count": 20,
-          "calls": 20,
-          "media_bytes_per_call": 5477058.5,
-          "total_seconds": [
-            0.612520486
-          ],
-          "heap_peak_bytes": [
-            177574699
-          ],
-          "median_seconds": 0.612520486,
-          "median_heap_peak_bytes": 177574699,
-          "calls_per_second": 32.65196912940476,
-          "media_mib_per_second": 170.5520105952682
-        },
-        {
-          "count": 30,
-          "calls": 30,
-          "media_bytes_per_call": 5460396.966666667,
-          "total_seconds": [
-            0.76973682
-          ],
-          "heap_peak_bytes": [
-            175597363
-          ],
-          "median_seconds": 0.76973682,
-          "median_heap_peak_bytes": 175597363,
-          "calls_per_second": 38.97436009362265,
-          "media_mib_per_second": 202.95665515231275
-        },
-        {
-          "count": 40,
           "calls": 40,
           "media_bytes_per_call": 5477058.5,
           "total_seconds": [
-            1.132417574
+            1.558794286,
+            1.57696591
           ],
           "heap_peak_bytes": [
-            179573173
+            175632959,
+            177621394
           ],
-          "median_seconds": 1.132417574,
-          "median_heap_peak_bytes": 179573173,
-          "calls_per_second": 35.322659166008314,
-          "media_mib_per_second": 184.5019060399902
+          "median_seconds": 1.5678800979999998,
+          "median_heap_peak_bytes": 176627176.5,
+          "calls_per_second": 12.756077473980413,
+          "media_mib_per_second": 66.62920241882605
+        },
+        {
+          "count": 30,
+          "calls": 60,
+          "media_bytes_per_call": 5460396.966666667,
+          "total_seconds": [
+            2.289366009,
+            2.260695675
+          ],
+          "heap_peak_bytes": [
+            179619797,
+            181607243
+          ],
+          "median_seconds": 2.275030842,
+          "median_heap_peak_bytes": 180613520.0,
+          "calls_per_second": 13.186634416624758,
+          "media_mib_per_second": 68.66861206920632
+        },
+        {
+          "count": 40,
+          "calls": 80,
+          "media_bytes_per_call": 5477058.5,
+          "total_seconds": [
+            3.118008584,
+            3.11226201
+          ],
+          "heap_peak_bytes": [
+            179619797,
+            179629907
+          ],
+          "median_seconds": 3.115135297,
+          "median_heap_peak_bytes": 179624852.0,
+          "calls_per_second": 12.840533776661836,
+          "media_mib_per_second": 67.07034556007653
         },
         {
           "count": 50,
-          "calls": 50,
+          "calls": 100,
           "media_bytes_per_call": 5467061.58,
           "total_seconds": [
-            1.298473807
+            3.857854715,
+            3.853072633
           ],
           "heap_peak_bytes": [
-            177584809
+            179618879,
+            177621323
           ],
-          "median_seconds": 1.298473807,
-          "median_heap_peak_bytes": 177584809,
-          "calls_per_second": 38.50674517302759,
-          "media_mib_per_second": 200.76632223731
+          "median_seconds": 3.855463674,
+          "median_heap_peak_bytes": 178620101.0,
+          "calls_per_second": 12.968608766095716,
+          "media_mib_per_second": 67.61568329922972
         },
         {
           "count": 100,
-          "calls": 100,
-          "media_bytes_per_call": 5477058.5,
-          "total_seconds": [
-            2.702644231
-          ],
-          "heap_peak_bytes": [
-            179573173
-          ],
-          "median_seconds": 2.702644231,
-          "median_heap_peak_bytes": 179573173,
-          "calls_per_second": 37.000800494928335,
-          "media_mib_per_second": 193.26739202265875
-        },
-        {
-          "count": 200,
           "calls": 200,
           "media_bytes_per_call": 5477058.5,
           "total_seconds": [
-            5.888149095
+            7.706996159,
+            7.755822256
           ],
           "heap_peak_bytes": [
-            179584201
+            181607243,
+            179630825
           ],
-          "median_seconds": 5.888149095,
-          "median_heap_peak_bytes": 179584201,
-          "calls_per_second": 33.96653120924412,
-          "media_mib_per_second": 177.4184021712358
+          "median_seconds": 7.7314092075000005,
+          "median_heap_peak_bytes": 180619034.0,
+          "calls_per_second": 12.934252646075581,
+          "media_mib_per_second": 67.55987014421058
+        },
+        {
+          "count": 200,
+          "calls": 400,
+          "media_bytes_per_call": 5477058.5,
+          "total_seconds": [
+            15.696049612,
+            15.419026993
+          ],
+          "heap_peak_bytes": [
+            181607243,
+            181607243
+          ],
+          "median_seconds": 15.5575383025,
+          "median_heap_peak_bytes": 181607243.0,
+          "calls_per_second": 12.855504264955673,
+          "media_mib_per_second": 67.14854136100934
         }
       ],
-      "server_request_count": 488,
+      "server_request_count": 944,
       "server_wire_bytes": {
         "min": 6966982,
         "median": 6973722.0,
         "max": 8299298,
-        "total": 3561476396
+        "total": 6889238104
       }
     },
     {
@@ -170,146 +194,164 @@
       "results": [
         {
           "count": 1,
-          "calls": 1,
-          "media_bytes_per_call": 8405058.0,
+          "calls": 2,
+          "media_bytes_per_call": 8405074.0,
           "total_seconds": [
-            0.254655586
+            0.356408121,
+            0.39728032
           ],
           "heap_peak_bytes": [
-            16831382
+            16834288,
+            16834288
           ],
-          "median_seconds": 0.254655586,
-          "median_heap_peak_bytes": 16831382,
-          "calls_per_second": 3.926872430750449,
-          "media_mib_per_second": 31.476583994921217
+          "median_seconds": 0.3768442205,
+          "median_heap_peak_bytes": 16834288.0,
+          "calls_per_second": 2.653616390011745,
+          "media_mib_per_second": 21.270601392423227
         },
         {
           "count": 5,
-          "calls": 5,
-          "media_bytes_per_call": 6933761.6,
+          "calls": 10,
+          "media_bytes_per_call": 6933774.4,
           "total_seconds": [
-            0.262306683
+            0.505687515,
+            0.476192068
           ],
           "heap_peak_bytes": [
-            69441102
+            69455596,
+            69455596
           ],
-          "median_seconds": 0.262306683,
-          "median_heap_peak_bytes": 69441102,
-          "calls_per_second": 19.0616569231673,
-          "media_mib_per_second": 126.04616623519094
+          "median_seconds": 0.4909397915,
+          "median_heap_peak_bytes": 69455596.0,
+          "calls_per_second": 10.184548261454175,
+          "media_mib_per_second": 67.34596253474757
         },
         {
           "count": 10,
-          "calls": 10,
-          "media_bytes_per_call": 6933761.6,
+          "calls": 20,
+          "media_bytes_per_call": 6933774.4,
           "total_seconds": [
-            0.410238525
+            0.930307699,
+            0.997106086
           ],
           "heap_peak_bytes": [
-            138881492
+            138910480,
+            138910480
           ],
-          "median_seconds": 0.410238525,
-          "median_heap_peak_bytes": 138881492,
-          "calls_per_second": 24.376062682070142,
-          "media_mib_per_second": 161.18794191754432
+          "median_seconds": 0.9637068925,
+          "median_heap_peak_bytes": 138910480.0,
+          "calls_per_second": 10.376599023857246,
+          "media_mib_per_second": 68.61591021603238
         },
         {
           "count": 20,
-          "calls": 20,
-          "media_bytes_per_call": 6565937.5,
+          "calls": 40,
+          "media_bytes_per_call": 6565949.5,
           "total_seconds": [
-            0.698214548
+            1.815573827,
+            1.796187934
           ],
           "heap_peak_bytes": [
-            254578472
+            254624932,
+            254624932
           ],
-          "median_seconds": 0.698214548,
-          "median_heap_peak_bytes": 254578472,
-          "calls_per_second": 28.644490518407242,
-          "media_mib_per_second": 179.3650955802961
+          "median_seconds": 1.8058808805,
+          "median_heap_peak_bytes": 254624932.0,
+          "calls_per_second": 11.07492759680945,
+          "media_mib_per_second": 69.34873134308549
         },
         {
           "count": 30,
-          "calls": 30,
-          "media_bytes_per_call": 6688545.533333333,
+          "calls": 60,
+          "media_bytes_per_call": 6688557.8,
           "total_seconds": [
-            1.21557377
+            2.705653006,
+            2.734442159
           ],
           "heap_peak_bytes": [
-            269291432
+            269337928,
+            269337928
           ],
-          "median_seconds": 1.21557377,
-          "median_heap_peak_bytes": 269291432,
-          "calls_per_second": 24.67970331409833,
-          "media_mib_per_second": 157.42427765417503
+          "median_seconds": 2.7200475825,
+          "median_heap_peak_bytes": 269337928.0,
+          "calls_per_second": 11.029218824336505,
+          "media_mib_per_second": 70.35214194814945
         },
         {
           "count": 40,
-          "calls": 40,
-          "media_bytes_per_call": 6565937.5,
+          "calls": 80,
+          "media_bytes_per_call": 6565949.5,
           "total_seconds": [
-            1.756067927
+            3.613748313,
+            3.642108016
           ],
           "heap_peak_bytes": [
-            269291432
+            269337928,
+            269337928
           ],
-          "median_seconds": 1.756067927,
-          "median_heap_peak_bytes": 269291432,
-          "calls_per_second": 22.778162157049636,
-          "media_mib_per_second": 142.63152035527523
+          "median_seconds": 3.6279281645,
+          "median_heap_peak_bytes": 269337928.0,
+          "calls_per_second": 11.02557663390581,
+          "media_mib_per_second": 69.03970659885935
         },
         {
           "count": 50,
-          "calls": 50,
-          "media_bytes_per_call": 6639502.32,
+          "calls": 100,
+          "media_bytes_per_call": 6639514.48,
           "total_seconds": [
-            1.689893336
+            4.583085861,
+            4.52454731
           ],
           "heap_peak_bytes": [
-            269291432
+            269337928,
+            269337928
           ],
-          "median_seconds": 1.689893336,
-          "median_heap_peak_bytes": 269291432,
-          "calls_per_second": 29.58766623599491,
-          "media_mib_per_second": 187.34681951262843
+          "median_seconds": 4.5538165855,
+          "median_heap_peak_bytes": 269337928.0,
+          "calls_per_second": 10.979801022115629,
+          "media_mib_per_second": 69.52338015924026
         },
         {
           "count": 100,
-          "calls": 100,
-          "media_bytes_per_call": 6565937.5,
+          "calls": 200,
+          "media_bytes_per_call": 6565949.5,
           "total_seconds": [
-            3.320023786
+            9.342521016,
+            8.973096154
           ],
           "heap_peak_bytes": [
-            269291432
+            269337928,
+            269337928
           ],
-          "median_seconds": 3.320023786,
-          "median_heap_peak_bytes": 269291432,
-          "calls_per_second": 30.12026613233427,
-          "media_mib_per_second": 188.60605707957606
+          "median_seconds": 9.157808585,
+          "median_heap_peak_bytes": 269337928.0,
+          "calls_per_second": 10.919642955171026,
+          "media_mib_per_second": 68.37637348335622
         },
         {
           "count": 200,
-          "calls": 200,
-          "media_bytes_per_call": 6565937.5,
+          "calls": 400,
+          "media_bytes_per_call": 6565949.5,
           "total_seconds": [
-            6.390342142
+            18.042896467,
+            17.829516012
           ],
           "heap_peak_bytes": [
-            269291432
+            269337928,
+            269337928
           ],
-          "median_seconds": 6.390342142,
-          "median_heap_peak_bytes": 269291432,
-          "calls_per_second": 31.297228779898404,
-          "media_mib_per_second": 195.97592171861092
+          "median_seconds": 17.9362062395,
+          "median_heap_peak_bytes": 269337928.0,
+          "calls_per_second": 11.150630034547111,
+          "media_mib_per_second": 69.82276315690956
         }
       ],
-      "server_request_count": 488,
+      "server_request_count": 944,
       "server_wire_bytes": {
         "min": 1398982,
-        "median": 11207625.0,
-        "max": 11207625,
-        "total": 4292283840
+        "median": 11207649.0,
+        "max": 11207649,
+        "total": 8304409912
       }
     },
     {
@@ -320,155 +362,166 @@
       "results": [
         {
           "count": 1,
-          "calls": 1,
-          "media_bytes_per_call": 14013710.0,
+          "calls": 2,
+          "media_bytes_per_call": 14013726.0,
           "total_seconds": [
-            0.416225601
+            0.607417951,
+            0.652454312
           ],
           "heap_peak_bytes": [
-            42969090
+            42971752,
+            42971752
           ],
-          "median_seconds": 0.416225601,
-          "median_heap_peak_bytes": 42969090,
-          "calls_per_second": 2.4025432303958643,
-          "media_mib_per_second": 32.10882577250559
+          "median_seconds": 0.6299361315,
+          "median_heap_peak_bytes": 42971752.0,
+          "calls_per_second": 1.5874625219842624,
+          "media_mib_per_second": 21.215691393238476
         },
         {
           "count": 5,
-          "calls": 5,
-          "media_bytes_per_call": 12744374.0,
+          "calls": 10,
+          "media_bytes_per_call": 12744386.8,
           "total_seconds": [
-            0.489406886
+            0.94297898,
+            1.0913827
           ],
           "heap_peak_bytes": [
-            187376746
+            187389584,
+            187389584
           ],
-          "median_seconds": 0.489406886,
-          "median_heap_peak_bytes": 187376746,
-          "calls_per_second": 10.216447996606243,
-          "media_mib_per_second": 124.17052671461171
+          "median_seconds": 1.01718084,
+          "median_heap_peak_bytes": 187389584.0,
+          "calls_per_second": 4.91554677730658,
+          "media_mib_per_second": 59.74352785443165
         },
         {
           "count": 10,
-          "calls": 10,
-          "media_bytes_per_call": 12744879.5,
+          "calls": 20,
+          "media_bytes_per_call": 12744892.3,
           "total_seconds": [
-            0.668212573
+            1.885604003,
+            1.74148703
           ],
           "heap_peak_bytes": [
-            374778054
+            374803732,
+            374803732
           ],
-          "median_seconds": 0.668212573,
-          "median_heap_peak_bytes": 374778054,
-          "calls_per_second": 14.965297577541989,
-          "media_mib_per_second": 181.89517431966263
+          "median_seconds": 1.8135455165,
+          "median_heap_peak_bytes": 374803732.0,
+          "calls_per_second": 5.514060666808745,
+          "media_mib_per_second": 67.02052052893032
         },
         {
           "count": 20,
-          "calls": 20,
-          "media_bytes_per_call": 12427040.0,
+          "calls": 40,
+          "media_bytes_per_call": 12427052.0,
           "total_seconds": [
-            1.335695674
+            3.57392445,
+            3.488410527
           ],
           "heap_peak_bytes": [
-            612106096
+            680156160,
+            680156872
           ],
-          "median_seconds": 1.335695674,
-          "median_heap_peak_bytes": 612106096,
-          "calls_per_second": 14.973470670984593,
-          "media_mib_per_second": 177.45582482066382
+          "median_seconds": 3.5311674885,
+          "median_heap_peak_bytes": 680156516.0,
+          "calls_per_second": 5.663849156159901,
+          "media_mib_per_second": 67.1243171536972
         },
         {
           "count": 30,
-          "calls": 30,
-          "media_bytes_per_call": 12532986.5,
+          "calls": 60,
+          "media_bytes_per_call": 12532998.766666668,
           "total_seconds": [
-            1.840869519
+            5.154053858,
+            5.17743512
           ],
           "heap_peak_bytes": [
-            675118552
+            680156872,
+            680156872
           ],
-          "median_seconds": 1.840869519,
-          "median_heap_peak_bytes": 675118552,
-          "calls_per_second": 16.296646606597434,
-          "media_mib_per_second": 194.78383246970793
+          "median_seconds": 5.165744489,
+          "median_heap_peak_bytes": 680156872.0,
+          "calls_per_second": 5.807488168236422,
+          "media_mib_per_second": 69.41341595643839
         },
         {
           "count": 40,
-          "calls": 40,
-          "media_bytes_per_call": 12427040.0,
+          "calls": 80,
+          "media_bytes_per_call": 12427052.0,
           "total_seconds": [
-            2.491012319
+            6.846466154,
+            6.861908405
           ],
           "heap_peak_bytes": [
-            639622500
+            680156872,
+            680156872
           ],
-          "median_seconds": 2.491012319,
-          "median_heap_peak_bytes": 639622500,
-          "calls_per_second": 16.057728697246155,
-          "media_mib_per_second": 190.3057449625262
+          "median_seconds": 6.8541872795,
+          "median_heap_peak_bytes": 680156872.0,
+          "calls_per_second": 5.835848710996693,
+          "media_mib_per_second": 69.16274585312736
         },
         {
           "count": 50,
-          "calls": 50,
-          "media_bytes_per_call": 12490607.9,
+          "calls": 100,
+          "media_bytes_per_call": 12490620.06,
           "total_seconds": [
-            2.948034975
+            8.673318352,
+            8.691279211
           ],
           "heap_peak_bytes": [
-            642656512
+            680156872,
+            680156872
           ],
-          "median_seconds": 2.948034975,
-          "median_heap_peak_bytes": 642656512,
-          "calls_per_second": 16.96045007064409,
-          "media_mib_per_second": 202.032405509894
+          "median_seconds": 8.6822987815,
+          "median_heap_peak_bytes": 680156872.0,
+          "calls_per_second": 5.758843511183767,
+          "media_mib_per_second": 68.59924915618208
         },
         {
           "count": 100,
-          "calls": 100,
-          "media_bytes_per_call": 12427040.0,
+          "calls": 200,
+          "media_bytes_per_call": 12427052.0,
           "total_seconds": [
-            6.208468113
+            17.537904705,
+            17.192137504
           ],
           "heap_peak_bytes": [
-            649589594
+            680156872,
+            680156872
           ],
-          "median_seconds": 6.208468113,
-          "median_heap_peak_bytes": 649589594,
-          "calls_per_second": 16.10703287508372,
-          "media_mib_per_second": 190.89006597517053
+          "median_seconds": 17.365021104500002,
+          "median_heap_peak_bytes": 680156872.0,
+          "calls_per_second": 5.758703050126776,
+          "media_mib_per_second": 68.24846482895283
         },
         {
           "count": 200,
-          "calls": 200,
-          "media_bytes_per_call": 12427040.0,
+          "calls": 400,
+          "media_bytes_per_call": 12427052.0,
           "total_seconds": [
-            12.548683856
+            34.5405712,
+            34.189444481
           ],
           "heap_peak_bytes": [
-            680140010
+            680156872,
+            680156872
           ],
-          "median_seconds": 12.548683856,
-          "median_heap_peak_bytes": 680140010,
-          "calls_per_second": 15.937926422807475,
-          "media_mib_per_second": 188.8859264119009
+          "median_seconds": 34.3650078405,
+          "median_heap_peak_bytes": 680156872.0,
+          "calls_per_second": 5.819873544864876,
+          "media_mib_per_second": 68.97341840311066
         }
       ],
-      "server_request_count": 488,
+      "server_request_count": 944,
       "server_wire_bytes": {
         "min": 8884857,
-        "median": 18686148.0,
-        "max": 20018464,
-        "total": 8103392244
+        "median": 18686172.0,
+        "max": 20018488,
+        "total": 15676542720
       }
     }
-  ],
-  "generated_at": "2026-12-08T01:50:29.882927+00:00",
-  "machine": {
-    "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
-    "machine": "x86_64",
-    "logical_cpus": 8
-  },
-  "optimize": "ReleaseFast",
-  "zig": "0.17.0"
+  ]
 }
+
