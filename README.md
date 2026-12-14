@@ -1940,7 +1940,7 @@ retain the actual continuation and raw provider response independently.
 | Agents and tools | `ReAct` (also available under DSPy's deprecated `ReActV2` name), bounded native `Avatar` and `AvatarOptimizer`, comptime `Tool`, `History`, `ToolCalls`, tool results, native declarations and text tool calls, typed submit, retained history |
 | Generated native execution | `generated_zig.Generator` (`Predict(Code[zig])`) and fixed-storage Linux `Executor`: restricted compiler, kernel-confined guest, exact native capability RPC, pending output and whole-tree join; not Python RLM/Flex |
 | Voting | `Ensemble`, `EnsembleWithReducer`, `ensemble.majority`, `ensemble.majorityWithOptions` with inferred field and custom or disabled normalization; Python numeric equality and source-order fallback |
-| Answer metrics | `metrics.emScore`, `f1Score`, `hotpotF1Score`, `precisionScore`, multi-reference `em`/`f1`/`hotpotF1`, thresholded and record-based answer matching, DPR-token passage matching |
+| Answer metrics | `metrics.emScore`, `f1Score`, `hotpotF1Score`, `precisionScore`, multi-reference `em`/`f1`/`hotpotF1`, thresholded and record-based answer matching, DPR-token passage matching, LLM-judged `SemanticF1` and `CompleteAndGrounded` |
 | LM boundary | `LM`, native `lm.OpenAI` Chat Completions/Responses and `lm.TypeSafe` SystemOne, shared bounded `http.Transport`, scripted/keyword LMs, recording/replay wrappers and typed native protocol metadata |
 | Cache | `CachedLM`, whole public candidate-group/request identity, binary SHA-256 keys, contiguous LRU entries with optional startup `reserve()`, and rich-response JSON dump/load; engine-group failures are not cached |
 | State | `state.save`, `saveAlloc`, `load`/`loadState` with explicit load options, native OpenAI configuration reconstruction, DSPy 3.5.0 dependency metadata and program JSON artifact comparisons |
@@ -3838,6 +3838,40 @@ F1/precision return numeric results without DSPy's ambient timestamped stdout
 diagnostic for two empty token lists. Python exception classes/messages, implicit
 printing and arbitrary Python iterators are not claimed identical.
 
+### LLM-judged auto-evaluation metrics
+
+`dszig.SemanticF1` and `dszig.CompleteAndGrounded` are typed native modules for
+DSPy's LLM-as-judge metrics. They use the same ChainOfThought judge signatures,
+XML prompts and JSON-adapter retry fallback as DSPy. The example record must
+contain `question` and `response`; predictions must contain `response`, and
+`CompleteAndGrounded` also reads prediction `context` (a string or a string
+array rendered with DSPy's numbered `«...»` passage format).
+
+```zig
+const metric: dszig.SemanticF1 = .{ .threshold = 0.66 };
+const result = try metric.forward(ctx, &example, &prediction, null);
+const score = switch (result) {
+    .score => |value| value,
+    .pass => unreachable, // pass booleans are returned only when trace != null
+};
+```
+
+Passing a non-null trace returns `.pass` with `score >= threshold`, matching
+DSPy's optimization-time boolean behavior; `null` returns the numeric `.score`.
+`dszig.DecompositionalSemanticF1` is the static form of DSPy's
+`SemanticF1(decompositional=True)`; Zig cannot change the statically typed
+judge signature from a runtime constructor flag. `CompleteAndGrounded` runs its
+completeness judge first and groundedness judge second.
+
+DSPy returns a one-field dynamic `Prediction`; DSZig returns the discriminated
+`auto_evaluation.Score` union directly. Missing or wrongly typed record fields
+are native errors rather than Python exception objects. The independent
+`auto_evaluation_oracle.py` executes DSPy 3.5.0 and DSZig over the same 14
+scripted judge streams and requires exact request fingerprints, consumed calls,
+score/pass results, precision/recall clamping, empty/single/multiline/marker
+context formatting, and the XML-to-JSON adapter retry fallback to match; a
+mutated-score negative control must fail.
+
 The independent `answer_metrics_oracle.py` observed **2,832 actual DSPy calls**
 across all 13 metric/tokenization functions. Native executables in both Debug
 and ReleaseSafe matched every accepted value and error acceptance result,
@@ -4872,10 +4906,10 @@ The web compatibility matrix is generated from the same file with
 | `dspy.enable_litellm_logging` (`clients/__init__.py`) | partial | `logging.zig` | runtime_apis_oracle.py (explicit error.UnsupportedFeature vs DSPy 3.5.0 missing-litellm ImportError), src/logging.zig unit tests | DSZig is zero-dependency and does not use LiteLLM; `enableLitellmLogging` and `disableLitellmLogging` are explicit public entry points that return `error.UnsupportedFeature`. | – |
 | `dspy.enable_logging` (`utils/logging_utils.py`) | native | `logging.zig` | runtime_apis_oracle.py (enable/disable/isLoggingEnabled + gated Stream output vs DSPy 3.5.0), src/logging.zig unit tests | Atomic boolean toggle (`enableLogging`/`disableLogging`/`isLoggingEnabled`) and gated `logging.Stream` rather than Python global `logging` logger hierarchies. | – |
 | `dspy.ensure_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | Validation is compile-time for static Zig signature types. It cannot accept or validate runtime-created Python signature classes or dynamic strings. | – |
-| `dspy.evaluate.CompleteAndGrounded` (`evaluate/auto_evaluation.py`) | missing | – | – | – | – |
+| `dspy.evaluate.CompleteAndGrounded` (`evaluate/auto_evaluation.py`) | native | `auto_evaluation.zig` | auto_evaluation_oracle.py (14 DSPy-scripted cases: exact judge prompts, adapter fallback, numeric/pass outcomes, clamping and context formatting); native unit tests in auto_evaluation.zig | DSPy returns a dynamic one-field Prediction; DSZig returns a static discriminated Score union (numeric score or pass boolean). Decompositional mode is the separate compile-time `DecompositionalSemanticF1` type rather than a runtime constructor flag, and missing or wrongly typed record fields fail as native errors rather than Python exception objects. | – |
 | `dspy.evaluate.EM` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – | – |
 | `dspy.evaluate.EvaluationResult` (`evaluate/evaluate.py`) | partial | `optimize.zig`, `bootstrap_trace.zig` | bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py; native aggregate and detailed rows are separate types, not the complete Python Prediction subclass API | Evaluation score, totals and rows exist, but aggregate and detailed row representations are separate native types rather than one Python Prediction subclass. Exact Python object behavior, result tuple shapes and repr semantics are absent. | – |
-| `dspy.evaluate.SemanticF1` (`evaluate/auto_evaluation.py`) | missing | – | – | – | – |
+| `dspy.evaluate.SemanticF1` (`evaluate/auto_evaluation.py`) | native | `auto_evaluation.zig` | auto_evaluation_oracle.py (14 DSPy-scripted cases: exact judge prompts, adapter fallback, numeric/pass outcomes, clamping and context formatting); native unit tests in auto_evaluation.zig | DSPy returns a dynamic one-field Prediction; DSZig returns a static discriminated Score union (numeric score or pass boolean). Decompositional mode is the separate compile-time `DecompositionalSemanticF1` type rather than a runtime constructor flag, and missing or wrongly typed record fields fail as native errors rather than Python exception objects. | – |
 | `dspy.evaluate.answer_exact_match` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – | – |
 | `dspy.evaluate.answer_passage_match` (`evaluate/metrics.py`) | native | `metrics.zig`, `dpr.zig` | answer_metrics_oracle.py | – | – |
 | `dspy.evaluate.normalize_text` (`evaluate/metrics.py`) | native | `metrics.zig`, `ensemble.zig`, `unicode.zig` | answer_metrics_oracle.py, exhaustive Unicode normalization oracle | – | – |

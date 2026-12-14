@@ -1487,13 +1487,16 @@
   },
   {
    "name": "evaluate.CompleteAndGrounded",
-   "status": "missing",
+   "status": "native",
    "category": "Evaluation",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "auto_evaluation.zig"
+   ],
+   "checks": "auto_evaluation_oracle.py (14 DSPy-scripted cases: exact judge prompts, adapter fallback, numeric/pass outcomes, clamping and context formatting); native unit tests in auto_evaluation.zig",
    "bench": [],
    "upstream": "evaluate/auto_evaluation.py",
-   "sha256": "fc902532e25c243161a351e0765c61140eda06128845320259e833a378838339"
+   "sha256": "fc902532e25c243161a351e0765c61140eda06128845320259e833a378838339",
+   "warning": "DSPy returns a dynamic one-field Prediction; DSZig returns a static discriminated Score union (numeric score or pass boolean). Decompositional mode is the separate compile-time DecompositionalSemanticF1 type rather than a runtime constructor flag, and missing or wrongly typed record fields fail as native errors rather than Python exception objects."
   },
   {
    "name": "evaluate.EM",
@@ -1523,13 +1526,16 @@
   },
   {
    "name": "evaluate.SemanticF1",
-   "status": "missing",
+   "status": "native",
    "category": "Evaluation",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "auto_evaluation.zig"
+   ],
+   "checks": "auto_evaluation_oracle.py (14 DSPy-scripted cases: exact judge prompts, adapter fallback, numeric/pass outcomes, clamping and context formatting); native unit tests in auto_evaluation.zig",
    "bench": [],
    "upstream": "evaluate/auto_evaluation.py",
-   "sha256": "fc902532e25c243161a351e0765c61140eda06128845320259e833a378838339"
+   "sha256": "fc902532e25c243161a351e0765c61140eda06128845320259e833a378838339",
+   "warning": "DSPy returns a dynamic one-field Prediction; DSZig returns a static discriminated Score union (numeric score or pass boolean). Decompositional mode is the separate compile-time DecompositionalSemanticF1 type rather than a runtime constructor flag, and missing or wrongly typed record fields fail as native errors rather than Python exception objects."
   },
   {
    "name": "evaluate.answer_exact_match",

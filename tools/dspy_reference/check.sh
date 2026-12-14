@@ -21,7 +21,9 @@
 #   7. The error/runtime API/compile-callback oracles compare exact taxonomy,
 #      provider-envelope classification, reasoning validation, callback
 #      parentage, exposed output type and recursion suppression, with a
-#      compile-output negative control.
+#      compile-output negative control. The auto-evaluation oracle compares
+#      exact judge prompts, adapter fallback, numeric/boolean outcomes and
+#      retrieved-context formatting, with an outcome negative control.
 #   8. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
@@ -67,6 +69,23 @@ uv run --locked image_oracle.py "$tmp/image_consumer"
 uv run --locked usage_tracker_oracle.py "$tmp/usage_tracker_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/streamify_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/streamify_consumer")
 uv run --locked streamify_oracle.py "$tmp/streamify_consumer"
+uv run --locked auto_evaluation_oracle.py --out "$tmp/auto_evaluation.json"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/auto_evaluation_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/auto_evaluation_consumer")
+"$tmp/auto_evaluation_consumer" "$tmp/auto_evaluation.json"
+echo "auto-evaluation oracle: exact prompts, judge fallback, score/pass behavior and context formatting matched"
+python3 - "$tmp/auto_evaluation.json" "$tmp/auto_evaluation_bad.json" <<'PYCONTROL'
+import json, sys
+rows=json.load(open(sys.argv[1],encoding="utf-8"))
+case=rows["cases"][0]
+if case["output"]["type"] != "score":
+    raise SystemExit("auto-evaluation negative-control setup expected a numeric first case")
+case["output"]["value"] += 0.25
+json.dump(rows,open(sys.argv[2],"w",encoding="utf-8"))
+PYCONTROL
+if "$tmp/auto_evaluation_consumer" "$tmp/auto_evaluation_bad.json" >"$tmp/auto_evaluation_negative.out" 2>&1; then
+  echo "auto-evaluation oracle negative control unexpectedly passed" >&2
+  exit 1
+fi
 uv run --locked canonical_retry_oracle.py
 uv run --locked probe_simba_prompt_lm.py
 uv run --locked bootstrap_teacher_oracle.py
