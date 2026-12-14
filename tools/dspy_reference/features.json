@@ -346,16 +346,19 @@
   },
   {
    "name": "ContextWindowExceededError",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
-    "lm.zig"
+    "errors.zig",
+    "lm.zig",
+    "gemini.zig",
+    "anthropic.zig"
    ],
-   "checks": "context-length classification tests in lm.zig and gemini.zig",
+   "checks": "errors_oracle.py (20-class hierarchy plus provider envelope classification across 336 envelopes), context-length classification tests in lm.zig/gemini.zig/anthropic.zig",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
-   "warning": "Recognized context-length failures surface as distinct error.ContextWindowExceeded. It is still a Zig error rather than a Python exception object, and unrecognized provider-specific overflow shapes collapse to error.LMFailure."
+   "warning": "Recognized DSPy/provider context-length failures surface as distinct error.ContextWindowExceeded. It is still a Zig error value rather than a Python exception object; unknown provider shapes correctly retain the broader invalid-request/provider classification rather than being guessed as context overflow."
   },
   {
    "name": "DSPyError",
@@ -966,7 +969,7 @@
   },
   {
    "name": "OldField",
-   "status": "partial",
+   "status": "native",
    "category": "Signatures",
    "dszig": [
     "signature.zig"
@@ -975,11 +978,11 @@
    "bench": [],
    "upstream": "signatures/field.py",
    "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
-   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
+   "warning": "Legacy compatibility field object implements DSPy finalize/equality/repr semantics. `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OldInputField",
-   "status": "partial",
+   "status": "native",
    "category": "Signatures",
    "dszig": [
     "signature.zig"
@@ -988,11 +991,11 @@
    "bench": [],
    "upstream": "signatures/field.py",
    "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
-   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
+   "warning": "Legacy compatibility field object implements DSPy finalize/equality/repr semantics. `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OldOutputField",
-   "status": "partial",
+   "status": "native",
    "category": "Signatures",
    "dszig": [
     "signature.zig"
@@ -1001,7 +1004,7 @@
    "bench": [],
    "upstream": "signatures/field.py",
    "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
-   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
+   "warning": "Legacy compatibility field object implements DSPy finalize/equality/repr semantics. `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OutputField",
