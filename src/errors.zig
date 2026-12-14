@@ -633,6 +633,9 @@ pub fn parseRetryAfterMilliseconds(header: []const u8) ?f64 {
     return milliseconds / 1000.0;
 }
 
+// Python json accepts nonfinite literals. Zig JSON does not, so encode them
+// as a truthy non-string number; classification only depends on type/truthiness
+// because "nan"/"inf" are not recognized provider codes.
 fn pythonJsonCopy(allocator: Allocator, body: []const u8) Allocator.Error![]const u8 {
     var out: std.ArrayList(u8) = .empty;
     errdefer out.deinit(allocator);
@@ -659,13 +662,13 @@ fn pythonJsonCopy(allocator: Allocator, body: []const u8) Allocator.Error![]cons
             try out.append(allocator, byte);
             i += 1;
         } else if (std.mem.startsWith(u8, body[i..], "NaN")) {
-            try out.appendSlice(allocator, "null");
+            try out.appendSlice(allocator, "1");
             i += 3;
         } else if (std.mem.startsWith(u8, body[i..], "Infinity")) {
-            try out.appendSlice(allocator, "null");
+            try out.appendSlice(allocator, "1");
             i += 8;
         } else if (std.mem.startsWith(u8, body[i..], "-Infinity")) {
-            try out.appendSlice(allocator, "null");
+            try out.appendSlice(allocator, "1");
             i += 9;
         } else {
             try out.append(allocator, byte);

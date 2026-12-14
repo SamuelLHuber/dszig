@@ -257,6 +257,9 @@ def build_cases():
         '{"error":{"message":0,"code":"insufficient_quota"}}',
         '{"error":{"message":false,"code":"insufficient_quota"}}',
         '{"error":{"message":1.5,"code":"insufficient_quota"}}',
+        '{"error":{"message":NaN,"code":"insufficient_quota"}}',
+        '{"error":{"message":Infinity,"code":"insufficient_quota"}}',
+        '{"error":{"message":-Infinity,"code":"insufficient_quota"}}',
     ]
     for body in scalar_error_bodies:
         for status in (400, 404, 429):
