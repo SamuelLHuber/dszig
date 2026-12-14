@@ -1052,9 +1052,10 @@
    "status": "partial",
    "category": "Evaluation",
    "dszig": [
+    "optimize.zig",
     "bootstrap_trace.zig"
    ],
-   "checks": "bootstrap trace EvaluateResult rows; not the complete public Python class API",
+   "checks": "bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py; native aggregate and detailed rows are separate types, not the complete Python Prediction subclass API",
    "upstream": "evaluate/evaluate.py"
   },
   {

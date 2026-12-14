@@ -4870,7 +4870,7 @@ The web compatibility matrix is generated from the same file with
 | `dspy.ensure_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | – |
 | `dspy.evaluate.CompleteAndGrounded` (`evaluate/auto_evaluation.py`) | missing | – | – | – |
 | `dspy.evaluate.EM` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – |
-| `dspy.evaluate.EvaluationResult` (`evaluate/evaluate.py`) | partial | `bootstrap_trace.zig` | bootstrap trace EvaluateResult rows; not the complete public Python class API | – |
+| `dspy.evaluate.EvaluationResult` (`evaluate/evaluate.py`) | partial | `optimize.zig`, `bootstrap_trace.zig` | bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py; native aggregate and detailed rows are separate types, not the complete Python Prediction subclass API | – |
 | `dspy.evaluate.SemanticF1` (`evaluate/auto_evaluation.py`) | missing | – | – | – |
 | `dspy.evaluate.answer_exact_match` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – |
 | `dspy.evaluate.answer_passage_match` (`evaluate/metrics.py`) | native | `metrics.zig`, `dpr.zig` | answer_metrics_oracle.py | – |
