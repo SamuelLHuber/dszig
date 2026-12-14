@@ -10,6 +10,7 @@ After a DSPy release: bump the lock, run the check, port or classify every new
 name and changed file, then --update."""
 
 import hashlib
+import importlib
 import inspect
 import json
 import os
@@ -23,18 +24,30 @@ FEATURES = pathlib.Path(__file__).with_name("features.json")
 ROOT = pathlib.Path(dspy.__file__).parent
 
 
+def source_path(obj):
+    try:
+        path = pathlib.Path(inspect.getsourcefile(obj)).resolve()
+        return path.relative_to(ROOT.resolve()).as_posix()
+    except (TypeError, ValueError):
+        return None
+
+
 def public_api():
     out = {}
     for name in sorted(n for n in dir(dspy) if not n.startswith("_")):
         obj = getattr(dspy, name)
         if inspect.ismodule(obj):
             continue
-        try:
-            path = pathlib.Path(inspect.getsourcefile(obj)).resolve()
-            rel = path.relative_to(ROOT.resolve()).as_posix()
-        except (TypeError, ValueError):
-            rel = None
-        out[name] = rel
+        out[name] = source_path(obj)
+    # These APIs are intentionally namespaced rather than exported as
+    # top-level dspy.* names, but they are part of DSPy's public API reference.
+    # Skip aliases already tracked through their top-level names.
+    for namespace in ("evaluate", "experimental", "streaming"):
+        module = importlib.import_module(f"dspy.{namespace}")
+        for name in sorted(getattr(module, "__all__", ())):
+            obj = getattr(module, name)
+            if not inspect.ismodule(obj) and getattr(dspy, name, None) is not obj:
+                out[f"{namespace}.{name}"] = source_path(obj)
     return out
 
 
@@ -79,15 +92,15 @@ def bench_segments(paths):
 
 def markdown(data, paths):
     seg = bench_segments(paths)
-    print("| DSPy 3.5.0 | Status | DSZig source | Equality checks | Replay benchmark (DSPy → DSZig) |")
-    print("|---|---|---|---|---|")
+    print("| DSPy 3.5.0 | Status | DSZig source | Equality checks | Warning / limit | Replay benchmark (DSPy → DSZig) |")
+    print("|---|---|---|---|---|---|")
     for r in data["features"]:
         bench = "; ".join(
             f"{s}: {seg[s][0] * 1e3:.0f} ms → {seg[s][1] * 1e3:.2f} ms" for s in r.get("bench", []) if s in seg
         ) or "–"
         up = f"`{r['upstream']}`" if r.get("upstream") else "–"
         print(f"| `dspy.{r['name']}` ({up}) | {r['status']} | {', '.join(f'`{s}`' for s in r['dszig']) or '–'} "
-              f"| {r['checks'] or '–'} | {bench} |")
+              f"| {r['checks'] or '–'} | {r.get('warning') or '–'} | {bench} |")
 
 
 def main():
