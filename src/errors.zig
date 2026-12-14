@@ -585,7 +585,7 @@ fn parseHttpDateSeconds(text_input: []const u8, now_unix: i64) ?f64 {
 }
 
 pub fn parseRetryAfterSecondsAt(header: []const u8, now_unix: i64) ?f64 {
-    const trimmed = std.mem.trim(u8, header, " \t\r\n");
+    const trimmed = std.mem.trim(u8, header, " \t\r\n\x0b\x0c");
     if (trimmed.len == 0) return null;
     if (parseNonnegativeSeconds(trimmed)) |seconds| return seconds;
     return parseHttpDateSeconds(trimmed, now_unix);
@@ -614,8 +614,10 @@ fn validMillisecondsFormat(text: []const u8) bool {
 }
 
 pub fn parseRetryAfterMilliseconds(header: []const u8) ?f64 {
-    const trimmed = std.mem.trim(u8, header, " \t\r\n");
-    if (trimmed.len == 0 or trimmed.len > 256 or !validMillisecondsFormat(trimmed)) return null;
+    // Python applies the 256-character cap to the raw value before strip().
+    if (header.len > 256) return null;
+    const trimmed = std.mem.trim(u8, header, " \t\r\n\x0b\x0c");
+    if (trimmed.len == 0 or !validMillisecondsFormat(trimmed)) return null;
     const milliseconds = parseNonnegativeSeconds(trimmed) orelse return null;
     return milliseconds / 1000.0;
 }
@@ -1043,4 +1045,9 @@ test "Retry-After parsing accepts numeric and HTTP-date hints and rejects invali
     try std.testing.expect(parseRetryAfterSecondsAt("not a date", now) == null);
     try std.testing.expectEqual(@as(f64, 0.125), parseRetryAfterMilliseconds("125").?);
     try std.testing.expect(parseRetryAfterMilliseconds("-1") == null);
+    var raw_ms: [257]u8 = undefined;
+    @memset(&raw_ms, ' ');
+    raw_ms[253..256].* = "125".*;
+    try std.testing.expectEqual(@as(f64, 0.125), parseRetryAfterMilliseconds(raw_ms[0..256]).?);
+    try std.testing.expect(parseRetryAfterMilliseconds(&raw_ms) == null);
 }

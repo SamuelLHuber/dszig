@@ -196,6 +196,10 @@ def build_cases():
         "Wed, 21 Oct 2015 09:29:00 +0100",
         "not a date",
         "2e3",
+        "1_000",
+        "1__000",
+        "0_1.2_3",
+        "1e1_0",
         "Sunday, 06-Nov-94 08:49:37 GMT",
         "Sun Nov  6 08:49:37 1994",
         "21 Oct 2015 07:28 GMT",
@@ -255,7 +259,12 @@ def build_cases():
     retry_after_cases = [
         {"input": value, "seconds": retry_after_seconds(value)} for value in retry_after_inputs
     ]
-    retry_after_ms_inputs = ["125.5", "-0", "0x10", "1e999", ".5", "+2", "1.", "nan"]
+    retry_after_ms_inputs = [
+        "125.5", "-0", "0x10", "1e999", ".5", "+2", "1.", "nan",
+        " " * 253 + "125",  # raw length 256: valid after strip
+        " " * 254 + "125",  # raw length 257: rejected before strip
+        "\t" * 255 + "2",
+    ]
     retry_after_ms_cases = [
         {"input": value, "seconds": milliseconds_seconds(value)} for value in retry_after_ms_inputs
     ]
@@ -286,7 +295,8 @@ def main():
         print(
             f"ok: DSPy 3.5.0 error taxonomy oracle matched "
             f"({len(data['taxonomy'])} classes, {len(data['status_cases'])} HTTP statuses, "
-            f"{len(data['provider_cases'])} provider envelopes, {len(data['retry_after_cases'])} retry hints)"
+            f"{len(data['provider_cases'])} provider envelopes, "
+            f"{len(data['retry_after_cases']) + len(data['retry_after_ms_cases'])} retry hints)"
         )
     finally:
         path.unlink(missing_ok=True)
