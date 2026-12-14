@@ -4,7 +4,8 @@
  "counts": {
   "native": 41,
   "partial": 51,
-  "missing": 42
+  "missing": 42,
+  "improved": 21
  },
  "categories": [
   "Adapters",
@@ -28,7 +29,12 @@
    ],
    "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
    "warning": "Only the built-in Chat, JSON, XML and TwoStep adapter kinds are available. Arbitrary Python Adapter subclasses and adapter instance callbacks are not supported; custom formatting or parsing behavior must be ported explicitly.",
-   "upstream": "adapters/base.py"
+   "upstream": "adapters/base.py",
+   "improvement": {
+    "api": "Select one of the built-in adapter kinds explicitly; arbitrary Python Adapter subclasses are not the extension mechanism.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "AdapterParseError",
@@ -119,7 +125,12 @@
    ],
    "checks": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py",
    "warning": "",
-   "upstream": "teleprompt/bootstrap.py"
+   "upstream": "teleprompt/bootstrap.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "Recorded bootstrap workloads replay in 0.24 ms, 0.43 ms and 1.48 ms versus 52 ms, 116 ms and 161 ms in DSPy while preserving exact compiled artifacts and scores. This makes local prompt-optimization iteration substantially cheaper.",
+    "evidence": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py and the committed replay benchmark"
+   }
   },
   {
    "name": "BootstrapFewShotWithOptuna",
@@ -142,7 +153,12 @@
    ],
    "checks": "suite replay candidates, module_fuzz.py",
    "warning": "",
-   "upstream": "teleprompt/random_search.py"
+   "upstream": "teleprompt/random_search.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded random-search workload replays in 1.37 ms versus 346 ms in DSPy while preserving exact selected candidates and scores. This reduces the wall-clock cost of local optimization studies.",
+    "evidence": "random-search replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "BootstrapFinetune",
@@ -166,7 +182,12 @@
    ],
    "checks": "alias of BootstrapFewShotWithRandomSearch",
    "warning": "",
-   "upstream": "teleprompt/random_search.py"
+   "upstream": "teleprompt/random_search.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded random-search workload replays in 1.37 ms versus 346 ms in DSPy while preserving exact selected candidates and scores. This reduces the wall-clock cost of local optimization studies.",
+    "evidence": "random-search replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "BoundingBox",
@@ -188,7 +209,12 @@
    ],
    "checks": "suite replay candidates and scores, module_fuzz.py",
    "warning": "",
-   "upstream": "teleprompt/copro_optimizer.py"
+   "upstream": "teleprompt/copro_optimizer.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded COPRO workload replays in 1.14 ms versus 368 ms in DSPy while preserving exact instruction candidates and scores. This reduces local optimization iteration cost.",
+    "evidence": "COPRO replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "ChainOfThought",
@@ -199,7 +225,12 @@
    ],
    "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
    "warning": "",
-   "upstream": "predict/chain_of_thought.py"
+   "upstream": "predict/chain_of_thought.py",
+   "improvement": {
+    "api": "Programs and signatures are statically typed Zig types with explicit Context, rather than dynamic Python classes and runtime attributes.",
+    "benefit": "The recorded ChainOfThought workload replays in 0.16 ms versus 23 ms in DSPy while preserving exact outputs and parser outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "suite replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "ChatAdapter",
@@ -210,7 +241,12 @@
    ],
    "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py",
    "warning": "",
-   "upstream": "adapters/chat_adapter.py"
+   "upstream": "adapters/chat_adapter.py",
+   "improvement": {
+    "api": "Choose the built-in Chat adapter explicitly; provider-specific behavior is native rather than a Python subclass hook.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "Code",
@@ -346,7 +382,12 @@
    ],
    "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
    "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration.",
-   "upstream": "evaluate/evaluate.py"
+   "upstream": "evaluate/evaluate.py",
+   "improvement": {
+    "api": "Evaluation programs and metrics are typed native interfaces, and parallelism/capacity are explicit rather than ambient Python thread and settings state.",
+    "benefit": "Recorded evaluation workloads replay in 0.24 ms and 0.43 ms versus 52 ms and 116 ms in DSPy. The bounded evaluator also gives deterministic ordered results and cooperative cancellation without unbounded worker growth.",
+    "evidence": "bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py, parallel evaluator order checks and the committed replay benchmark"
+   }
   },
   {
    "name": "Example",
@@ -397,7 +438,12 @@
    ],
    "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py",
    "warning": "Reflective evolution, merge, seeding and native-pool rollouts are oracle-tested for supported record-style programs. Flex code components are unsupported; arbitrary dynamic Python metric/feedback objects and exact behavior outside the tested LM-output paths must be validated before use.",
-   "upstream": "teleprompt/gepa/gepa.py"
+   "upstream": "teleprompt/gepa/gepa.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "On the verified GEPA workload, replay finishes in 1.64 ms versus 264 ms in DSPy while preserving exact artifacts and scores. This reduces local reflective-optimization iteration cost; unsupported Flex and dynamic-runtime surfaces remain partial.",
+    "evidence": "GEPA restart/scoring oracles, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "History",
@@ -420,7 +466,12 @@
    ],
    "checks": "native unit tests in image.zig; no committed DSPy oracle",
    "warning": "Images can be URLs, data URIs or caller-supplied encoded bytes. Constructors do not decode pixels, inspect image validity or fetch implicitly; explicit I/O helpers are required, and there is no committed direct DSPy oracle for this type.",
-   "upstream": "adapters/types/image.py"
+   "upstream": "adapters/types/image.py",
+   "improvement": {
+    "api": "Images are explicit URLs, data URIs or caller-supplied encoded bytes; DSZig does not silently decode pixels or transform image data.",
+    "benefit": "Verified exact wire bodies are produced with lower peak memory and lower serialization time because inline media can stream without Python object/copy chains.",
+    "evidence": "single-image wire-equivalence measurements and media-gym benchmarks published in the site/release data"
+   }
   },
   {
    "name": "InferRules",
@@ -442,7 +493,12 @@
    ],
    "checks": "compile-fail cases, format_cases.json",
    "warning": "Input metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions.",
-   "upstream": "signatures/field.py"
+   "upstream": "signatures/field.py",
+   "improvement": {
+    "api": "Signatures and field metadata are static Zig type declarations checked while compiling, rather than mutable Python classes or annotations.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
   },
   {
    "name": "InterpreterPool",
@@ -463,7 +519,12 @@
    ],
    "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
    "warning": "",
-   "upstream": "adapters/json_adapter.py"
+   "upstream": "adapters/json_adapter.py",
+   "improvement": {
+    "api": "Choose the built-in JSON adapter explicitly; parser repair behavior is native rather than customized by subclassing.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "KNN",
@@ -692,7 +753,12 @@
    ],
    "checks": "suite replay instructions and trial logs, optuna_tpe.json, module_fuzz.py",
    "warning": "",
-   "upstream": "teleprompt/mipro_optimizer_v2.py"
+   "upstream": "teleprompt/mipro_optimizer_v2.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "Recorded MIPROv2 workloads replay in 1.56 ms and 0.85 ms versus 396 ms and 211 ms in DSPy while preserving exact artifacts and scores. This reduces local optimization iteration cost.",
+    "evidence": "MIPROv2 replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "Module",
@@ -752,7 +818,12 @@
    ],
    "checks": "compile-fail cases, format_cases.json",
    "warning": "Output metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions.",
-   "upstream": "signatures/field.py"
+   "upstream": "signatures/field.py",
+   "improvement": {
+    "api": "Signatures and field metadata are static Zig type declarations checked while compiling, rather than mutable Python classes or annotations.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
   },
   {
    "name": "Parallel",
@@ -764,7 +835,12 @@
    ],
    "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; concurrency_fuzz.py; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
    "warning": "Parallel execution is a bounded native thread pool with typed tasks and explicit contexts. Python callback objects, progress bars, SIGINT behavior, thread-local settings and unbounded attempts are absent; callers must provision capacity and every forward joins before storage is reused.",
-   "upstream": "predict/parallel.py"
+   "upstream": "predict/parallel.py",
+   "improvement": {
+    "api": "Parallelism is an explicit startup-provisioned native worker pool with typed tasks and capacity limits rather than implicit Python thread creation.",
+    "benefit": "Result order is deterministic, while worker creation, queued work and cancellation joins are bounded. This improves resource predictability under failures and stragglers rather than claiming a universal speedup.",
+    "evidence": "parallel.json, concurrency_fuzz.py, seeded scheduling tests, cancellation joins and worker-count negative controls"
+   }
   },
   {
    "name": "Predict",
@@ -775,7 +851,12 @@
    ],
    "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
    "warning": "",
-   "upstream": "predict/predict.py"
+   "upstream": "predict/predict.py",
+   "improvement": {
+    "api": "Programs and signatures are statically typed Zig types with explicit Context, rather than dynamic Python classes and runtime attributes.",
+    "benefit": "The recorded Predict workload replays in 0.16 ms versus 23 ms in DSPy while preserving exact outputs and parser outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "suite replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "Prediction",
@@ -829,7 +910,12 @@
    ],
    "checks": "react.json, refine_react_oracle.py, suite replay, module_fuzz.py",
    "warning": "",
-   "upstream": "predict/react.py"
+   "upstream": "predict/react.py",
+   "improvement": {
+    "api": "Programs and signatures are statically typed Zig types with explicit Context, rather than dynamic Python classes and runtime attributes.",
+    "benefit": "The recorded ReAct workload replays in 1.48 ms versus 161 ms in DSPy while preserving exact actions, observations and outcomes, reducing agent-loop orchestration cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "rag_react replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "ReActV2",
@@ -883,7 +969,12 @@
    ],
    "checks": "simba.json (serial and native-pool rollouts), suite replay train scores, module_fuzz.py",
    "warning": "",
-   "upstream": "teleprompt/simba.py"
+   "upstream": "teleprompt/simba.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded SIMBA workload replays in 2.10 ms versus 282 ms in DSPy while preserving exact artifacts and scores. This reduces local optimization iteration cost.",
+    "evidence": "SIMBA replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "SandboxSerializable",
@@ -903,7 +994,12 @@
    ],
    "checks": "compile-fail cases, format_cases.json, nested.json",
    "warning": "Signatures are static Zig types checked at compile time. Dynamic signature creation, inheritance, mutation and Python annotation objects are unsupported; runtime-generated signatures must be generated as Zig types outside the running program.",
-   "upstream": "signatures/signature.py"
+   "upstream": "signatures/signature.py",
+   "improvement": {
+    "api": "Signatures and field metadata are static Zig type declarations checked while compiling, rather than mutable Python classes or annotations.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
   },
   {
    "name": "SignatureMeta",
@@ -992,7 +1088,12 @@
    ],
    "checks": "xml.json, adapter_fuzz.py",
    "warning": "",
-   "upstream": "adapters/xml_adapter.py"
+   "upstream": "adapters/xml_adapter.py",
+   "improvement": {
+    "api": "Choose the built-in XML adapter explicitly; parser behavior is native rather than customized by subclassing.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
   },
   {
    "name": "asyncify",
@@ -1102,7 +1203,12 @@
    ],
    "checks": "comptime",
    "warning": "Validation is compile-time for static Zig signature types. It cannot accept or validate runtime-created Python signature classes or dynamic strings.",
-   "upstream": "signatures/signature.py"
+   "upstream": "signatures/signature.py",
+   "improvement": {
+    "api": "Validation is compile-time for static Zig signature types rather than runtime inspection of Python objects.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
   },
   {
    "name": "evaluate.CompleteAndGrounded",

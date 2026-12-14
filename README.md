@@ -4754,7 +4754,9 @@ against DSPy-generated fixtures or oracles; `partial` means implemented with
 the limits in Compatibility limits; `missing` means not implemented. The
 metadata also carries the closest DSPy API reference category used by the web
 feature map. Partial rows include an explicit warning describing the
-unsupported or unverified surface.
+unsupported or unverified surface. Rows with verified improvements carry
+`improvement` metadata describing the API/use difference, measured benefit and
+evidence; the web matrix marks those rows with `*` and can filter to them.
 
 `dz-upstream` (also run by `tools/dspy_reference/check.sh`) fails when DSPy
 exports a name without a row or changes a source file a row was reviewed

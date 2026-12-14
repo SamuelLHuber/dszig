@@ -446,6 +446,10 @@ th {
   background: #b42318;
 }
 
+.compat-count.improved::before {
+  background: #d69e00;
+}
+
 .compat-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -527,6 +531,17 @@ th {
 .compat-name code {
   font-size: .92rem;
   overflow-wrap: anywhere;
+}
+
+.improved-mark {
+  display: inline-block;
+  color: #9a6200;
+  cursor: help;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+  margin: 0 .3rem;
+  vertical-align: text-top;
 }
 
 .compat-category {

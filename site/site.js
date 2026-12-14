@@ -34,7 +34,8 @@ async function compatibility(){
   const categoryRank=new Map(categories.map((category,index)=>[category,index]));
   const rows=[...data.features].sort((a,b)=>(categoryRank.get(a.category)??categories.length)-(categoryRank.get(b.category)??categories.length)||(rank.get(a.name)??priority.length)-(rank.get(b.name)??priority.length)||a.name.localeCompare(b.name));
   const totals=rows.reduce((counts,r)=>({...counts,[r.category]:(counts[r.category]||0)+1}),{});
-  summary.innerHTML=[['native','compatible'],['partial','partial'],['missing','missing']].map(([status,label])=>`<span class="compat-count ${status}">${data.counts[status]||0} ${label}</span>`).join('')+`<span class="compat-count">${rows.length} tracked DSPy ${esc(data.dspy)} API names</span>`;
+  const improvedCount=data.counts.improved??rows.filter(r=>r.improvement).length;
+  summary.innerHTML=[['native','compatible'],['partial','partial'],['missing','missing']].map(([status,label])=>`<span class="compat-count ${status}">${data.counts[status]||0} ${label}</span>`).join('')+`<span class="compat-count improved">${improvedCount} improved *</span><span class="compat-count">${rows.length} tracked DSPy ${esc(data.dspy)} API names</span>`;
   const sourceLink=file=>`<a href="${repo}/blob/main/src/${encodeURIComponent(file)}">${esc(file)}</a>`;
   const qualifiedName=r=>`dspy.${esc(r.name).replaceAll('.','.<wbr>')}`;
   const primary=r=>r.dszig.length?sourceLink(r.dszig[0]):`<a href="${repo}#feature-map">README status</a>`;
@@ -51,12 +52,13 @@ async function compatibility(){
       partial:`<p>${name} — Partial compatibility.</p><p><strong>Watch out:</strong> ${esc(r.warning||'The implemented surface is narrower than DSPy; inspect the linked tracking metadata before relying on it.')}</p><p><strong>Evidence:</strong> ${esc(evidence)}</p>`,
       missing:`<p>${name} — Not implemented yet.</p>`
     }[r.status];
+    const improvement=r.improvement?`<p><strong>Improved over DSPy:</strong> ${esc(r.improvement.benefit)}</p><p><strong>API/use difference:</strong> ${esc(r.improvement.api)}</p><p><strong>Improvement evidence:</strong> ${esc(r.improvement.evidence)}</p>`:'';
     const files=r.dszig.length?`<span><strong>Implementation:</strong> ${r.dszig.map(sourceLink).join(' ')}</span>`:'';
-    return `${paragraphs}<div class="compat-links">${files}<a href="${repo}/blob/main/tools/dspy_reference/features.json">tracking metadata</a><a href="${repo}#feature-map">README feature map</a><a href="${repo}#compatibility-limits">compatibility limits</a>${r.upstream?`<span class="note">upstream: <code>${esc(r.upstream)}</code></span>`:''}</div>`;
+    return `${paragraphs}${improvement}<div class="compat-links">${files}<a href="${repo}/blob/main/tools/dspy_reference/features.json">tracking metadata</a><a href="${repo}#feature-map">README feature map</a><a href="${repo}#compatibility-limits">compatibility limits</a>${r.upstream?`<span class="note">upstream: <code>${esc(r.upstream)}</code></span>`:''}</div>`;
   };
   function render(){
     const q=search.value.trim().toLowerCase(),wanted=filter.value,wantedCategory=categoryFilter.value;
-    const visible=rows.filter(r=>(wantedCategory==='all'||r.category===wantedCategory)&&(wanted==='all'||r.status===wanted)&&(!q||[`dspy.${r.name}`,r.name,r.category,r.status,r.upstream,r.checks,r.warning,...r.dszig].join(' ').toLowerCase().includes(q)));
+    const visible=rows.filter(r=>(wantedCategory==='all'||r.category===wantedCategory)&&(wanted==='all'||(wanted==='improved'?r.improvement:r.status===wanted))&&(!q||[`dspy.${r.name}`,r.name,r.category,r.status,r.upstream,r.checks,r.warning,r.improvement?.api,r.improvement?.benefit,r.improvement?.evidence,...r.dszig].join(' ').toLowerCase().includes(q)));
     if(!visible.length){
       const emptyCategory=wantedCategory!=='all'&&!rows.some(r=>r.category===wantedCategory);
       const message=emptyCategory?`No tracked rows currently exist in ${wantedCategory}.`:'No matching features.';
@@ -72,7 +74,8 @@ async function compatibility(){
       }
       const icon={native:'✓',partial:'!',missing:'×'}[r.status];
       const label={native:'compatible',partial:'partial',missing:'missing'}[r.status];
-      html+=`<tr class="compat-row" data-status="${r.status}"><td class="compat-name"><code>${qualifiedName(r)}</code><span class="compat-category">${esc(r.category)}</span><small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false" aria-controls="compat-detail-${i}"><span>${icon}</span><span>${label}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" id="compat-detail-${i}" hidden><td colspan="3">${detail(r)}</td></tr>`;
+      const improvedMark=r.improvement?`<span class="improved-mark" title="Verified improvement over DSPy — select the status for the API difference, benefit and evidence" aria-label="verified improvement over DSPy">*</span>`:'';
+      html+=`<tr class="compat-row" data-status="${r.status}"><td class="compat-name"><code>${qualifiedName(r)}</code>${improvedMark}<span class="compat-category">${esc(r.category)}</span><small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false" aria-controls="compat-detail-${i}"><span>${icon}</span><span>${label}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" id="compat-detail-${i}" hidden><td colspan="3">${detail(r)}</td></tr>`;
     });
     body.innerHTML=html;
   }
