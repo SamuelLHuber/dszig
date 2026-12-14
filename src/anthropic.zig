@@ -1419,6 +1419,37 @@ fn codecError(err: anyerror) Error {
     };
 }
 
+test "Anthropic HTTP failure classification preserves DSPy provider taxonomy" {
+    const Case = struct {
+        status: std.http.Status,
+        body: []const u8,
+        expected: anyerror,
+        retry: bool,
+    };
+    const cases = [_]Case{
+        .{ .status = .unauthorized, .body = "{\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}", .expected = error.LMAuth, .retry = false },
+        .{ .status = .forbidden, .body = "{\"error\":{\"type\":\"permission_error\",\"message\":\"denied\"}}", .expected = error.LMAuth, .retry = false },
+        .{ .status = .bad_request, .body = "{\"error\":{\"type\":\"billing_error\",\"message\":\"credit balance too low\"}}", .expected = error.LMBilling, .retry = false },
+        .{ .status = .too_many_requests, .body = "{\"error\":{\"type\":\"rate_limit_error\",\"message\":\"slow down\"}}", .expected = error.LMRateLimit, .retry = true },
+        .{ .status = .bad_gateway, .body = "{\"error\":{\"type\":\"overloaded_error\",\"message\":\"overloaded\"}}", .expected = error.LMServer, .retry = true },
+        .{ .status = .gateway_timeout, .body = "{\"error\":{\"type\":\"timeout_error\",\"message\":\"timed out\"}}", .expected = error.LMTimeout, .retry = true },
+        .{ .status = .bad_request, .body = "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"prompt is too long: 250000 tokens\"}}", .expected = error.ContextWindowExceeded, .retry = false },
+        .{ .status = .not_found, .body = "{\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-missing\"}}", .expected = error.LMUnsupportedModel, .retry = false },
+        .{ .status = .bad_request, .body = "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"bad field\"}}", .expected = error.LMInvalidRequest, .retry = false },
+    };
+    for (cases) |case| {
+        const decision = classifyAnthropicFailure(std.testing.allocator, case.status, case.body) orelse {
+            std.debug.print("missing classification for status {d}\n", .{case.status});
+            return error.TestUnexpectedResult;
+        };
+        if (case.retry) {
+            try std.testing.expectEqual(case.expected, decision.retry_with);
+        } else {
+            try std.testing.expectEqual(case.expected, decision.terminal);
+        }
+    }
+}
+
 test "Anthropic typed stream assembles distinct indexes and requires a terminal event" {
     const deltas =
         \\data: {"type":"content_block_delta","index":10,"delta":{"type":"text_delta","text":"second"}}
