@@ -4746,10 +4746,14 @@ inference); there the model dominates latency in both runtimes.
 
 ## Feature map
 
-Every public `dspy.*` name in DSPy 3.5.0, from
+Every public top-level `dspy.*` name in DSPy 3.5.0, plus public namespaced
+`dspy.evaluate`, `dspy.experimental`, and `dspy.streaming` API-reference names
+that are not already top-level aliases, from
 `tools/dspy_reference/features.json`. `native` means implemented and compared
 against DSPy-generated fixtures or oracles; `partial` means implemented with
-the limits in Compatibility limits; `missing` means not implemented.
+the limits in Compatibility limits; `missing` means not implemented. The
+metadata also carries the closest DSPy API reference category used by the web
+feature map.
 `dz-upstream` (also run by `tools/dspy_reference/check.sh`) fails when DSPy
 exports a name without a row or changes a source file a row was reviewed
 against (pinned by SHA-256), so a DSPy release shows exactly what to port.
@@ -4864,6 +4868,19 @@ The web compatibility matrix is generated from the same file with
 | `dspy.enable_litellm_logging` (`clients/__init__.py`) | missing | – | no litellm | – |
 | `dspy.enable_logging` (`utils/logging_utils.py`) | missing | – | – | – |
 | `dspy.ensure_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | – |
+| `dspy.evaluate.CompleteAndGrounded` (`evaluate/auto_evaluation.py`) | missing | – | – | – |
+| `dspy.evaluate.EM` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – |
+| `dspy.evaluate.EvaluationResult` (`evaluate/evaluate.py`) | partial | `bootstrap_trace.zig` | bootstrap trace EvaluateResult rows; not the complete public Python class API | – |
+| `dspy.evaluate.SemanticF1` (`evaluate/auto_evaluation.py`) | missing | – | – | – |
+| `dspy.evaluate.answer_exact_match` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – |
+| `dspy.evaluate.answer_passage_match` (`evaluate/metrics.py`) | native | `metrics.zig`, `dpr.zig` | answer_metrics_oracle.py | – |
+| `dspy.evaluate.normalize_text` (`evaluate/metrics.py`) | native | `metrics.zig`, `ensemble.zig`, `unicode.zig` | answer_metrics_oracle.py, exhaustive Unicode normalization oracle | – |
+| `dspy.experimental.Choice` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | – |
+| `dspy.experimental.Citations` (`adapters/types/citation.py`) | partial | `citation.zig` | citation_oracle.py, request_schema_oracle.py, gepa_restart_oracle.py; finite passing observations do not establish complete Citations parity | – |
+| `dspy.experimental.Document` (`adapters/types/document.py`) | partial | `document.zig` | native unit tests in document.zig; no provider-native citation marking or Python DocumentPart object interface | – |
+| `dspy.experimental.Noul` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | – |
+| `dspy.experimental.ReAnchor` (`teleprompt/reanchor/reanchor.py`) | partial | `reanchor.zig` | native unit tests in reanchor.zig; no committed DSPy oracle; decimal and arbitrary-precision evidence values are not implemented | – |
+| `dspy.experimental.Score` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | – |
 | `dspy.infer_prefix` (`signatures/signature.py`) | partial | `signature.zig` | format_cases.json | – |
 | `dspy.inspect_history` (`clients/base_lm.py`) | native | `history_log.zig`, `lm_history.zig` | DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig) | – |
 | `dspy.is_retryable_lm_error` (`utils/exceptions.py`) | partial | `http.zig` | transport retry tests | – |
@@ -4874,6 +4891,12 @@ The web compatibility matrix is generated from the same file with
 | `dspy.resolve_interpreter_factory` (`primitives/code_interpreter.py`) | missing | – | – | – |
 | `dspy.settings` (–) | partial | `predict.zig` | explicit Context | – |
 | `dspy.streamify` (`streaming/streamify.py`) | partial | `predict_stream.zig`, `async_stream.zig`, `openai_stream.zig`, `chat_stream_listener.zig`, `json_stream_listener.zig`, `xml_stream_listener.zig`, `stream_status.zig` | native unit tests in predict_stream.zig/async_stream.zig and the stream listeners; no committed DSPy oracle | – |
+| `dspy.streaming.StatusMessage` (`streaming/messages.py`) | partial | `stream_status.zig` | native unit tests in stream_status.zig; no committed DSPy oracle | – |
+| `dspy.streaming.StatusMessageProvider` (`streaming/messages.py`) | partial | `stream_status.zig` | native unit tests in stream_status.zig; default tool-only provider only, no complete Python provider class API | – |
+| `dspy.streaming.StreamListener` (`streaming/streaming_listener.py`) | partial | `predict_stream.zig`, `chat_stream_listener.zig`, `json_stream_listener.zig`, `xml_stream_listener.zig` | native unit tests in predict_stream.zig and stream listeners; no committed DSPy oracle | – |
+| `dspy.streaming.StreamResponse` (`streaming/messages.py`) | partial | `async_stream.zig`, `predict_stream.zig` | native AsyncProgram event union and synchronous stream fragments; not the complete Python StreamResponse object API | – |
+| `dspy.streaming.apply_sync_streaming` (`streaming/streamify.py`) | missing | – | – | – |
+| `dspy.streaming.streaming_response` (`streaming/streamify.py`) | missing | – | – | – |
 | `dspy.syncify` (`utils/syncify.py`) | missing | – | – | – |
 | `dspy.track_usage` (–) | partial | `usage_tracker.zig`, `lm_usage.zig` | native unit tests in usage_tracker.zig; no committed DSPy oracle | – |
 

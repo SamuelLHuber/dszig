@@ -9,6 +9,7 @@
   {
    "name": "Adapter",
    "status": "partial",
+   "category": "Adapters",
    "dszig": [
     "adapter.zig"
    ],
@@ -22,6 +23,7 @@
   {
    "name": "AdapterParseError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "adapter.zig"
    ],
@@ -33,6 +35,7 @@
   {
    "name": "Audio",
    "status": "partial",
+   "category": "Primitives",
    "dszig": [
     "audio.zig",
     "media_download.zig"
@@ -45,6 +48,7 @@
   {
    "name": "AvatarOptimizer",
    "status": "partial",
+   "category": "Optimizers",
    "dszig": [
     "avatar_optimizer.zig",
     "avatar.zig"
@@ -57,6 +61,7 @@
   {
    "name": "BaseLM",
    "status": "partial",
+   "category": "Models",
    "dszig": [
     "lm.zig"
    ],
@@ -68,6 +73,7 @@
   {
    "name": "BaseModule",
    "status": "partial",
+   "category": "Modules",
    "dszig": [
     "predict.zig"
    ],
@@ -79,6 +85,7 @@
   {
    "name": "BestOfN",
    "status": "native",
+   "category": "Modules",
    "dszig": [
     "best_of_n.zig"
    ],
@@ -90,6 +97,7 @@
   {
    "name": "BetterTogether",
    "status": "partial",
+   "category": "Optimizers",
    "dszig": [
     "better_together.zig",
     "better_together_optimizers.zig"
@@ -102,6 +110,7 @@
   {
    "name": "BootstrapFewShot",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "optimize.zig"
    ],
@@ -117,6 +126,7 @@
   {
    "name": "BootstrapFewShotWithOptuna",
    "status": "partial",
+   "category": "Optimizers",
    "dszig": [
     "bootstrap_optuna.zig",
     "tpe.zig"
@@ -129,6 +139,7 @@
   {
    "name": "BootstrapFewShotWithRandomSearch",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "optimize.zig"
    ],
@@ -142,6 +153,7 @@
   {
    "name": "BootstrapFinetune",
    "status": "partial",
+   "category": "Optimizers",
    "dszig": [
     "bootstrap_finetune.zig",
     "bootstrap_finetune_data.zig",
@@ -155,6 +167,7 @@
   {
    "name": "BootstrapRS",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "optimize.zig"
    ],
@@ -168,6 +181,7 @@
   {
    "name": "BoundingBox",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "bounding_box.zig"
    ],
@@ -179,6 +193,7 @@
   {
    "name": "COPRO",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "copro.zig"
    ],
@@ -192,6 +207,7 @@
   {
    "name": "ChainOfThought",
    "status": "native",
+   "category": "Modules",
    "dszig": [
     "predict.zig"
    ],
@@ -205,6 +221,7 @@
   {
    "name": "ChatAdapter",
    "status": "native",
+   "category": "Adapters",
    "dszig": [
     "adapter.zig"
    ],
@@ -218,6 +235,7 @@
   {
    "name": "Code",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "code.zig"
    ],
@@ -229,6 +247,7 @@
   {
    "name": "CodeExecutionError",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -238,6 +257,7 @@
   {
    "name": "CodeInterpreter",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -247,6 +267,7 @@
   {
    "name": "CodeInterpreterError",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -256,6 +277,7 @@
   {
    "name": "ColBERTv2",
    "status": "native",
+   "category": "Tools",
    "dszig": [
     "colbertv2.zig"
    ],
@@ -267,6 +289,7 @@
   {
    "name": "Completions",
    "status": "partial",
+   "category": "Primitives",
    "dszig": [
     "predict.zig"
    ],
@@ -278,6 +301,7 @@
   {
    "name": "ContextWindowExceededError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -289,6 +313,7 @@
   {
    "name": "DSPyError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -300,6 +325,7 @@
   {
    "name": "Embedder",
    "status": "native",
+   "category": "Models",
    "dszig": [
     "embedder.zig"
    ],
@@ -311,6 +337,7 @@
   {
    "name": "Embeddings",
    "status": "native",
+   "category": "Tools",
    "dszig": [
     "embeddings.zig"
    ],
@@ -322,6 +349,7 @@
   {
    "name": "EmbeddingsWithScores",
    "status": "native",
+   "category": "Tools",
    "dszig": [
     "embeddings.zig"
    ],
@@ -333,6 +361,7 @@
   {
    "name": "Ensemble",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "ensemble.zig"
    ],
@@ -344,6 +373,7 @@
   {
    "name": "Evaluate",
    "status": "partial",
+   "category": "Evaluation",
    "dszig": [
     "optimize.zig",
     "parallel.zig"
@@ -359,6 +389,7 @@
   {
    "name": "Example",
    "status": "partial",
+   "category": "Primitives",
    "dszig": [
     "predict.zig"
    ],
@@ -370,6 +401,7 @@
   {
    "name": "File",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "file.zig"
    ],
@@ -381,6 +413,7 @@
   {
    "name": "FinalOutput",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -390,6 +423,7 @@
   {
    "name": "Flex",
    "status": "missing",
+   "category": "Modules",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -399,6 +433,7 @@
   {
    "name": "GEPA",
    "status": "partial",
+   "category": "Optimizers",
    "dszig": [
     "gepa.zig"
    ],
@@ -412,6 +447,7 @@
   {
    "name": "History",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "history.zig"
    ],
@@ -423,6 +459,7 @@
   {
    "name": "Image",
    "status": "partial",
+   "category": "Primitives",
    "dszig": [
     "image.zig",
     "media_download.zig"
@@ -435,6 +472,7 @@
   {
    "name": "InferRules",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "infer_rules.zig"
    ],
@@ -446,6 +484,7 @@
   {
    "name": "InputField",
    "status": "partial",
+   "category": "Signatures",
    "dszig": [
     "signature.zig"
    ],
@@ -457,6 +496,7 @@
   {
    "name": "InterpreterPool",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -466,6 +506,7 @@
   {
    "name": "JSONAdapter",
    "status": "native",
+   "category": "Adapters",
    "dszig": [
     "adapter.zig",
     "json_repair.zig"
@@ -480,6 +521,7 @@
   {
    "name": "KNN",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "knn.zig"
    ],
@@ -491,6 +533,7 @@
   {
    "name": "KNNFewShot",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "knn_fewshot.zig"
    ],
@@ -502,6 +545,7 @@
   {
    "name": "LM",
    "status": "partial",
+   "category": "Models",
    "dszig": [
     "lm.zig",
     "http.zig",
@@ -516,6 +560,7 @@
   {
    "name": "LMAuthError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -527,6 +572,7 @@
   {
    "name": "LMBillingError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -538,6 +584,7 @@
   {
    "name": "LMCollectionLimitError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -549,6 +596,7 @@
   {
    "name": "LMConfigurationError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -560,6 +608,7 @@
   {
    "name": "LMError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -571,6 +620,7 @@
   {
    "name": "LMInvalidRequestError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -582,6 +632,7 @@
   {
    "name": "LMLockTimeoutError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -593,6 +644,7 @@
   {
    "name": "LMNotConfiguredError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -604,6 +656,7 @@
   {
    "name": "LMProviderError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -615,6 +668,7 @@
   {
    "name": "LMRateLimitError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -626,6 +680,7 @@
   {
    "name": "LMServerError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -637,6 +692,7 @@
   {
    "name": "LMStreamAssemblyError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -648,6 +704,7 @@
   {
    "name": "LMTimeoutError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -659,6 +716,7 @@
   {
    "name": "LMTransportError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -670,6 +728,7 @@
   {
    "name": "LMUnexpectedError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -681,6 +740,7 @@
   {
    "name": "LMUnsupportedFeatureError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -692,6 +752,7 @@
   {
    "name": "LMUnsupportedModelError",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "lm.zig"
    ],
@@ -703,6 +764,7 @@
   {
    "name": "LabeledFewShot",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "optimize.zig"
    ],
@@ -714,6 +776,7 @@
   {
    "name": "LocalInterpreter",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -723,6 +786,7 @@
   {
    "name": "MIPROv2",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "mipro.zig",
     "tpe.zig"
@@ -738,6 +802,7 @@
   {
    "name": "Module",
    "status": "partial",
+   "category": "Modules",
    "dszig": [
     "predict.zig"
    ],
@@ -749,6 +814,7 @@
   {
    "name": "MultiChainComparison",
    "status": "native",
+   "category": "Modules",
    "dszig": [
     "multi_chain_comparison.zig"
    ],
@@ -760,6 +826,7 @@
   {
    "name": "OldField",
    "status": "missing",
+   "category": "Signatures",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -769,6 +836,7 @@
   {
    "name": "OldInputField",
    "status": "missing",
+   "category": "Signatures",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -778,6 +846,7 @@
   {
    "name": "OldOutputField",
    "status": "missing",
+   "category": "Signatures",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -787,6 +856,7 @@
   {
    "name": "OutputField",
    "status": "partial",
+   "category": "Signatures",
    "dszig": [
     "signature.zig"
    ],
@@ -798,6 +868,7 @@
   {
    "name": "Parallel",
    "status": "partial",
+   "category": "Modules",
    "dszig": [
     "parallel.zig",
     "parallel_state.zig"
@@ -810,6 +881,7 @@
   {
    "name": "Predict",
    "status": "native",
+   "category": "Modules",
    "dszig": [
     "predict.zig"
    ],
@@ -823,6 +895,7 @@
   {
    "name": "Prediction",
    "status": "partial",
+   "category": "Primitives",
    "dszig": [
     "predict.zig"
    ],
@@ -834,6 +907,7 @@
   {
    "name": "Provider",
    "status": "missing",
+   "category": "Models",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -843,6 +917,7 @@
   {
    "name": "PythonInterpreter",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -852,6 +927,7 @@
   {
    "name": "RLM",
    "status": "partial",
+   "category": "Modules",
    "dszig": [
     "rlm.zig",
     "bounded_python.zig",
@@ -865,6 +941,7 @@
   {
    "name": "ReAct",
    "status": "native",
+   "category": "Modules",
    "dszig": [
     "react.zig",
     "tool.zig"
@@ -879,6 +956,7 @@
   {
    "name": "ReActV2",
    "status": "missing",
+   "category": "Modules",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -888,6 +966,7 @@
   {
    "name": "Reasoning",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "reasoning.zig"
    ],
@@ -899,6 +978,7 @@
   {
    "name": "Refine",
    "status": "native",
+   "category": "Modules",
    "dszig": [
     "refine.zig"
    ],
@@ -910,6 +990,7 @@
   {
    "name": "Retrieve",
    "status": "native",
+   "category": "Tools",
    "dszig": [
     "predict.zig"
    ],
@@ -923,6 +1004,7 @@
   {
    "name": "SIMBA",
    "status": "native",
+   "category": "Optimizers",
    "dszig": [
     "simba.zig",
     "nprandom.zig"
@@ -937,6 +1019,7 @@
   {
    "name": "SandboxSerializable",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -946,6 +1029,7 @@
   {
    "name": "Signature",
    "status": "partial",
+   "category": "Signatures",
    "dszig": [
     "signature.zig"
    ],
@@ -957,6 +1041,7 @@
   {
    "name": "SignatureMeta",
    "status": "partial",
+   "category": "Signatures",
    "dszig": [
     "signature.zig"
    ],
@@ -968,6 +1053,7 @@
   {
    "name": "Tool",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "tool.zig"
    ],
@@ -979,6 +1065,7 @@
   {
    "name": "ToolCallResults",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "tool.zig"
    ],
@@ -990,6 +1077,7 @@
   {
    "name": "ToolCalls",
    "status": "native",
+   "category": "Primitives",
    "dszig": [
     "tool.zig"
    ],
@@ -1001,6 +1089,7 @@
   {
    "name": "TrainingJob",
    "status": "partial",
+   "category": "Models",
    "dszig": [
     "training.zig"
    ],
@@ -1012,6 +1101,7 @@
   {
    "name": "TwoStepAdapter",
    "status": "native",
+   "category": "Adapters",
    "dszig": [
     "adapter.zig"
    ],
@@ -1023,6 +1113,7 @@
   {
    "name": "Type",
    "status": "partial",
+   "category": "Primitives",
    "dszig": [
     "types.zig"
    ],
@@ -1034,6 +1125,7 @@
   {
    "name": "XMLAdapter",
    "status": "native",
+   "category": "Adapters",
    "dszig": [
     "xml.zig",
     "xml_schema.zig"
@@ -1048,6 +1140,7 @@
   {
    "name": "asyncify",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -1057,6 +1150,7 @@
   {
    "name": "bootstrap_trace_data",
    "status": "partial",
+   "category": "Optimizers",
    "dszig": [
     "bootstrap_trace.zig"
    ],
@@ -1068,6 +1162,7 @@
   {
    "name": "configure",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "predict.zig"
    ],
@@ -1079,6 +1174,7 @@
   {
    "name": "configure_cache",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "cache.zig",
     "request_cache.zig"
@@ -1091,6 +1187,7 @@
   {
    "name": "configure_dspy_loggers",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -1100,6 +1197,7 @@
   {
    "name": "context",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "predict.zig"
    ],
@@ -1111,6 +1209,7 @@
   {
    "name": "disable_litellm_logging",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "no litellm",
    "bench": [],
@@ -1120,6 +1219,7 @@
   {
    "name": "disable_logging",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -1129,6 +1229,7 @@
   {
    "name": "enable_litellm_logging",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "no litellm",
    "bench": [],
@@ -1138,6 +1239,7 @@
   {
    "name": "enable_logging",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -1147,6 +1249,7 @@
   {
    "name": "ensure_signature",
    "status": "partial",
+   "category": "Signatures",
    "dszig": [
     "signature.zig"
    ],
@@ -1156,8 +1259,167 @@
    "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273"
   },
   {
+   "name": "evaluate.CompleteAndGrounded",
+   "status": "missing",
+   "category": "Evaluation",
+   "dszig": [],
+   "checks": "",
+   "bench": [],
+   "upstream": "evaluate/auto_evaluation.py",
+   "sha256": "fc902532e25c243161a351e0765c61140eda06128845320259e833a378838339"
+  },
+  {
+   "name": "evaluate.EM",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig"
+   ],
+   "checks": "answer_metrics_oracle.py",
+   "bench": [],
+   "upstream": "evaluate/metrics.py",
+   "sha256": "1285cbcd142b05896cb3de3df3c653f229e36dd2e7c7621e8ba0e5085c9a71bd"
+  },
+  {
+   "name": "evaluate.EvaluationResult",
+   "status": "partial",
+   "category": "Evaluation",
+   "dszig": [
+    "bootstrap_trace.zig"
+   ],
+   "checks": "bootstrap trace EvaluateResult rows; not the complete public Python class API",
+   "bench": [],
+   "upstream": "evaluate/evaluate.py",
+   "sha256": "2c6fcbef742c8e1023cd25c1ac342b1dc58dbeba33ff4cb5f029a69aab0a5fcb"
+  },
+  {
+   "name": "evaluate.SemanticF1",
+   "status": "missing",
+   "category": "Evaluation",
+   "dszig": [],
+   "checks": "",
+   "bench": [],
+   "upstream": "evaluate/auto_evaluation.py",
+   "sha256": "fc902532e25c243161a351e0765c61140eda06128845320259e833a378838339"
+  },
+  {
+   "name": "evaluate.answer_exact_match",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig"
+   ],
+   "checks": "answer_metrics_oracle.py",
+   "bench": [],
+   "upstream": "evaluate/metrics.py",
+   "sha256": "1285cbcd142b05896cb3de3df3c653f229e36dd2e7c7621e8ba0e5085c9a71bd"
+  },
+  {
+   "name": "evaluate.answer_passage_match",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig",
+    "dpr.zig"
+   ],
+   "checks": "answer_metrics_oracle.py",
+   "bench": [],
+   "upstream": "evaluate/metrics.py",
+   "sha256": "1285cbcd142b05896cb3de3df3c653f229e36dd2e7c7621e8ba0e5085c9a71bd"
+  },
+  {
+   "name": "evaluate.normalize_text",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig",
+    "ensemble.zig",
+    "unicode.zig"
+   ],
+   "checks": "answer_metrics_oracle.py, exhaustive Unicode normalization oracle",
+   "bench": [],
+   "upstream": "evaluate/metrics.py",
+   "sha256": "1285cbcd142b05896cb3de3df3c653f229e36dd2e7c7621e8ba0e5085c9a71bd"
+  },
+  {
+   "name": "experimental.Choice",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "decision.zig",
+    "decision_evidence.zig"
+   ],
+   "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
+   "bench": [],
+   "upstream": "adapters/types/decision.py",
+   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe"
+  },
+  {
+   "name": "experimental.Citations",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "citation.zig"
+   ],
+   "checks": "citation_oracle.py, request_schema_oracle.py, gepa_restart_oracle.py; finite passing observations do not establish complete Citations parity",
+   "bench": [],
+   "upstream": "adapters/types/citation.py",
+   "sha256": "2d21d01cce01d0a2b4e4d4a52b9a1074ab07f8a8904582ee73f4e3120682c2a7"
+  },
+  {
+   "name": "experimental.Document",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "document.zig"
+   ],
+   "checks": "native unit tests in document.zig; no provider-native citation marking or Python DocumentPart object interface",
+   "bench": [],
+   "upstream": "adapters/types/document.py",
+   "sha256": "8423d97d9a9bc2fa5d3192402b7a23a31ed3335deeffe64efd4af03426cc9bcc"
+  },
+  {
+   "name": "experimental.Noul",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "decision.zig",
+    "decision_evidence.zig"
+   ],
+   "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
+   "bench": [],
+   "upstream": "adapters/types/decision.py",
+   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe"
+  },
+  {
+   "name": "experimental.ReAnchor",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "reanchor.zig"
+   ],
+   "checks": "native unit tests in reanchor.zig; no committed DSPy oracle; decimal and arbitrary-precision evidence values are not implemented",
+   "bench": [],
+   "upstream": "teleprompt/reanchor/reanchor.py",
+   "sha256": "7bbdde21076d8fd1ed8bf742c0a597e4dad6b6e8c119bc978294826a02d01ffd"
+  },
+  {
+   "name": "experimental.Score",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "decision.zig",
+    "decision_evidence.zig"
+   ],
+   "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
+   "bench": [],
+   "upstream": "adapters/types/decision.py",
+   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe"
+  },
+  {
    "name": "infer_prefix",
    "status": "partial",
+   "category": "Signatures",
    "dszig": [
     "signature.zig"
    ],
@@ -1169,6 +1431,7 @@
   {
    "name": "inspect_history",
    "status": "native",
+   "category": "Utils",
    "dszig": [
     "history_log.zig",
     "lm_history.zig"
@@ -1181,6 +1444,7 @@
   {
    "name": "is_retryable_lm_error",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "http.zig"
    ],
@@ -1192,6 +1456,7 @@
   {
    "name": "load",
    "status": "native",
+   "category": "Utils",
    "dszig": [
     "state.zig"
    ],
@@ -1203,6 +1468,7 @@
   {
    "name": "load_settings",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -1212,6 +1478,7 @@
   {
    "name": "majority",
    "status": "native",
+   "category": "Modules",
    "dszig": [
     "ensemble.zig"
    ],
@@ -1223,6 +1490,7 @@
   {
    "name": "make_signature",
    "status": "partial",
+   "category": "Signatures",
    "dszig": [
     "signature.zig"
    ],
@@ -1234,6 +1502,7 @@
   {
    "name": "resolve_interpreter_factory",
    "status": "missing",
+   "category": "Tools",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -1243,6 +1512,7 @@
   {
    "name": "settings",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "predict.zig"
    ],
@@ -1254,6 +1524,7 @@
   {
    "name": "streamify",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "predict_stream.zig",
     "async_stream.zig",
@@ -1269,8 +1540,81 @@
    "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0"
   },
   {
+   "name": "streaming.StatusMessage",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "stream_status.zig"
+   ],
+   "checks": "native unit tests in stream_status.zig; no committed DSPy oracle",
+   "bench": [],
+   "upstream": "streaming/messages.py",
+   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6"
+  },
+  {
+   "name": "streaming.StatusMessageProvider",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "stream_status.zig"
+   ],
+   "checks": "native unit tests in stream_status.zig; default tool-only provider only, no complete Python provider class API",
+   "bench": [],
+   "upstream": "streaming/messages.py",
+   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6"
+  },
+  {
+   "name": "streaming.StreamListener",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "predict_stream.zig",
+    "chat_stream_listener.zig",
+    "json_stream_listener.zig",
+    "xml_stream_listener.zig"
+   ],
+   "checks": "native unit tests in predict_stream.zig and stream listeners; no committed DSPy oracle",
+   "bench": [],
+   "upstream": "streaming/streaming_listener.py",
+   "sha256": "50059ba52f9a9fa435423a32e3e8019f384fcbf8293086b8fe2a55e684532a8c"
+  },
+  {
+   "name": "streaming.StreamResponse",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "async_stream.zig",
+    "predict_stream.zig"
+   ],
+   "checks": "native AsyncProgram event union and synchronous stream fragments; not the complete Python StreamResponse object API",
+   "bench": [],
+   "upstream": "streaming/messages.py",
+   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6"
+  },
+  {
+   "name": "streaming.apply_sync_streaming",
+   "status": "missing",
+   "category": "Utils",
+   "dszig": [],
+   "checks": "",
+   "bench": [],
+   "upstream": "streaming/streamify.py",
+   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0"
+  },
+  {
+   "name": "streaming.streaming_response",
+   "status": "missing",
+   "category": "Utils",
+   "dszig": [],
+   "checks": "",
+   "bench": [],
+   "upstream": "streaming/streamify.py",
+   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0"
+  },
+  {
    "name": "syncify",
    "status": "missing",
+   "category": "Utils",
    "dszig": [],
    "checks": "",
    "bench": [],
@@ -1280,6 +1624,7 @@
   {
    "name": "track_usage",
    "status": "partial",
+   "category": "Utils",
    "dszig": [
     "usage_tracker.zig",
     "lm_usage.zig"
@@ -1289,5 +1634,17 @@
    "upstream": null,
    "sha256": null
   }
+ ],
+ "categories": [
+  "Adapters",
+  "Evaluation",
+  "Experimental",
+  "Models",
+  "Modules",
+  "Optimizers",
+  "Primitives",
+  "Signatures",
+  "Tools",
+  "Utils"
  ]
 }

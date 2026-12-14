@@ -17,16 +17,26 @@ wireReference();
 
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function compatibility(){
-  const body=$('#compatRows'),summary=$('#compatSummary'),search=$('#compatSearch'),filter=$('#compatFilter');
-  if(!body||!summary||!search||!filter)return;
+  const body=$('#compatRows'),summary=$('#compatSummary'),search=$('#compatSearch'),filter=$('#compatFilter'),categoryFilter=$('#compatCategory');
+  if(!body||!summary||!search||!filter||!categoryFilter)return;
   const repo='https://github.com/SamuelLHuber/dszig';
   const data=await fetch('data/features.json').then(r=>r.ok?r.json():null).catch(()=>null);
   if(!data?.features){body.innerHTML='<tr><td colspan="3" class="compat-empty">Compatibility metadata unavailable.</td></tr>';return}
+  const categories=data.categories?.length?data.categories:[...new Set(data.features.map(r=>r.category).filter(Boolean))];
+  for(const category of categories){
+    const option=document.createElement('option');
+    option.value=category;
+    option.textContent=category;
+    categoryFilter.appendChild(option);
+  }
   const priority=['Predict','ChainOfThought','ReAct','LM','Signature','InputField','OutputField','ChatAdapter','JSONAdapter','XMLAdapter','Evaluate','BootstrapFewShot','COPRO','MIPROv2','GEPA','SIMBA','Ensemble','Refine','BestOfN','Parallel','Module','Example','Prediction','Image','Audio','File'];
   const rank=new Map(priority.map((name,index)=>[name,index]));
-  const rows=[...data.features].sort((a,b)=>(rank.get(a.name)??priority.length)-(rank.get(b.name)??priority.length)||a.name.localeCompare(b.name));
-  summary.innerHTML=[['native','compatible'],['partial','partial'],['missing','missing']].map(([status,label])=>`<span class="compat-count ${status}">${data.counts[status]||0} ${label}</span>`).join('')+`<span class="compat-count">${rows.length} public DSPy ${esc(data.dspy)} names</span>`;
+  const categoryRank=new Map(categories.map((category,index)=>[category,index]));
+  const rows=[...data.features].sort((a,b)=>(categoryRank.get(a.category)??categories.length)-(categoryRank.get(b.category)??categories.length)||(rank.get(a.name)??priority.length)-(rank.get(b.name)??priority.length)||a.name.localeCompare(b.name));
+  const totals=rows.reduce((counts,r)=>({...counts,[r.category]:(counts[r.category]||0)+1}),{});
+  summary.innerHTML=[['native','compatible'],['partial','partial'],['missing','missing']].map(([status,label])=>`<span class="compat-count ${status}">${data.counts[status]||0} ${label}</span>`).join('')+`<span class="compat-count">${rows.length} tracked DSPy ${esc(data.dspy)} API names</span>`;
   const sourceLink=file=>`<a href="${repo}/blob/main/src/${encodeURIComponent(file)}">${esc(file)}</a>`;
+  const qualifiedName=r=>`dspy.${esc(r.name).replaceAll('.','.<wbr>')}`;
   const primary=r=>r.dszig.length?sourceLink(r.dszig[0]):`<a href="${repo}#feature-map">README status</a>`;
   const title=r=>({
     native:'Compatible — select for proof evidence and implementation files',
@@ -44,14 +54,26 @@ async function compatibility(){
     return `<p><strong>dspy.${esc(r.name)}</strong> — ${esc(text)}</p><div class="compat-links">${files}<a href="${repo}/blob/main/tools/dspy_reference/features.json">tracking metadata</a><a href="${repo}#feature-map">README feature map</a><a href="${repo}#compatibility-limits">compatibility limits</a>${r.upstream?`<span class="note">upstream: <code>${esc(r.upstream)}</code></span>`:''}</div>`;
   };
   function render(){
-    const q=search.value.trim().toLowerCase(),wanted=filter.value;
-    const visible=rows.filter(r=>(wanted==='all'||r.status===wanted)&&(!q||[`dspy.${r.name}`,r.name,r.status,r.upstream,r.checks,...r.dszig].join(' ').toLowerCase().includes(q)));
-    if(!visible.length){body.innerHTML='<tr><td colspan="3" class="compat-empty">No matching features.</td></tr>';return}
-    body.innerHTML=visible.map((r,i)=>{
+    const q=search.value.trim().toLowerCase(),wanted=filter.value,wantedCategory=categoryFilter.value;
+    const visible=rows.filter(r=>(wantedCategory==='all'||r.category===wantedCategory)&&(wanted==='all'||r.status===wanted)&&(!q||[`dspy.${r.name}`,r.name,r.category,r.status,r.upstream,r.checks,...r.dszig].join(' ').toLowerCase().includes(q)));
+    if(!visible.length){
+      const emptyCategory=wantedCategory!=='all'&&!rows.some(r=>r.category===wantedCategory);
+      const message=emptyCategory?`No tracked rows currently exist in ${wantedCategory}.`:'No matching features.';
+      body.innerHTML=`<tr><td colspan="3" class="compat-empty">${esc(message)}</td></tr>`;
+      return;
+    }
+    const visibleTotals=visible.reduce((counts,r)=>({...counts,[r.category]:(counts[r.category]||0)+1}),{});
+    let currentCategory='',html='';
+    visible.forEach((r,i)=>{
+      if(r.category!==currentCategory){
+        currentCategory=r.category;
+        html+=`<tr class="compat-group"><td colspan="3"><strong>${esc(currentCategory)}</strong><span>${visibleTotals[currentCategory]} of ${totals[currentCategory]||0} shown</span></td></tr>`;
+      }
       const icon={native:'✓',partial:'!',missing:'×'}[r.status];
       const label={native:'compatible',partial:'partial',missing:'missing'}[r.status];
-      return `<tr class="compat-row" data-status="${r.status}"><td class="compat-name"><code>dspy.${esc(r.name)}</code><small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false" aria-controls="compat-detail-${i}"><span>${icon}</span><span>${label}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" id="compat-detail-${i}" hidden><td colspan="3">${detail(r)}</td></tr>`;
-    }).join('');
+      html+=`<tr class="compat-row" data-status="${r.status}"><td class="compat-name"><code>${qualifiedName(r)}</code><span class="compat-category">${esc(r.category)}</span><small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false" aria-controls="compat-detail-${i}"><span>${icon}</span><span>${label}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" id="compat-detail-${i}" hidden><td colspan="3">${detail(r)}</td></tr>`;
+    });
+    body.innerHTML=html;
   }
   body.addEventListener('click',event=>{
     const button=event.target.closest('.compat-badge');
@@ -64,6 +86,7 @@ async function compatibility(){
   });
   search.addEventListener('input',render);
   filter.addEventListener('change',render);
+  categoryFilter.addEventListener('change',render);
   render();
 }
 compatibility();

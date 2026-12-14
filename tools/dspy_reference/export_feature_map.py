@@ -10,20 +10,27 @@ SOURCE = pathlib.Path(__file__).with_name("features.json")
 
 def export(path):
     data = json.loads(SOURCE.read_text(encoding="utf-8"))
-    rows = [
-        {
-            "name": row["name"],
-            "status": row["status"],
-            "dszig": row["dszig"],
-            "checks": row["checks"],
-            "upstream": row.get("upstream"),
-        }
-        for row in data["features"]
-    ]
+    categories = data["categories"]
+    rows = []
+    for row in data["features"]:
+        category = row.get("category")
+        if category not in categories:
+            raise ValueError(f"dspy.{row['name']} has missing or unknown API category: {category!r}")
+        rows.append(
+            {
+                "name": row["name"],
+                "status": row["status"],
+                "category": category,
+                "dszig": row["dszig"],
+                "checks": row["checks"],
+                "upstream": row.get("upstream"),
+            }
+        )
     out = {
         "format": "dszig-feature-map-v1",
         "dspy": data["dspy"],
         "counts": {status: sum(row["status"] == status for row in rows) for status in ("native", "partial", "missing")},
+        "categories": categories,
         "features": rows,
     }
     target = pathlib.Path(path)
