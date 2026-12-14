@@ -1783,41 +1783,47 @@
     "xml_stream_listener.zig",
     "stream_status.zig"
    ],
-   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries and is_last_chunk), native unit tests in predict_stream.zig/async_stream.zig",
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries, predictor/field metadata and is_last_chunk; mutated-metadata negative control), native unit tests in predict_stream.zig/async_stream.zig",
    "bench": [],
    "upstream": "streaming/streamify.py",
    "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
-   "warning": "Supported Predict-style programs stream typed field fragments, status messages and a final prediction through native sync/async APIs with DSPy 3.5.0 listener oracle coverage across Chat/JSON/XML. This is not a Python async-generator object; arbitrary module-graph streaming is absent."
+   "warning": "Statically reflected module graphs stream typed field fragments, status messages and a final prediction through native sync/async APIs, now oracle-proven through an actual nested-module DSPy streamify execution. This is not a Python async-generator object; custom non-LM objects are not passed through the stream, and Python async user-program execution has no Zig analogue."
   },
   {
    "name": "streaming.StatusMessage",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
     "stream_status.zig"
    ],
-   "checks": "native unit tests in stream_status.zig; no committed DSPy oracle",
+   "checks": "stream_status_oracle.py (default/custom provider emission, event payload propagation, finish/Completed suppression, tool/module/LM event coverage; mutated-message negative control); native unit tests in stream_status.zig",
    "bench": [],
    "upstream": "streaming/messages.py",
    "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
-   "warning": "Status messages carry the native prefix/text/suffix data used by streaming. Python object behavior, exact formatting and serialization are not oracle-tested beyond native unit coverage."
+   "warning": "Status messages use borrowed prefix/text/suffix segments and an explicit writer rather than a mutable Python dataclass with one owned string; concatenated output is oracle-identical.",
+   "improvement": {
+    "api": "Read the three borrowed segments or write them to an explicit writer instead of mutating a Python dataclass string.",
+    "benefit": "Tool names and fixed message text are concatenated at emission without a hidden allocation or copy, while preserving the exact DSPy message bytes.",
+    "evidence": "stream_status_oracle.py exact default/custom message comparison and bounded stream_status.zig unit tests"
+   }
   },
   {
    "name": "streaming.StatusMessageProvider",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
-    "stream_status.zig"
+    "stream_status.zig",
+    "async_stream.zig"
    ],
-   "checks": "native unit tests in stream_status.zig; default tool-only provider only, no complete Python provider class API",
+   "checks": "stream_status_oracle.py (default provider and custom hook across tool/module/LM start/end events, including event payload propagation and failure/tool-output suppression; mutated-message negative control); native unit tests in stream_status.zig/async_stream.zig",
    "bench": [],
    "upstream": "streaming/messages.py",
    "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
-   "warning": "Only the default tool-focused native provider hook is implemented. Python subclassing, dynamic provider registration and the complete provider class API are absent."
+   "warning": "Customization is an explicit native event hook rather than Python subclass methods. The hook sees a typed event union and returns optional borrowed message segments; dynamic monkey-patching and class identity are absent."
   },
   {
    "name": "streaming.StreamListener",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
     "predict_stream.zig",
@@ -1825,25 +1831,25 @@
     "json_stream_listener.zig",
     "xml_stream_listener.zig"
    ],
-   "checks": "native unit tests in predict_stream.zig and stream listeners; no committed DSPy oracle",
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries, predictor/field metadata and is_last_chunk; mutated-metadata negative control), native unit tests in predict_stream.zig and stream listeners",
    "bench": [],
    "upstream": "streaming/streaming_listener.py",
    "sha256": "50059ba52f9a9fa435423a32e3e8019f384fcbf8293086b8fe2a55e684532a8c",
-   "warning": "Bounded Chat/JSON/XML field listeners route supported output fields. They are static native configurations rather than Python listener subclasses; callers must provision buffers, handle reuse rules and accept unsupported-field errors."
+   "warning": "Listeners are static native configurations with caller-provisioned disjoint buffers rather than Python objects with hidden mutable buffering. All DSPy-supported Chat/JSON/XML adapters are covered; unsupported fields and buffer exhaustion are explicit native errors."
   },
   {
    "name": "streaming.StreamResponse",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
-    "async_stream.zig",
-    "predict_stream.zig"
+    "predict_stream.zig",
+    "async_stream.zig"
    ],
-   "checks": "native AsyncProgram event union and synchronous stream fragments; not the complete Python StreamResponse object API",
+   "checks": "streamify_oracle.py exact chunk text, predictor/field metadata and final-boundary comparison across Chat/JSON/XML plus native routed-fragment tests in predict_stream.zig/async_stream.zig",
    "bench": [],
    "upstream": "streaming/messages.py",
    "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
-   "warning": "Native fragments carry predictor, field, chunk text and last-chunk information, but through DSZig's event/fragment types rather than the Python dataclass. Exact object identity, mutation and helper behavior are absent."
+   "warning": "Stream responses are immutable native fragment/event values carrying predictor name, field name, chunk text and final-chunk state rather than a mutable Python dataclass; object identity and mutation are absent."
   },
   {
    "name": "streaming.apply_sync_streaming",

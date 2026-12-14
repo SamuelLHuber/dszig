@@ -23,7 +23,11 @@
 #      parentage, exposed output type and recursion suppression, with a
 #      compile-output negative control. The auto-evaluation oracle compares
 #      exact judge prompts, adapter fallback, numeric/boolean outcomes and
-#      retrieved-context formatting, with an outcome negative control.
+#      retrieved-context formatting, with an outcome negative control. The
+#      streamify oracle executes DSPy's actual nested-module streaming path and
+#      compares exact event metadata; stream/status negative controls must
+#      reject mutated bytes. The stream status oracle compares default/custom
+#      tool, module and LM messages.
 #   8. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
@@ -69,6 +73,10 @@ uv run --locked image_oracle.py "$tmp/image_consumer"
 uv run --locked usage_tracker_oracle.py "$tmp/usage_tracker_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/streamify_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/streamify_consumer")
 uv run --locked streamify_oracle.py "$tmp/streamify_consumer"
+uv run --locked streamify_oracle.py "$tmp/streamify_consumer" --negative
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/stream_status_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/stream_status_consumer")
+uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer"
+uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer" --negative
 uv run --locked auto_evaluation_oracle.py --out "$tmp/auto_evaluation.json"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/auto_evaluation_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/auto_evaluation_consumer")
 "$tmp/auto_evaluation_consumer" "$tmp/auto_evaluation.json"

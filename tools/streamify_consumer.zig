@@ -8,6 +8,120 @@ fn reqField(obj: Value, key: []const u8) !Value {
     return obj.object.get(key) orelse error.InvalidOracle;
 }
 
+const QA = dszig.Signature(struct {
+    pub const Input = struct { question: []const u8 };
+    pub const Output = struct { reasoning: []const u8, answer: []const u8 };
+});
+
+const Program = struct {
+    qa: dszig.Predict(QA) = .{},
+    compiled: bool = false,
+
+    pub const Input = QA.Input;
+    pub const Output = QA.Output;
+
+    pub fn forward(self: *const Program, ctx: dszig.Context, input: Input) anyerror!Output {
+        return self.qa.forward(ctx, input);
+    }
+};
+
+const StreamModel = struct {
+    chunks: []const []const u8,
+    full: []const u8,
+
+    fn complete(ptr: *anyopaque, arena: std.mem.Allocator, request: lm.Request) lm.Error![]const lm.Completion {
+        _ = request;
+        const self: *StreamModel = @ptrCast(@alignCast(ptr));
+        const completions = try arena.alloc(lm.Completion, 1);
+        completions[0] = .{ .text = self.full };
+        return completions;
+    }
+
+    fn completeStream(ptr: *anyopaque, arena: std.mem.Allocator, request: lm.Request, sink: lm.OpenAI.StreamSink) lm.Error!lm.Completion {
+        _ = arena;
+        _ = request;
+        const self: *StreamModel = @ptrCast(@alignCast(ptr));
+        if (sink.on_event(sink.context, .{ .start = .{
+            .id = null,
+            .model = "mock/streamify",
+            .adaptations = &.{},
+        } }) == .stop) return error.LMFailure;
+        for (self.chunks) |chunk| {
+            if (sink.on_event(sink.context, .{ .delta = .{
+                .part_index = "0",
+                .data = .{ .text = .{ .text = chunk } },
+            } }) == .stop) return error.LMFailure;
+        }
+        if (sink.on_event(sink.context, .{ .end = .{
+            .finish_reason = .stop,
+            .usage = null,
+            .provider_data = null,
+        } }) == .stop) return error.LMFailure;
+        return .{ .text = self.full };
+    }
+
+    fn handle(self: *StreamModel) lm.LM {
+        return .{
+            .ptr = self,
+            .vtable = &.{
+                .complete = complete,
+                .complete_stream = completeStream,
+            },
+        };
+    }
+};
+
+const Event = struct {
+    predictor_name: ?[]const u8,
+    field_name: []const u8,
+    text: []const u8,
+    is_last_chunk: bool,
+};
+
+const Collector = struct {
+    arena: std.mem.Allocator,
+    events: std.ArrayList(Event) = .empty,
+
+    fn receive(ptr: *anyopaque, fragment: dszig.stream.Fragment) lm.OpenAI.StreamSink.Action {
+        const self: *Collector = @ptrCast(@alignCast(ptr));
+        const predictor_name = if (fragment.predictor_name) |name|
+            self.arena.dupe(u8, name) catch return .stop
+        else
+            null;
+        const field_name = self.arena.dupe(u8, fragment.field_name) catch return .stop;
+        const text = self.arena.dupe(u8, fragment.text) catch return .stop;
+        self.events.append(self.arena, .{
+            .predictor_name = predictor_name,
+            .field_name = field_name,
+            .text = text,
+            .is_last_chunk = fragment.is_last_chunk,
+        }) catch return .stop;
+        return .proceed;
+    }
+};
+
+fn compareEvent(name: []const u8, index: usize, expected: Value, actual: Event) !void {
+    const want_predictor = (try reqField(expected, "predict_name")).string;
+    const want_field = (try reqField(expected, "field")).string;
+    const want_text = (try reqField(expected, "text")).string;
+    const want_last = (try reqField(expected, "is_last")).bool;
+    const got_predictor = actual.predictor_name orelse {
+        std.debug.print("streamify case {s} event {d}: missing predictor name\n", .{ name, index });
+        return error.OracleMismatch;
+    };
+    if (!std.mem.eql(u8, want_predictor, got_predictor) or
+        !std.mem.eql(u8, want_field, actual.field_name) or
+        !std.mem.eql(u8, want_text, actual.text) or
+        want_last != actual.is_last_chunk)
+    {
+        std.debug.print(
+            "streamify case {s} event {d}: expected ({s},{s},'{s}',{}) got ({s},{s},'{s}',{})\n",
+            .{ name, index, want_predictor, want_field, want_text, want_last, got_predictor, actual.field_name, actual.text, actual.is_last_chunk },
+        );
+        return error.OracleMismatch;
+    }
+}
+
 pub fn main(init: std.process.Init) !void {
     var arena_state: std.heap.ArenaAllocator = .init(init.gpa);
     defer arena_state.deinit();
@@ -20,96 +134,77 @@ pub fn main(init: std.process.Init) !void {
     const root = try std.json.parseFromSliceLeaky(Value, arena, bytes, .{});
     const cases = (try reqField(root, "cases")).array.items;
 
-    const xml_fields = [_]lm.XmlStreamListener.Field{
-        .{ .name = "reasoning" },
-        .{ .name = "answer" },
-    };
-
     for (cases) |row| {
         const name = (try reqField(row, "name")).string;
-        const adapter = (try reqField(row, "adapter")).string;
+        const adapter_name = (try reqField(row, "adapter")).string;
         const field = (try reqField(row, "field")).string;
-        const chunks = (try reqField(row, "chunks")).array.items;
+        const chunk_values = (try reqField(row, "chunks")).array.items;
         const allow_reuse = (try reqField(row, "allow_reuse")).bool;
-        const expected_text = (try reqField(row, "text")).string;
-        const expected_pieces = (try reqField(row, "pieces")).array.items;
-        const expected_last = (try reqField(row, "saw_last_chunk")).bool;
+        const expected_events = (try reqField(row, "events")).array.items;
 
-        var marker_buf: [128]u8 = undefined;
-        var pending_buf: [1024]u8 = undefined;
-        var output_buf: [1024]u8 = undefined;
+        const chunks = try arena.alloc([]const u8, chunk_values.len);
+        var joined: std.Io.Writer.Allocating = .init(arena);
+        for (chunk_values, chunks) |chunk, *target| {
+            target.* = chunk.string;
+            joined.writer.writeAll(chunk.string) catch return error.OutOfMemory;
+        }
+        var model: StreamModel = .{ .chunks = chunks, .full = joined.written() };
+        var program: Program = .{};
+        var collector: Collector = .{ .arena = arena };
+        var pending: [2048]u8 = undefined;
+        var output: [2048]u8 = undefined;
+        var marker: [128]u8 = undefined;
+        var xml_fields: [QA.output_fields_list.len]lm.XmlStreamListener.Field = undefined;
+        var bindings: [1]dszig.stream.Binding = undefined;
+        var session = try dszig.stream.Session.init(arena, &program, &.{.{
+            .field_name = field,
+            .allow_reuse = allow_reuse,
+            .marker_storage = &marker,
+            .pending_storage = &pending,
+            .output_storage = &output,
+            .xml_fields = xml_fields[0..],
+        }}, &bindings, .{ .context = &collector, .on_fragment = Collector.receive });
 
-        var collected: std.Io.Writer.Allocating = .init(arena);
-        defer collected.deinit();
-        var pieces: std.ArrayList([]const u8) = .empty;
-        var saw_last_chunk = false;
-
-        const record = struct {
-            fn run(arena_allocator: std.mem.Allocator, writer: *std.Io.Writer.Allocating, out: *std.ArrayList([]const u8), saw: *bool, frag: lm.ChatStreamListener.Fragment) !void {
-                try writer.writer.writeAll(frag.text);
-                try out.append(arena_allocator, try arena_allocator.dupe(u8, frag.text));
-                saw.* = saw.* or frag.is_last_chunk;
-            }
-        }.run;
-
-        if (std.mem.eql(u8, adapter, "chat")) {
-            var listener = try lm.ChatStreamListener.init(.{
-                .wire_field = field,
-                .marker_storage = &marker_buf,
-                .pending_storage = &pending_buf,
-                .output_storage = &output_buf,
-                .allow_reuse = allow_reuse,
-            });
-            for (chunks) |ch| {
-                if (try listener.receive(ch.string)) |frag| try record(arena, &collected, &pieces, &saw_last_chunk, frag);
-            }
-            if (try listener.finalize()) |frag| if (frag.text.len != 0) try record(arena, &collected, &pieces, &saw_last_chunk, frag);
-        } else if (std.mem.eql(u8, adapter, "json")) {
-            var listener = try lm.JsonStreamListener.init(.{
-                .wire_field = field,
-                .pending_storage = &pending_buf,
-                .output_storage = &output_buf,
-                .allow_reuse = allow_reuse,
-            });
-            for (chunks) |ch| {
-                if (try listener.receive(ch.string)) |frag| try record(arena, &collected, &pieces, &saw_last_chunk, frag);
-            }
-            if (try listener.finalize()) |frag| if (frag.text.len != 0) try record(arena, &collected, &pieces, &saw_last_chunk, frag);
-        } else if (std.mem.eql(u8, adapter, "xml")) {
-            var listener = try lm.XmlStreamListener.init(.{
-                .wire_field = field,
-                .output_fields = &xml_fields,
-                .pending_storage = &pending_buf,
-                .output_storage = &output_buf,
-                .allow_reuse = allow_reuse,
-            });
-            for (chunks) |ch| {
-                if (try listener.receive(ch.string)) |frag| try record(arena, &collected, &pieces, &saw_last_chunk, frag);
-            }
-            if (try listener.finalize()) |frag| if (frag.text.len != 0) try record(arena, &collected, &pieces, &saw_last_chunk, frag);
-        } else {
+        const adapter: dszig.Adapter = if (std.mem.eql(u8, adapter_name, "chat"))
+            .chat
+        else if (std.mem.eql(u8, adapter_name, "json"))
+            .json
+        else if (std.mem.eql(u8, adapter_name, "xml"))
+            .xml
+        else
             return error.InvalidOracle;
+        const result = dszig.callStream(&program, .{
+            .arena = arena,
+            .lm = model.handle(),
+            .adapter = adapter,
+        }, .{ .question = "q" }, &session, true) catch |err| {
+            std.debug.print("streamify case {s}: native call failed {s}\n", .{ name, @errorName(err) });
+            return err;
+        };
+        if (!result.emit_prediction) {
+            std.debug.print("streamify case {s}: native suppressed final prediction\n", .{name});
+            return error.OracleMismatch;
+        }
+        const expected_final = try reqField(row, "final");
+        if (expected_final != .object) {
+            std.debug.print("streamify case {s}: DSPy emitted no final prediction\n", .{name});
+            return error.OracleMismatch;
+        }
+        const want_reasoning = (try reqField(expected_final, "reasoning")).string;
+        const want_answer = (try reqField(expected_final, "answer")).string;
+        const got_final = result.prediction.fields();
+        if (!std.mem.eql(u8, want_reasoning, got_final.reasoning) or !std.mem.eql(u8, want_answer, got_final.answer)) {
+            std.debug.print("streamify case {s}: expected final ({s},{s}) got ({s},{s})\n", .{ name, want_reasoning, want_answer, got_final.reasoning, got_final.answer });
+            return error.OracleMismatch;
         }
 
-        const actual = collected.written();
-        if (!std.mem.eql(u8, expected_text, actual)) {
-            std.debug.print("streamify case {s}: expected '{s}' got '{s}'\n", .{ name, expected_text, actual });
+        if (collector.events.items.len != expected_events.len) {
+            std.debug.print("streamify case {s}: expected {d} events got {d}\n", .{ name, expected_events.len, collector.events.items.len });
+            for (collector.events.items) |event| std.debug.print("native event ({?s},{s},'{s}',{})\n", .{ event.predictor_name, event.field_name, event.text, event.is_last_chunk });
             return error.OracleMismatch;
         }
-        if (pieces.items.len != expected_pieces.len) {
-            std.debug.print("streamify case {s}: expected {d} pieces got {d}\n", .{ name, expected_pieces.len, pieces.items.len });
-            for (pieces.items) |piece| std.debug.print("native piece '{s}'\n", .{piece});
-            return error.OracleMismatch;
-        }
-        for (expected_pieces, pieces.items) |expected_piece, actual_piece| {
-            if (!std.mem.eql(u8, expected_piece.string, actual_piece)) {
-                std.debug.print("streamify case {s}: expected piece '{s}' got '{s}'\n", .{ name, expected_piece.string, actual_piece });
-                return error.OracleMismatch;
-            }
-        }
-        if (expected_last != saw_last_chunk) {
-            std.debug.print("streamify case {s}: expected saw_last_chunk {} got {}\n", .{ name, expected_last, saw_last_chunk });
-            return error.OracleMismatch;
+        for (expected_events, collector.events.items, 0..) |expected, actual, index| {
+            try compareEvent(name, index, expected, actual);
         }
     }
 }
