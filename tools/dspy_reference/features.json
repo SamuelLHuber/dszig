@@ -647,13 +647,17 @@
   },
   {
    "name": "LMNotConfiguredError",
-   "status": "missing",
+   "status": "partial",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "lm.zig",
+    "predict.zig"
+   ],
+   "checks": "unconfigured-model tests in predict.zig, best_of_n.zig and refine.zig",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "No-model configuration is detected and surfaces as distinct error.NoLM before adapter or LM execution. It is still a Zig error rather than a Python exception object; behavior is enforced at native execution boundaries rather than by constructing or catching DSPy exception classes."
   },
   {
    "name": "LMProviderError",

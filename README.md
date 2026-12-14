@@ -4818,7 +4818,7 @@ The web compatibility matrix is generated from the same file with
 | `dspy.LMError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | Only the broad error.LMFailure category is stable across providers. Most provider-specific causes are flattened after retry/classification, and there is no Python exception object, message hierarchy, traceback or isinstance behavior. | – |
 | `dspy.LMInvalidRequestError` (`utils/exceptions.py`) | missing | – | – | – | – |
 | `dspy.LMLockTimeoutError` (`utils/exceptions.py`) | missing | – | – | – | – |
-| `dspy.LMNotConfiguredError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMNotConfiguredError` (`utils/exceptions.py`) | partial | `lm.zig`, `predict.zig` | unconfigured-model tests in predict.zig, best_of_n.zig and refine.zig | No-model configuration is detected and surfaces as distinct error.NoLM before adapter or LM execution. It is still a Zig error rather than a Python exception object; behavior is enforced at native execution boundaries rather than by constructing or catching DSPy exception classes. | – |
 | `dspy.LMProviderError` (`utils/exceptions.py`) | missing | – | – | – | – |
 | `dspy.LMRateLimitError` (`utils/exceptions.py`) | missing | – | – | – | – |
 | `dspy.LMServerError` (`utils/exceptions.py`) | missing | – | – | – | – |

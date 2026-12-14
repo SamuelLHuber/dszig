@@ -3,8 +3,8 @@
  "dspy": "3.5.0",
  "counts": {
   "native": 41,
-  "partial": 50,
-  "missing": 43
+  "partial": 51,
+  "missing": 42
  },
  "categories": [
   "Adapters",
@@ -568,11 +568,14 @@
   },
   {
    "name": "LMNotConfiguredError",
-   "status": "missing",
+   "status": "partial",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "lm.zig",
+    "predict.zig"
+   ],
+   "checks": "unconfigured-model tests in predict.zig, best_of_n.zig and refine.zig",
+   "warning": "No-model configuration is detected and surfaces as distinct error.NoLM before adapter or LM execution. It is still a Zig error rather than a Python exception object; behavior is enforced at native execution boundaries rather than by constructing or catching DSPy exception classes.",
    "upstream": "utils/exceptions.py"
   },
   {
