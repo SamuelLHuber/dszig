@@ -3409,6 +3409,7 @@ pub const OpenAI = struct {
             .url = url,
             .method = .POST,
             .body_provider = .{ .context = &wire, .prepare = wire_mod.Prepared.prepareBody, .content_length = wire_mod.Prepared.bodyLength, .write = wire_mod.Prepared.writeBody },
+            .classify_failure = classifyProviderFailure,
             .content_type = "application/json",
             .authorization = auth,
         }) catch |err| return sdkCodecError(err);
