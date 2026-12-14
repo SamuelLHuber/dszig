@@ -260,6 +260,14 @@ const model_not_found_forms = [_]ModelNotFoundForm{
     .{ .code = "invalid_request_error", .prefix = "Deployment ", .suffix = " doesn't exist or isn't accessible." },
 };
 
+fn isPinnedModelNotFoundCodeWithTextTests(code: []const u8) bool {
+    for (model_not_found_forms) |form| {
+        if (!std.mem.eql(u8, form.code, code)) continue;
+        return form.prefix != null or form.contains != null or form.suffix != null;
+    }
+    return false;
+}
+
 /// Exact port of `lm15.errors.is_pinned_model_not_found` (MAP-15).
 pub fn isPinnedModelNotFound(provider_code: ?[]const u8, message: ?[]const u8) bool {
     const code = provider_code orelse return false;
@@ -310,6 +318,9 @@ pub fn isPinnedAuthFailure(provider_code: ?[]const u8, message: ?[]const u8, rea
 }
 
 fn parseNonnegativeSeconds(text: []const u8) ?f64 {
+    // Python float() rejects hexadecimal strings; Zig parseFloat accepts them.
+    const start: usize = if (text.len > 0 and (text[0] == '+' or text[0] == '-')) 1 else 0;
+    if (text.len >= start + 2 and text[start] == '0' and (text[start + 1] == 'x' or text[start + 1] == 'X')) return null;
     const val = std.fmt.parseFloat(f64, text) catch return null;
     if (!std.math.isFinite(val) or val < 0) return null;
     return val;
@@ -693,12 +704,30 @@ pub fn classifyProviderHttpError(backing_allocator: Allocator, provider: Provide
 const MessageValue = struct {
     text: []const u8 = "",
     is_string: bool = true,
+    truthy: bool = false,
 };
+
+fn pythonTruthy(v: Value) bool {
+    return switch (v) {
+        .null => false,
+        .bool => |b| b,
+        .integer => |i| i != 0,
+        .float => |f| f != 0, // Python bool(nan) is true; f != 0 is true for nan.
+        .number_string => |text| blk: {
+            const parsed = std.fmt.parseFloat(f64, text) catch break :blk text.len != 0;
+            break :blk parsed != 0;
+        },
+        .string => |text| text.len != 0,
+        .array => |items| items.items.len != 0,
+        .object => |obj| obj.count() != 0,
+        .custom => true, // JSON parsing never produces this; Python objects are truthy by default.
+    };
+}
 
 fn providerMessage(scratch: Allocator, err_val: Value) MessageValue {
     if (err_val == .object) {
         const raw = err_val.object.get("message") orelse return .{};
-        return if (raw == .string) .{ .text = raw.string } else .{ .is_string = false };
+        return if (raw == .string) .{ .text = raw.string, .truthy = raw.string.len != 0 } else .{ .is_string = false, .truthy = pythonTruthy(raw) };
     }
     if (err_val == .string) return .{ .text = err_val.string };
     if (err_val == .array) {
@@ -706,38 +735,60 @@ fn providerMessage(scratch: Allocator, err_val: Value) MessageValue {
         pyjson.writeStr(&out.writer, err_val) catch return .{ .is_string = false };
         return .{ .text = out.written() };
     }
-    return .{ .is_string = false };
+    // For a non-object `error` member Python uses str(err): scalar values
+    // become text, while aggregate/object values keep Python object behavior.
+    return switch (err_val) {
+        .integer => |i| .{ .text = std.fmt.allocPrint(scratch, "{d}", .{i}) catch return .{ .is_string = false } },
+        .float => |f| .{ .text = std.fmt.allocPrint(scratch, "{d}", .{f}) catch return .{ .is_string = false } },
+        .number_string => |text| .{ .text = text },
+        .bool => |b| .{ .text = if (b) "True" else "False" },
+        .null => .{ .text = "None" },
+        else => .{ .is_string = false },
+    };
 }
 
 fn classifyOpenAI(scratch: Allocator, status: u16, data: Value, fallback: Kind) Kind {
     const err_val = data.object.get("error") orelse return fallback;
-    if (err_val != .object and err_val != .string and err_val != .array) return fallback;
     const message = providerMessage(scratch, err_val);
-    const msg = if (message.is_string) message.text else "";
     const code = if (err_val == .object) getCodeString(scratch, err_val, "code") catch return fallback else "";
     const err_type = if (err_val == .object) getCodeString(scratch, err_val, "type") catch return fallback else "";
     const provider_code: ?[]const u8 = if (code.len != 0) code else if (err_type.len != 0) err_type else null;
 
-    if (message.is_string and isPinnedAuthFailure(provider_code, msg, &.{})) return .auth;
-    // These provider-code comparisons happen in DSPy before the first message
-    // method that would reject a non-string message.
-    if (std.mem.eql(u8, code, "context_length_exceeded")) return .context_window_exceeded;
-    if (isOpenAIModelErrorCode(code) or std.mem.eql(u8, code, "insufficient_quota") or
-        std.mem.eql(u8, code, "1113") or std.mem.eql(u8, err_type, "insufficient_quota") or
-        std.mem.eql(u8, err_type, "exceeded_current_quota_error") or
-        std.mem.eql(u8, code, "invalid_api_key") or std.mem.eql(u8, err_type, "authentication_error") or
-        std.mem.eql(u8, code, "rate_limit_exceeded") or std.mem.eql(u8, err_type, "rate_limit_error"))
-    {
-        if (std.mem.eql(u8, code, "context_length_exceeded")) return .context_window_exceeded;
+    // DSPy constructs the typed error inside the same broad try block.
+    // Non-string messages make the guidance-applying Auth/ContextLength/
+    // RateLimit constructors raise, but UnsupportedModelError and BillingError
+    // do not append guidance. Consequently only model/billing refinements can
+    // survive a non-string message; 404 message scans and pinned forms with
+    // text tests raise before reaching them. A non-object scalar `error` is
+    // already text here because Python used str(err).
+    if (!message.is_string) {
+        if (std.mem.eql(u8, code, "context_length_exceeded")) return fallback;
         if (isOpenAIModelErrorCode(code)) return .unsupported_model;
+        if (status == 404) {
+            // Python's join raises for truthy non-string values. Falsey ones
+            // (None, {}, [], 0) are simply omitted, leaving code/type text.
+            if (message.truthy) return fallback;
+            if (isModelMessage("", code, err_type)) return .unsupported_model;
+        }
+        if (provider_code) |pc| {
+            if (std.mem.eql(u8, pc, "1211")) return .unsupported_model;
+            if (message.truthy and isPinnedModelNotFoundCodeWithTextTests(pc)) return fallback;
+        }
         if (std.mem.eql(u8, code, "insufficient_quota") or std.mem.eql(u8, code, "1113") or
             std.mem.eql(u8, err_type, "insufficient_quota") or std.mem.eql(u8, err_type, "exceeded_current_quota_error")) return .billing;
-        if (std.mem.eql(u8, code, "invalid_api_key") or std.mem.eql(u8, err_type, "authentication_error")) return .auth;
-        return .rate_limit;
+        return fallback;
     }
-    if (!message.is_string) return fallback;
-    if ((status == 404 and isModelMessage(msg, code, err_type)) or isPinnedModelNotFound(provider_code, msg))
-        return .unsupported_model;
+    const msg = message.text;
+
+    if (isPinnedAuthFailure(provider_code, msg, &.{})) return .auth;
+    if (std.mem.eql(u8, code, "context_length_exceeded")) return .context_window_exceeded;
+    if (isOpenAIModelErrorCode(code) or
+        (status == 404 and isModelMessage(msg, code, err_type)) or
+        isPinnedModelNotFound(provider_code, msg)) return .unsupported_model;
+    if (std.mem.eql(u8, code, "insufficient_quota") or std.mem.eql(u8, code, "1113") or
+        std.mem.eql(u8, err_type, "insufficient_quota") or std.mem.eql(u8, err_type, "exceeded_current_quota_error")) return .billing;
+    if (std.mem.eql(u8, code, "invalid_api_key") or std.mem.eql(u8, err_type, "authentication_error")) return .auth;
+    if (std.mem.eql(u8, code, "rate_limit_exceeded") or std.mem.eql(u8, err_type, "rate_limit_error")) return .rate_limit;
     return fallback;
 }
 

@@ -4,6 +4,7 @@ HTTP error classification against DSZig (`src/errors.zig`)."""
 
 import json
 import pathlib
+import random
 import subprocess
 import sys
 import tempfile
@@ -178,6 +179,86 @@ def build_cases():
         ("anthropic", 429, '{"error":{"type":7,"message":"m"}}'),
     ])
 
+    envelope_rng = random.Random(0xE440)
+    error_words = [
+        "rate limit",
+        "quota",
+        "timeout",
+        "server error",
+        "token limit",
+        "context length exceeded",
+        "not a valid model ID",
+        "API key invalid",
+        "permission denied",
+        "billing hard limit",
+        "ordinary failure",
+        "",
+    ]
+    error_types = [
+        "rate_limit_error",
+        "invalid_request_error",
+        "authentication_error",
+        "permission_error",
+        "not_found_error",
+        "overloaded_error",
+        "timeout_error",
+        "invalid_error",
+        7,
+        None,
+    ]
+    gemini_statuses = [
+        "RESOURCE_EXHAUSTED",
+        "INVALID_ARGUMENT",
+        "UNAUTHENTICATED",
+        "PERMISSION_DENIED",
+        "NOT_FOUND",
+        "UNAVAILABLE",
+        "DEADLINE_EXCEEDED",
+        "UNKNOWN",
+    ]
+    openai_codes = [
+        "rate_limit_exceeded",
+        "insufficient_quota",
+        "context_length_exceeded",
+        "DeploymentNotFound",
+        "invalid_request_error",
+        1113,
+        400,
+        None,
+    ]
+
+    def random_message(index: int):
+        shape = index % 7
+        word = error_words[(index * 5) % len(error_words)]
+        if shape == 0:
+            return word
+        if shape == 1:
+            return {"message": word}
+        if shape == 2:
+            return [word, {"nested": index}]
+        if shape == 3:
+            return 123
+        if shape == 4:
+            return None
+        if shape == 5:
+            return word.upper()
+        return {"message": {"message": word}}
+
+    for index in range(240):
+        provider = ("openai", "anthropic", "gemini")[index % 3]
+        status = (400, 401, 403, 404, 408, 409, 429, 500, 503)[index % 9]
+        message = random_message(index)
+        if provider == "openai":
+            body_obj = {"error": {"message": message, "code": openai_codes[(index * 7) % len(openai_codes)], "type": error_types[(index * 3) % len(error_types)]}}
+        elif provider == "anthropic":
+            body_obj = {"error": {"message": message, "type": error_types[(index * 5) % len(error_types)]}}
+        else:
+            details = []
+            if index % 4 == 0:
+                details.append({"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_INVALID" if index % 8 == 0 else "OTHER"})
+            body_obj = {"error": {"message": message, "status": gemini_statuses[(index * 5) % len(gemini_statuses)], "details": details}}
+        raw_provider_cases.append((provider, status, json.dumps(body_obj, separators=(",", ":"))))
+
     providers = {"openai": openai_lm, "anthropic": anthropic_lm, "gemini": gemini_lm}
     provider_cases = []
     for prov, status, body in raw_provider_cases:
@@ -200,6 +281,10 @@ def build_cases():
         "1__000",
         "0_1.2_3",
         "1e1_0",
+        "0x10",
+        "+0x10",
+        "-0x10",
+        "0X1P4",
         "Sunday, 06-Nov-94 08:49:37 GMT",
         "Sun Nov  6 08:49:37 1994",
         "21 Oct 2015 07:28 GMT",
@@ -255,6 +340,39 @@ def build_cases():
         ]
     )
     retry_after_inputs.extend(generated_retry_inputs)
+
+    numeric_rng = random.Random(0xD51E)
+    numeric_alphabet = "0123456789+-xXpPeE._naninfNANINF \t"
+    retry_after_inputs.extend(
+        "".join(numeric_rng.choice(numeric_alphabet) for _ in range(numeric_rng.randint(1, 18)))
+        for _ in range(160)
+    )
+
+    date_rng = random.Random(0xDA7E)
+    weekdays = ["Thu", "Thursday", "Thu,", "Thursday,", "Wed", "Garbage,", ""]
+    days = ["22", "06", "29", "31", "00", "+22"]
+    months = ["Oct", "October", "oct", "10", "Foo"]
+    years = ["2015", "15", "94", "0000", "99"]
+    times = ["08:49:37", "08:49", "08.49.37", "24:00:00", "08:60:00", "08:49:60"]
+    zones = ["GMT", "PST", "-0500", "+0130", "-0000", "+000000", "", "BOGUS"]
+    layouts = ("rfc2822", "rfc850", "asctime", "shuffled")
+    for index in range(240):
+        weekday = weekdays[index % len(weekdays)]
+        day = days[index % len(days)]
+        month = months[(index * 3) % len(months)]
+        year = years[(index * 5) % len(years)]
+        clock = times[(index * 7) % len(times)]
+        zone = zones[(index * 11) % len(zones)]
+        layout = layouts[index % len(layouts)]
+        if layout == "rfc2822":
+            tokens = [weekday, day, month, year, clock, zone]
+        elif layout == "rfc850":
+            tokens = [weekday, f"{day}-{month}-{year[2:] if len(year) == 4 else year}", clock, zone]
+        elif layout == "asctime":
+            tokens = [weekday, month, day, clock, year, zone]
+        else:
+            tokens = [day, month, year, clock, zone, weekday]
+        retry_after_inputs.append(" ".join(token for token in tokens if token))
 
     retry_after_cases = [
         {"input": value, "seconds": retry_after_seconds(value)} for value in retry_after_inputs
