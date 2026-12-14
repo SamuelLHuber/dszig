@@ -4755,6 +4755,9 @@ exports a name without a row or changes a source file a row was reviewed
 against (pinned by SHA-256), so a DSPy release shows exactly what to port.
 Regenerate this table with
 `uv run --locked upstream_report.py --markdown dszig.json dspy.json`.
+The web compatibility matrix is generated from the same file with
+`uv run --locked export_feature_map.py ../../site/data/features.json`;
+`tools/dspy_reference/check.sh` verifies that the checked-in JSON is current.
 
 | DSPy 3.5.0 | Status | DSZig source | Equality checks | Replay benchmark (DSPy → DSZig) |
 |---|---|---|---|---|

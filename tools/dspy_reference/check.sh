@@ -119,6 +119,9 @@ echo "ok: DSPy 3.5.0 regenerates examples/dates_program_code.txt and dates_class
 
 (cd "$root" && zig build bootstrap -- "$tmp/dszig_rag.json" >/dev/null)
 uv run --locked upstream_report.py
+uv run --locked export_feature_map.py "$tmp/features.json"
+diff "$root/site/data/features.json" "$tmp/features.json"
+echo "ok: site compatibility feature map matches tools/dspy_reference/features.json"
 uv run --locked check_artifact.py "$tmp/dszig_rag.json"
 
 mock_transcript="$root/tests/fixtures/dspy_3_5_0_mock_suite.json"
