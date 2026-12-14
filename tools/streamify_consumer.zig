@@ -41,12 +41,22 @@ const StreamModel = struct {
         _ = arena;
         _ = request;
         const self: *StreamModel = @ptrCast(@alignCast(ptr));
+        if (sink.on_event(sink.context, .{ .start = .{
+            .id = null,
+            .model = "mock/streamify",
+            .adaptations = &.{},
+        } }) == .stop) return error.LMFailure;
         for (self.chunks) |chunk| {
             if (sink.on_event(sink.context, .{ .delta = .{
                 .part_index = "0",
                 .data = .{ .text = .{ .text = chunk } },
             } }) == .stop) return error.LMFailure;
         }
+        if (sink.on_event(sink.context, .{ .end = .{
+            .finish_reason = .stop,
+            .usage = null,
+            .provider_data = null,
+        } }) == .stop) return error.LMFailure;
         return .{ .text = self.full };
     }
 
