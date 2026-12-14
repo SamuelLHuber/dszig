@@ -16,6 +16,9 @@ def export(path):
         category = row.get("category")
         if category not in categories:
             raise ValueError(f"dspy.{row['name']} has missing or unknown API category: {category!r}")
+        warning = row.get("warning", "")
+        if row["status"] == "partial" and not warning:
+            raise ValueError(f"dspy.{row['name']} is partial but has no explicit warning")
         rows.append(
             {
                 "name": row["name"],
@@ -23,6 +26,7 @@ def export(path):
                 "category": category,
                 "dszig": row["dszig"],
                 "checks": row["checks"],
+                "warning": warning,
                 "upstream": row.get("upstream"),
             }
         )

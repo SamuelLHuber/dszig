@@ -45,17 +45,18 @@ async function compatibility(){
   }[r.status]);
   const detail=r=>{
     const evidence=r.checks||'No committed DSPy oracle yet.';
-    const text={
-      native:`Compatible within the verified interface. Evidence: ${evidence}`,
-      partial:`Partial compatibility. Review the compatibility limits before relying on this API. Warnings, limits and test evidence: ${evidence}`,
-      missing:'Not implemented yet. This row is the compatibility tracker placeholder; the README feature map marks it missing rather than claiming parity.'
+    const name=`<strong>dspy.${esc(r.name)}</strong>`;
+    const paragraphs={
+      native:`<p>${name} — Compatible within the verified interface.</p><p><strong>Evidence:</strong> ${esc(evidence)}</p>`,
+      partial:`<p>${name} — Partial compatibility.</p><p><strong>Watch out:</strong> ${esc(r.warning||'The implemented surface is narrower than DSPy; inspect the linked tracking metadata before relying on it.')}</p><p><strong>Evidence:</strong> ${esc(evidence)}</p>`,
+      missing:`<p>${name} — Not implemented yet.</p>`
     }[r.status];
     const files=r.dszig.length?`<span><strong>Implementation:</strong> ${r.dszig.map(sourceLink).join(' ')}</span>`:'';
-    return `<p><strong>dspy.${esc(r.name)}</strong> — ${esc(text)}</p><div class="compat-links">${files}<a href="${repo}/blob/main/tools/dspy_reference/features.json">tracking metadata</a><a href="${repo}#feature-map">README feature map</a><a href="${repo}#compatibility-limits">compatibility limits</a>${r.upstream?`<span class="note">upstream: <code>${esc(r.upstream)}</code></span>`:''}</div>`;
+    return `${paragraphs}<div class="compat-links">${files}<a href="${repo}/blob/main/tools/dspy_reference/features.json">tracking metadata</a><a href="${repo}#feature-map">README feature map</a><a href="${repo}#compatibility-limits">compatibility limits</a>${r.upstream?`<span class="note">upstream: <code>${esc(r.upstream)}</code></span>`:''}</div>`;
   };
   function render(){
     const q=search.value.trim().toLowerCase(),wanted=filter.value,wantedCategory=categoryFilter.value;
-    const visible=rows.filter(r=>(wantedCategory==='all'||r.category===wantedCategory)&&(wanted==='all'||r.status===wanted)&&(!q||[`dspy.${r.name}`,r.name,r.category,r.status,r.upstream,r.checks,...r.dszig].join(' ').toLowerCase().includes(q)));
+    const visible=rows.filter(r=>(wantedCategory==='all'||r.category===wantedCategory)&&(wanted==='all'||r.status===wanted)&&(!q||[`dspy.${r.name}`,r.name,r.category,r.status,r.upstream,r.checks,r.warning,...r.dszig].join(' ').toLowerCase().includes(q)));
     if(!visible.length){
       const emptyCategory=wantedCategory!=='all'&&!rows.some(r=>r.category===wantedCategory);
       const message=emptyCategory?`No tracked rows currently exist in ${wantedCategory}.`:'No matching features.';

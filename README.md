@@ -4753,7 +4753,9 @@ that are not already top-level aliases, from
 against DSPy-generated fixtures or oracles; `partial` means implemented with
 the limits in Compatibility limits; `missing` means not implemented. The
 metadata also carries the closest DSPy API reference category used by the web
-feature map.
+feature map. Partial rows include an explicit warning describing the
+unsupported or unverified surface.
+
 `dz-upstream` (also run by `tools/dspy_reference/check.sh`) fails when DSPy
 exports a name without a row or changes a source file a row was reviewed
 against (pinned by SHA-256), so a DSPy release shows exactly what to port.
@@ -4763,142 +4765,142 @@ The web compatibility matrix is generated from the same file with
 `uv run --locked export_feature_map.py ../../site/data/features.json`;
 `tools/dspy_reference/check.sh` verifies that the checked-in JSON is current.
 
-| DSPy 3.5.0 | Status | DSZig source | Equality checks | Replay benchmark (DSPy → DSZig) |
-|---|---|---|---|---|
-| `dspy.Adapter` (`adapters/base.py`) | partial | `adapter.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json | cases: 23 ms → 0.16 ms |
-| `dspy.AdapterParseError` (`utils/exceptions.py`) | partial | `adapter.zig` | error.AdapterParse outcome compared in suite cases | – |
-| `dspy.Audio` (`adapters/types/audio.py`) | partial | `audio.zig`, `media_download.zig` | native unit tests in audio.zig; encoded audio only (no decoding/transcoding); no committed DSPy oracle | – |
-| `dspy.AvatarOptimizer` (`teleprompt/avatar_optimizer.py`) | partial | `avatar_optimizer.zig`, `avatar.zig` | native unit tests in avatar.zig/avatar_optimizer.zig; no committed DSPy oracle (DSPy 3.5 constructor calls removed TypedPredictor) | – |
-| `dspy.BaseLM` (`clients/base_lm.py`) | partial | `lm.zig` | lm_response_oracle.py, request_schema_oracle.py | – |
-| `dspy.BaseModule` (`primitives/base_module.py`) | partial | `predict.zig` | named predictor discovery tests | – |
-| `dspy.BestOfN` (`predict/best_of_n.py`) | native | `best_of_n.zig` | behavior tests vs DSPy source | – |
-| `dspy.BetterTogether` (`teleprompt/bettertogether.py`) | partial | `better_together.zig`, `better_together_optimizers.zig` | native unit tests in better_together.zig, tests/behavior.zig; no committed DSPy oracle | – |
-| `dspy.BootstrapFewShot` (`teleprompt/bootstrap.py`) | native | `optimize.zig` | bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay | rag: 52 ms → 0.24 ms; dates: 116 ms → 0.43 ms; rag_react: 161 ms → 1.48 ms |
-| `dspy.BootstrapFewShotWithOptuna` (`teleprompt/teleprompt_optuna.py`) | partial | `bootstrap_optuna.zig`, `tpe.zig` | bootstrap_optuna_oracle.py, optuna_tpe.json | – |
-| `dspy.BootstrapFewShotWithRandomSearch` (`teleprompt/random_search.py`) | native | `optimize.zig` | suite replay candidates | dates_search: 346 ms → 1.37 ms |
-| `dspy.BootstrapFinetune` (`teleprompt/bootstrap_finetune.py`) | partial | `bootstrap_finetune.zig`, `bootstrap_finetune_data.zig`, `training.zig` | finetune-data tests in tests/behavior.zig and bootstrap_finetune_data.zig; no committed DSPy oracle | – |
-| `dspy.BootstrapRS` (`teleprompt/random_search.py`) | native | `optimize.zig` | alias of BootstrapFewShotWithRandomSearch | dates_search: 346 ms → 1.37 ms |
-| `dspy.BoundingBox` (`adapters/types/bounding_box.py`) | native | `bounding_box.zig` | bounding_box_oracle.py, bounding_box_identity_oracle.py | – |
-| `dspy.COPRO` (`teleprompt/copro_optimizer.py`) | native | `copro.zig` | suite replay candidates and scores | dates_copro: 368 ms → 1.14 ms |
-| `dspy.ChainOfThought` (`predict/chain_of_thought.py`) | native | `predict.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json | cases: 23 ms → 0.16 ms |
-| `dspy.ChatAdapter` (`adapters/chat_adapter.py`) | native | `adapter.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json | cases: 23 ms → 0.16 ms |
-| `dspy.Code` (`adapters/types/code.py`) | native | `code.zig` | code_oracle.py, code_identity_oracle.py | – |
-| `dspy.CodeExecutionError` (`primitives/code_interpreter.py`) | missing | – | – | – |
-| `dspy.CodeInterpreter` (`primitives/code_interpreter.py`) | missing | – | – | – |
-| `dspy.CodeInterpreterError` (`primitives/code_interpreter.py`) | missing | – | – | – |
-| `dspy.ColBERTv2` (`dsp/colbertv2.py`) | native | `colbertv2.zig` | colbertv2_oracle.py (81 HTTP requests) | – |
-| `dspy.Completions` (`primitives/prediction.py`) | partial | `predict.zig` | suite replay | – |
-| `dspy.ContextWindowExceededError` (`utils/exceptions.py`) | partial | `lm.zig` | – | – |
-| `dspy.DSPyError` (`utils/exceptions.py`) | partial | `lm.zig` | – | – |
-| `dspy.Embedder` (`clients/embedding.py`) | native | `embedder.zig` | embeddings_oracle.py | – |
-| `dspy.Embeddings` (`retrievers/embeddings.py`) | native | `embeddings.zig` | embeddings_oracle.py | – |
-| `dspy.EmbeddingsWithScores` (`retrievers/embeddings.py`) | native | `embeddings.zig` | embeddings_oracle.py | – |
-| `dspy.Ensemble` (`teleprompt/ensemble.py`) | native | `ensemble.zig` | ensemble.json | – |
-| `dspy.Evaluate` (`evaluate/evaluate.py`) | partial | `optimize.zig`, `parallel.zig` | bootstrap_rag_eval scores, suite replay (serial); `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig | rag: 52 ms → 0.24 ms; dates: 116 ms → 0.43 ms |
-| `dspy.Example` (`primitives/example.py`) | partial | `predict.zig` | suite replay | – |
-| `dspy.File` (`adapters/types/file.py`) | native | `file.zig` | file_oracle.py; borrowed media wire equality in file/adapter tests | media peak: 4.0x lower than DSPy at 1-32 MiB |
-| `dspy.FinalOutput` (`primitives/code_interpreter.py`) | missing | – | – | – |
-| `dspy.Flex` (`predict/flex/flex.py`) | missing | – | – | – |
-| `dspy.GEPA` (`teleprompt/gepa/gepa.py`) | partial | `gepa.zig` | gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay | dates_gepa: 264 ms → 1.64 ms |
-| `dspy.History` (`adapters/types/history.py`) | native | `history.zig` | react.json | – |
-| `dspy.Image` (`adapters/types/image.py`) | partial | `image.zig`, `media_download.zig` | native unit tests in image.zig; borrowed media wire equality in image/adapter tests; no committed DSPy oracle | media peak: 4.0x lower than DSPy at 1-32 MiB |
-| `dspy.InferRules` (`teleprompt/infer_rules.py`) | native | `infer_rules.zig` | infer_rules_oracle.py | – |
-| `dspy.InputField` (`signatures/field.py`) | partial | `signature.zig` | compile-fail cases, format_cases.json | – |
-| `dspy.InterpreterPool` (`primitives/interpreter_pool.py`) | missing | – | – | – |
-| `dspy.JSONAdapter` (`adapters/json_adapter.py`) | native | `adapter.zig`, `json_repair.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py | cases: 23 ms → 0.16 ms |
-| `dspy.KNN` (`predict/knn.py`) | native | `knn.zig` | knn_oracle.py | – |
-| `dspy.KNNFewShot` (`teleprompt/knn_fewshot.py`) | native | `knn_fewshot.zig` | knn_oracle.py | – |
-| `dspy.LM` (`clients/lm.py`) | partial | `lm.zig`, `http.zig`, `anthropic.zig`, `gemini.zig` | lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings | – |
-| `dspy.LMAuthError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMBillingError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMCollectionLimitError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMConfigurationError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMInvalidRequestError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMLockTimeoutError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMNotConfiguredError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMProviderError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMRateLimitError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMServerError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMStreamAssemblyError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMTimeoutError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMTransportError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMUnexpectedError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMUnsupportedFeatureError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LMUnsupportedModelError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | – |
-| `dspy.LabeledFewShot` (`teleprompt/vanilla.py`) | native | `optimize.zig` | golden tests | – |
-| `dspy.LocalInterpreter` (`primitives/local_interpreter.py`) | missing | – | – | – |
-| `dspy.MIPROv2` (`teleprompt/mipro_optimizer_v2.py`) | native | `mipro.zig`, `tpe.zig` | suite replay instructions and trial logs, optuna_tpe.json | dates_mipro: 396 ms → 1.56 ms; dates_mipro_aware: 211 ms → 0.85 ms |
-| `dspy.Module` (`primitives/module.py`) | partial | `predict.zig` | comptime program structs | – |
-| `dspy.MultiChainComparison` (`predict/multi_chain_comparison.py`) | native | `multi_chain_comparison.zig` | behavior tests vs DSPy source | – |
-| `dspy.OldField` (`signatures/field.py`) | missing | – | – | – |
-| `dspy.OldInputField` (`signatures/field.py`) | missing | – | – | – |
-| `dspy.OldOutputField` (`signatures/field.py`) | missing | – | – | – |
-| `dspy.OutputField` (`signatures/field.py`) | partial | `signature.zig` | compile-fail cases, format_cases.json | – |
-| `dspy.Parallel` (`predict/parallel.py`) | partial | `parallel.zig`, `parallel_state.zig` | parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`) | – |
-| `dspy.Predict` (`predict/predict.py`) | native | `predict.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json | cases: 23 ms → 0.16 ms |
-| `dspy.Prediction` (`primitives/prediction.py`) | partial | `predict.zig` | suite replay | – |
-| `dspy.Provider` (`clients/provider.py`) | missing | – | – | – |
-| `dspy.PythonInterpreter` (`primitives/python_interpreter.py`) | missing | – | – | – |
-| `dspy.RLM` (`predict/rlm.py`) | partial | `rlm.zig`, `bounded_python.zig`, `bounded_python_rlm.zig` | native unit tests in rlm.zig/bounded_python*.zig; caller-supplied runtime or a narrow bounded Python profile, not a general Python interpreter; no committed DSPy oracle | – |
-| `dspy.ReAct` (`predict/react.py`) | native | `react.zig`, `tool.zig` | react.json, refine_react_oracle.py, suite replay | rag_react: 161 ms → 1.48 ms |
-| `dspy.ReActV2` (`predict/react_v2.py`) | missing | – | – | – |
-| `dspy.Reasoning` (`adapters/types/reasoning.py`) | native | `reasoning.zig` | reasoning_identity_oracle.py | – |
-| `dspy.Refine` (`predict/refine.py`) | native | `refine.zig` | refine_oracle.py | – |
-| `dspy.Retrieve` (`retrievers/retrieve.py`) | native | `predict.zig` | bootstrap_rag.json, suite replay | rag: 52 ms → 0.24 ms |
-| `dspy.SIMBA` (`teleprompt/simba.py`) | native | `simba.zig`, `nprandom.zig` | simba.json (serial and native-pool rollouts), suite replay train scores | dates_simba: 282 ms → 2.10 ms |
-| `dspy.SandboxSerializable` (`primitives/sandbox_serializable.py`) | missing | – | – | – |
-| `dspy.Signature` (`signatures/signature.py`) | partial | `signature.zig` | compile-fail cases, format_cases.json, nested.json | – |
-| `dspy.SignatureMeta` (`signatures/signature.py`) | partial | `signature.zig` | comptime signatures | – |
-| `dspy.Tool` (`adapters/types/tool.py`) | native | `tool.zig` | react.json, tool_argument_repair_oracle.py | – |
-| `dspy.ToolCallResults` (`adapters/types/tool.py`) | native | `tool.zig` | react.json | – |
-| `dspy.ToolCalls` (`adapters/types/tool.py`) | native | `tool.zig` | react.json | – |
-| `dspy.TrainingJob` (`clients/provider.py`) | partial | `training.zig` | native unit tests in training.zig; OpenAI jobs only; no committed DSPy oracle | – |
-| `dspy.TwoStepAdapter` (`adapters/two_step_adapter.py`) | native | `adapter.zig` | two_step_oracle.py | – |
-| `dspy.Type` (`adapters/types/base_type.py`) | partial | `types.zig` | nested.json | – |
-| `dspy.XMLAdapter` (`adapters/xml_adapter.py`) | native | `xml.zig`, `xml_schema.zig` | xml.json | cases: 23 ms → 0.16 ms |
-| `dspy.asyncify` (`utils/asyncify.py`) | missing | – | – | – |
-| `dspy.bootstrap_trace_data` (`teleprompt/bootstrap_trace.py`) | partial | `bootstrap_trace.zig` | trace-bootstrap tests in tests/behavior.zig; no committed DSPy oracle | – |
-| `dspy.configure` (`dsp/utils/settings.py`) | partial | `predict.zig` | explicit Context instead of global settings | – |
-| `dspy.configure_cache` (`clients/__init__.py`) | partial | `cache.zig`, `request_cache.zig` | cache tests | – |
-| `dspy.configure_dspy_loggers` (`utils/logging_utils.py`) | missing | – | – | – |
-| `dspy.context` (–) | partial | `predict.zig` | explicit Context | – |
-| `dspy.disable_litellm_logging` (`clients/__init__.py`) | missing | – | no litellm | – |
-| `dspy.disable_logging` (`utils/logging_utils.py`) | missing | – | – | – |
-| `dspy.enable_litellm_logging` (`clients/__init__.py`) | missing | – | no litellm | – |
-| `dspy.enable_logging` (`utils/logging_utils.py`) | missing | – | – | – |
-| `dspy.ensure_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | – |
-| `dspy.evaluate.CompleteAndGrounded` (`evaluate/auto_evaluation.py`) | missing | – | – | – |
-| `dspy.evaluate.EM` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – |
-| `dspy.evaluate.EvaluationResult` (`evaluate/evaluate.py`) | partial | `optimize.zig`, `bootstrap_trace.zig` | bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py; native aggregate and detailed rows are separate types, not the complete Python Prediction subclass API | – |
-| `dspy.evaluate.SemanticF1` (`evaluate/auto_evaluation.py`) | missing | – | – | – |
-| `dspy.evaluate.answer_exact_match` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – |
-| `dspy.evaluate.answer_passage_match` (`evaluate/metrics.py`) | native | `metrics.zig`, `dpr.zig` | answer_metrics_oracle.py | – |
-| `dspy.evaluate.normalize_text` (`evaluate/metrics.py`) | native | `metrics.zig`, `ensemble.zig`, `unicode.zig` | answer_metrics_oracle.py, exhaustive Unicode normalization oracle | – |
-| `dspy.experimental.Choice` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | – |
-| `dspy.experimental.Citations` (`adapters/types/citation.py`) | partial | `citation.zig` | citation_oracle.py, request_schema_oracle.py, gepa_restart_oracle.py; finite passing observations do not establish complete Citations parity | – |
-| `dspy.experimental.Document` (`adapters/types/document.py`) | partial | `document.zig` | native unit tests in document.zig; no provider-native citation marking or Python DocumentPart object interface | – |
-| `dspy.experimental.Noul` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | – |
-| `dspy.experimental.ReAnchor` (`teleprompt/reanchor/reanchor.py`) | partial | `reanchor.zig` | native unit tests in reanchor.zig; no committed DSPy oracle; decimal and arbitrary-precision evidence values are not implemented | – |
-| `dspy.experimental.Score` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | – |
-| `dspy.infer_prefix` (`signatures/signature.py`) | partial | `signature.zig` | format_cases.json | – |
-| `dspy.inspect_history` (`clients/base_lm.py`) | native | `history_log.zig`, `lm_history.zig` | DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig) | – |
-| `dspy.is_retryable_lm_error` (`utils/exceptions.py`) | partial | `http.zig` | transport retry tests | – |
-| `dspy.load` (`utils/saving.py`) | native | `state.zig` | check_artifact.py (DSPy loads and re-saves DSZig artifacts) | – |
-| `dspy.load_settings` (`dsp/utils/settings.py`) | missing | – | – | – |
-| `dspy.majority` (`predict/aggregation.py`) | native | `ensemble.zig` | ensemble.json | – |
-| `dspy.make_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | – |
-| `dspy.resolve_interpreter_factory` (`primitives/code_interpreter.py`) | missing | – | – | – |
-| `dspy.settings` (–) | partial | `predict.zig` | explicit Context | – |
-| `dspy.streamify` (`streaming/streamify.py`) | partial | `predict_stream.zig`, `async_stream.zig`, `openai_stream.zig`, `chat_stream_listener.zig`, `json_stream_listener.zig`, `xml_stream_listener.zig`, `stream_status.zig` | native unit tests in predict_stream.zig/async_stream.zig and the stream listeners; no committed DSPy oracle | – |
-| `dspy.streaming.StatusMessage` (`streaming/messages.py`) | partial | `stream_status.zig` | native unit tests in stream_status.zig; no committed DSPy oracle | – |
-| `dspy.streaming.StatusMessageProvider` (`streaming/messages.py`) | partial | `stream_status.zig` | native unit tests in stream_status.zig; default tool-only provider only, no complete Python provider class API | – |
-| `dspy.streaming.StreamListener` (`streaming/streaming_listener.py`) | partial | `predict_stream.zig`, `chat_stream_listener.zig`, `json_stream_listener.zig`, `xml_stream_listener.zig` | native unit tests in predict_stream.zig and stream listeners; no committed DSPy oracle | – |
-| `dspy.streaming.StreamResponse` (`streaming/messages.py`) | partial | `async_stream.zig`, `predict_stream.zig` | native AsyncProgram event union and synchronous stream fragments; not the complete Python StreamResponse object API | – |
-| `dspy.streaming.apply_sync_streaming` (`streaming/streamify.py`) | missing | – | – | – |
-| `dspy.streaming.streaming_response` (`streaming/streamify.py`) | missing | – | – | – |
-| `dspy.syncify` (`utils/syncify.py`) | missing | – | – | – |
-| `dspy.track_usage` (–) | partial | `usage_tracker.zig`, `lm_usage.zig` | native unit tests in usage_tracker.zig; no committed DSPy oracle | – |
+| DSPy 3.5.0 | Status | DSZig source | Equality checks | Warning / limit | Replay benchmark (DSPy → DSZig) |
+|---|---|---|---|---|---|
+| `dspy.Adapter` (`adapters/base.py`) | partial | `adapter.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json | Only the built-in Chat, JSON, XML and TwoStep adapter kinds are available. Arbitrary Python Adapter subclasses and adapter instance callbacks are not supported; custom formatting or parsing behavior must be ported explicitly. | cases: 23 ms → 0.16 ms |
+| `dspy.AdapterParseError` (`utils/exceptions.py`) | partial | `adapter.zig` | error.AdapterParse outcome compared in suite cases | Parse failures surface as Zig error.AdapterParse, not a Python exception object. There is no Python exception hierarchy, traceback, chaining, or exact formatted message; code that inspects those details must map the native error explicitly. | – |
+| `dspy.Audio` (`adapters/types/audio.py`) | partial | `audio.zig`, `media_download.zig` | native unit tests in audio.zig; encoded audio only (no decoding/transcoding); no committed DSPy oracle | Only already-encoded audio bytes, data URIs, files and URLs are supported. Constructors do not decode, sniff or transcode audio, so convert raw PCM or unsupported codecs yourself; there is no committed direct DSPy oracle for this type. | – |
+| `dspy.AvatarOptimizer` (`teleprompt/avatar_optimizer.py`) | partial | `avatar_optimizer.zig`, `avatar.zig` | native unit tests in avatar.zig/avatar_optimizer.zig; no committed DSPy oracle (DSPy 3.5 constructor calls removed TypedPredictor) | DSPy 3.5.0's own AvatarOptimizer constructor is broken because it calls the removed TypedPredictor, so there is no executable upstream oracle. DSZig follows the unchanged methods with Predict as comparator, but uses explicit randomness, serial examples and native capacity/ownership boundaries. | – |
+| `dspy.BaseLM` (`clients/base_lm.py`) | partial | `lm.zig` | lm_response_oracle.py, request_schema_oracle.py | The usable surface is DSZig's native LM interface rather than Python BaseLM subclassing. Python-style inheritance, mutable runtime attributes, engine/asynchronous-engine introspection and exact copy/history object semantics are absent or represented natively; custom providers must implement the native vtable. | – |
+| `dspy.BaseModule` (`primitives/base_module.py`) | partial | `predict.zig` | named predictor discovery tests | Programs are plain typed Zig structs rather than Python BaseModule subclasses. Supported native shapes get predictor discovery and compilation, but dynamic attribute mutation, arbitrary Python object graphs and exact deepcopy semantics are unavailable. | – |
+| `dspy.BestOfN` (`predict/best_of_n.py`) | native | `best_of_n.zig` | behavior tests vs DSPy source, module_fuzz.py | – | – |
+| `dspy.BetterTogether` (`teleprompt/bettertogether.py`) | partial | `better_together.zig`, `better_together_optimizers.zig` | native unit tests in better_together.zig, tests/behavior.zig; no committed DSPy oracle | Implemented optimizers can be composed for compatible typed native programs and teachers. There is no direct DSPy differential oracle; arbitrary Python callables, dynamic teacher objects, callback training facades, unimplemented providers and optimizer combinations are outside the supported surface. | – |
+| `dspy.BootstrapFewShot` (`teleprompt/bootstrap.py`) | native | `optimize.zig` | bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py | – | rag: 52 ms → 0.24 ms; dates: 116 ms → 0.43 ms; rag_react: 161 ms → 1.48 ms |
+| `dspy.BootstrapFewShotWithOptuna` (`teleprompt/teleprompt_optuna.py`) | partial | `bootstrap_optuna.zig`, `tpe.zig` | bootstrap_optuna_oracle.py, optuna_tpe.json | The port covers Optuna's independent integer TPE path, not categorical or multivariate search. A known integer logarithm-rounding discrepancy can select a different candidate, so validate optimization-sensitive experiments against DSPy before relying on exact candidate identity. | – |
+| `dspy.BootstrapFewShotWithRandomSearch` (`teleprompt/random_search.py`) | native | `optimize.zig` | suite replay candidates, module_fuzz.py | – | dates_search: 346 ms → 1.37 ms |
+| `dspy.BootstrapFinetune` (`teleprompt/bootstrap_finetune.py`) | partial | `bootstrap_finetune.zig`, `bootstrap_finetune_data.zig`, `training.zig` | finetune-data tests in tests/behavior.zig and bootstrap_finetune_data.zig; no committed DSPy oracle | Only bounded OpenAI supervised fine-tuning jobs are implemented. Other providers and job types, arbitrary Python training callbacks, dynamic teacher objects and direct DSPy oracle coverage are absent; jobs use startup-provisioned native resources and must join before the student changes. | – |
+| `dspy.BootstrapRS` (`teleprompt/random_search.py`) | native | `optimize.zig` | alias of BootstrapFewShotWithRandomSearch | – | dates_search: 346 ms → 1.37 ms |
+| `dspy.BoundingBox` (`adapters/types/bounding_box.py`) | native | `bounding_box.zig` | bounding_box_oracle.py, bounding_box_identity_oracle.py | – | – |
+| `dspy.COPRO` (`teleprompt/copro_optimizer.py`) | native | `copro.zig` | suite replay candidates and scores, module_fuzz.py | – | dates_copro: 368 ms → 1.14 ms |
+| `dspy.ChainOfThought` (`predict/chain_of_thought.py`) | native | `predict.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py | – | cases: 23 ms → 0.16 ms |
+| `dspy.ChatAdapter` (`adapters/chat_adapter.py`) | native | `adapter.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py | – | cases: 23 ms → 0.16 ms |
+| `dspy.Code` (`adapters/types/code.py`) | native | `code.zig` | code_oracle.py, code_identity_oracle.py | – | – |
+| `dspy.CodeExecutionError` (`primitives/code_interpreter.py`) | missing | – | – | – | – |
+| `dspy.CodeInterpreter` (`primitives/code_interpreter.py`) | missing | – | – | – | – |
+| `dspy.CodeInterpreterError` (`primitives/code_interpreter.py`) | missing | – | – | – | – |
+| `dspy.ColBERTv2` (`dsp/colbertv2.py`) | native | `colbertv2.zig` | colbertv2_oracle.py (81 HTTP requests) | – | – |
+| `dspy.Completions` (`primitives/prediction.py`) | partial | `predict.zig` | suite replay | Multiple completions are available as typed rows through Prediction.completions, not as a dynamic dict-like dspy.Completions object. Python indexing, dot access, mutation and exact object semantics are absent. | – |
+| `dspy.ContextWindowExceededError` (`utils/exceptions.py`) | partial | `lm.zig` | context-length classification tests in lm.zig and gemini.zig | Recognized context-length failures surface as distinct error.ContextWindowExceeded. It is still a Zig error rather than a Python exception object, and unrecognized provider-specific overflow shapes collapse to error.LMFailure. | – |
+| `dspy.DSPyError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.Embedder` (`clients/embedding.py`) | native | `embedder.zig` | embeddings_oracle.py | – | – |
+| `dspy.Embeddings` (`retrievers/embeddings.py`) | native | `embeddings.zig` | embeddings_oracle.py | – | – |
+| `dspy.EmbeddingsWithScores` (`retrievers/embeddings.py`) | native | `embeddings.zig` | embeddings_oracle.py | – | – |
+| `dspy.Ensemble` (`teleprompt/ensemble.py`) | native | `ensemble.zig` | ensemble.json | – | – |
+| `dspy.Evaluate` (`evaluate/evaluate.py`) | partial | `optimize.zig`, `parallel.zig` | bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig | Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration. | rag: 52 ms → 0.24 ms; dates: 116 ms → 0.43 ms |
+| `dspy.Example` (`primitives/example.py`) | partial | `predict.zig` | suite replay | Examples are record values with explicit input keys for training and evaluation. Python's dynamic dictionary/dot-access object model and complete helper/copy semantics are not reproduced. | – |
+| `dspy.File` (`adapters/types/file.py`) | native | `file.zig` | file_oracle.py | – | media peak: 4.0x lower than DSPy at 1-32 MiB |
+| `dspy.FinalOutput` (`primitives/code_interpreter.py`) | missing | – | – | – | – |
+| `dspy.Flex` (`predict/flex/flex.py`) | missing | – | – | – | – |
+| `dspy.GEPA` (`teleprompt/gepa/gepa.py`) | partial | `gepa.zig` | gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py | Reflective evolution, merge, seeding and native-pool rollouts are oracle-tested for supported record-style programs. Flex code components are unsupported; arbitrary dynamic Python metric/feedback objects and exact behavior outside the tested LM-output paths must be validated before use. | dates_gepa: 264 ms → 1.64 ms |
+| `dspy.History` (`adapters/types/history.py`) | native | `history.zig` | react.json | – | – |
+| `dspy.Image` (`adapters/types/image.py`) | partial | `image.zig`, `media_download.zig` | native unit tests in image.zig; no committed DSPy oracle | Images can be URLs, data URIs or caller-supplied encoded bytes. Constructors do not decode pixels, inspect image validity or fetch implicitly; explicit I/O helpers are required, and there is no committed direct DSPy oracle for this type. | media peak: 4.0x lower than DSPy at 1-32 MiB |
+| `dspy.InferRules` (`teleprompt/infer_rules.py`) | native | `infer_rules.zig` | infer_rules_oracle.py | – | – |
+| `dspy.InputField` (`signatures/field.py`) | partial | `signature.zig` | compile-fail cases, format_cases.json | Input metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions. | – |
+| `dspy.InterpreterPool` (`primitives/interpreter_pool.py`) | missing | – | – | – | – |
+| `dspy.JSONAdapter` (`adapters/json_adapter.py`) | native | `adapter.zig`, `json_repair.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py | – | cases: 23 ms → 0.16 ms |
+| `dspy.KNN` (`predict/knn.py`) | native | `knn.zig` | knn_oracle.py | – | – |
+| `dspy.KNNFewShot` (`teleprompt/knn_fewshot.py`) | native | `knn_fewshot.zig` | knn_oracle.py | – | – |
+| `dspy.LM` (`clients/lm.py`) | partial | `lm.zig`, `http.zig`, `anthropic.zig`, `gemini.zig` | wire_fuzz.py, lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings | OpenAI Chat Completions and Responses are the only provider paths with hosted transcript evidence. Anthropic and Gemini have native loopback evidence but no hosted recordings, so provider edge behavior can diverge; LiteLLM model routing, implicit global configuration, Python exception classes and some provider-specific keyword behavior are not reproduced. | – |
+| `dspy.LMAuthError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMBillingError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMCollectionLimitError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMConfigurationError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMError` (`utils/exceptions.py`) | partial | `lm.zig` | Zig error set, not Python exception classes | Only the broad error.LMFailure category is stable across providers. Most provider-specific causes are flattened after retry/classification, and there is no Python exception object, message hierarchy, traceback or isinstance behavior. | – |
+| `dspy.LMInvalidRequestError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMLockTimeoutError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMNotConfiguredError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMProviderError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMRateLimitError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMServerError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMStreamAssemblyError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMTimeoutError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMTransportError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMUnexpectedError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LMUnsupportedFeatureError` (`utils/exceptions.py`) | partial | `adapter.zig`, `message_content.zig` | native unsupported-feature tests in adapter.zig and message_content.zig | A limited error.UnsupportedFeature exists for unsupported tool-call or media wire features. Many other unsupported model or provider-feature cases still collapse to error.LMFailure, and there is no Python exception object or hierarchy. | – |
+| `dspy.LMUnsupportedModelError` (`utils/exceptions.py`) | missing | – | – | – | – |
+| `dspy.LabeledFewShot` (`teleprompt/vanilla.py`) | native | `optimize.zig` | golden tests | – | – |
+| `dspy.LocalInterpreter` (`primitives/local_interpreter.py`) | missing | – | – | – | – |
+| `dspy.MIPROv2` (`teleprompt/mipro_optimizer_v2.py`) | native | `mipro.zig`, `tpe.zig` | suite replay instructions and trial logs, optuna_tpe.json, module_fuzz.py | – | dates_mipro: 396 ms → 1.56 ms; dates_mipro_aware: 211 ms → 0.85 ms |
+| `dspy.Module` (`primitives/module.py`) | partial | `predict.zig` | comptime program structs | Native modules are typed structs with a forward method and explicit Context. Python Module subclassing, dynamic attributes, arbitrary mutation, exact copy/deepcopy behavior and runtime monkey-patching are not available. | – |
+| `dspy.MultiChainComparison` (`predict/multi_chain_comparison.py`) | native | `multi_chain_comparison.zig` | behavior tests vs DSPy source, module_fuzz.py | – | – |
+| `dspy.OldField` (`signatures/field.py`) | missing | – | – | – | – |
+| `dspy.OldInputField` (`signatures/field.py`) | missing | – | – | – | – |
+| `dspy.OldOutputField` (`signatures/field.py`) | missing | – | – | – | – |
+| `dspy.OutputField` (`signatures/field.py`) | partial | `signature.zig` | compile-fail cases, format_cases.json | Output metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions. | – |
+| `dspy.Parallel` (`predict/parallel.py`) | partial | `parallel.zig`, `parallel_state.zig` | parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; concurrency_fuzz.py; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`) | Parallel execution is a bounded native thread pool with typed tasks and explicit contexts. Python callback objects, progress bars, SIGINT behavior, thread-local settings and unbounded attempts are absent; callers must provision capacity and every forward joins before storage is reused. | – |
+| `dspy.Predict` (`predict/predict.py`) | native | `predict.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py | – | cases: 23 ms → 0.16 ms |
+| `dspy.Prediction` (`primitives/prediction.py`) | partial | `predict.zig` | suite replay | Predictions preserve typed/record fields, completion rows, usage and trace metadata needed by programs. They are not dynamic Python Example subclasses: Python operators, arbitrary attribute mutation, exact repr/copy semantics and completion object behavior are absent. | – |
+| `dspy.Provider` (`clients/provider.py`) | missing | – | – | – | – |
+| `dspy.PythonInterpreter` (`primitives/python_interpreter.py`) | missing | – | – | – | – |
+| `dspy.RLM` (`predict/rlm.py`) | partial | `rlm.zig`, `bounded_python.zig`, `bounded_python_rlm.zig` | native unit tests in rlm.zig/bounded_python*.zig; caller-supplied runtime or a narrow bounded Python profile, not a general Python interpreter; no committed DSPy oracle | CustomRLM supports a trusted caller-supplied runtime or a narrow bounded Python profile. It is not a general Python interpreter or sandbox, cannot import packages or DSPy inside the bounded guest, and does not execute arbitrary model code unless the supplied runtime does; callers remain responsible for runtime time and memory limits. | – |
+| `dspy.ReAct` (`predict/react.py`) | native | `react.zig`, `tool.zig` | react.json, refine_react_oracle.py, suite replay, module_fuzz.py | – | rag_react: 161 ms → 1.48 ms |
+| `dspy.ReActV2` (`predict/react_v2.py`) | missing | – | – | – | – |
+| `dspy.Reasoning` (`adapters/types/reasoning.py`) | native | `reasoning.zig` | reasoning_identity_oracle.py | – | – |
+| `dspy.Refine` (`predict/refine.py`) | native | `refine.zig` | refine_oracle.py, module_fuzz.py | – | – |
+| `dspy.Retrieve` (`retrievers/retrieve.py`) | native | `predict.zig` | bootstrap_rag.json, suite replay | – | rag: 52 ms → 0.24 ms |
+| `dspy.SIMBA` (`teleprompt/simba.py`) | native | `simba.zig`, `nprandom.zig` | simba.json (serial and native-pool rollouts), suite replay train scores, module_fuzz.py | – | dates_simba: 282 ms → 2.10 ms |
+| `dspy.SandboxSerializable` (`primitives/sandbox_serializable.py`) | missing | – | – | – | – |
+| `dspy.Signature` (`signatures/signature.py`) | partial | `signature.zig` | compile-fail cases, format_cases.json, nested.json | Signatures are static Zig types checked at compile time. Dynamic signature creation, inheritance, mutation and Python annotation objects are unsupported; runtime-generated signatures must be generated as Zig types outside the running program. | – |
+| `dspy.SignatureMeta` (`signatures/signature.py`) | partial | `signature.zig` | comptime signatures | There is no Python-style runtime metaclass. Signature construction and validation happen through Zig comptime types, so direct SignatureMeta introspection, mutation and dynamic class creation are unavailable. | – |
+| `dspy.Tool` (`adapters/types/tool.py`) | native | `tool.zig` | react.json, tool_argument_repair_oracle.py | – | – |
+| `dspy.ToolCallResults` (`adapters/types/tool.py`) | native | `tool.zig` | react.json | – | – |
+| `dspy.ToolCalls` (`adapters/types/tool.py`) | native | `tool.zig` | react.json | – | – |
+| `dspy.TrainingJob` (`clients/provider.py`) | partial | `training.zig` | native unit tests in training.zig; OpenAI jobs only; no committed DSPy oracle | Only bounded OpenAI supervised fine-tuning jobs are implemented. Other providers/job types, arbitrary Python callback facades and direct DSPy oracle coverage are absent; jobs require startup-provisioned native resources and explicit join/cancel handling. | – |
+| `dspy.TwoStepAdapter` (`adapters/two_step_adapter.py`) | native | `adapter.zig` | two_step_oracle.py | – | – |
+| `dspy.Type` (`adapters/types/base_type.py`) | partial | `types.zig` | nested.json | Static nested Zig types receive DSPy/Pydantic-style schemas and lax validation. Arbitrary Python classes, runtime-created types, complete object identity and Pydantic's exact exception objects/messages are outside the supported surface. | – |
+| `dspy.XMLAdapter` (`adapters/xml_adapter.py`) | native | `xml.zig`, `xml_schema.zig` | xml.json, adapter_fuzz.py | – | cases: 23 ms → 0.16 ms |
+| `dspy.asyncify` (`utils/asyncify.py`) | missing | – | – | – | – |
+| `dspy.bootstrap_trace_data` (`teleprompt/bootstrap_trace.py`) | partial | `bootstrap_trace.zig` | trace-bootstrap tests in tests/behavior.zig; no committed DSPy oracle | Trace collection works for supported native programs and metrics, including fallback rows. There is no committed direct DSPy oracle for this helper; Python exception reconstruction, arbitrary object traces and exact failure text are not reproduced. | – |
+| `dspy.configure` (`dsp/utils/settings.py`) | partial | `predict.zig` | explicit Context instead of global settings | There is no global mutable DSPy settings object. Configuration is explicit through Context and must be passed through calls; code relying on ambient DSPy settings, context managers or thread-local state must be ported. | – |
+| `dspy.configure_cache` (`clients/__init__.py`) | partial | `cache.zig`, `request_cache.zig` | cache tests | Caching is the explicit in-memory CachedLM wrapper with DSZig's JSON persistence. DSPy's diskcache storage format, key hashing, global cache configuration and exact eviction/config knobs are not shared. | – |
+| `dspy.configure_dspy_loggers` (`utils/logging_utils.py`) | missing | – | – | – | – |
+| `dspy.context` (–) | partial | `predict.zig` | explicit Context | There is no ambient DSPy context manager. Native Context is passed explicitly and carries allocator, LM, adapter, retriever, trace, callbacks and related state; code depending on thread-local or global implicit state must be ported. | – |
+| `dspy.disable_litellm_logging` (`clients/__init__.py`) | missing | – | no litellm | – | – |
+| `dspy.disable_logging` (`utils/logging_utils.py`) | missing | – | – | – | – |
+| `dspy.enable_litellm_logging` (`clients/__init__.py`) | missing | – | no litellm | – | – |
+| `dspy.enable_logging` (`utils/logging_utils.py`) | missing | – | – | – | – |
+| `dspy.ensure_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | Validation is compile-time for static Zig signature types. It cannot accept or validate runtime-created Python signature classes or dynamic strings. | – |
+| `dspy.evaluate.CompleteAndGrounded` (`evaluate/auto_evaluation.py`) | missing | – | – | – | – |
+| `dspy.evaluate.EM` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – | – |
+| `dspy.evaluate.EvaluationResult` (`evaluate/evaluate.py`) | partial | `optimize.zig`, `bootstrap_trace.zig` | bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py; native aggregate and detailed rows are separate types, not the complete Python Prediction subclass API | Evaluation score, totals and rows exist, but aggregate and detailed row representations are separate native types rather than one Python Prediction subclass. Exact Python object behavior, result tuple shapes and repr semantics are absent. | – |
+| `dspy.evaluate.SemanticF1` (`evaluate/auto_evaluation.py`) | missing | – | – | – | – |
+| `dspy.evaluate.answer_exact_match` (`evaluate/metrics.py`) | native | `metrics.zig` | answer_metrics_oracle.py | – | – |
+| `dspy.evaluate.answer_passage_match` (`evaluate/metrics.py`) | native | `metrics.zig`, `dpr.zig` | answer_metrics_oracle.py | – | – |
+| `dspy.evaluate.normalize_text` (`evaluate/metrics.py`) | native | `metrics.zig`, `ensemble.zig`, `unicode.zig` | answer_metrics_oracle.py, exhaustive Unicode normalization oracle | – | – |
+| `dspy.experimental.Choice` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | Static compile-time Choice declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled. | – |
+| `dspy.experimental.Citations` (`adapters/types/citation.py`) | partial | `citation.zig` | citation_oracle.py, request_schema_oracle.py, gepa_restart_oracle.py; finite passing observations do not establish complete Citations parity | Citation models and provider/schema behavior pass finite oracle cases, but unsupported Decimal, bytearray and dynamic-model rows remain. Complete Python object identity, mutation and citation behavior are not proven. | – |
+| `dspy.experimental.Document` (`adapters/types/document.py`) | partial | `document.zig` | native unit tests in document.zig; no provider-native citation marking or Python DocumentPart object interface | Documents serialize as canonical text/PDF content parts. Provider-native citation marking and the mutable Python DocumentPart object interface are absent; PDF bytes are checked at formatting time rather than construction time. | – |
+| `dspy.experimental.Noul` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | Static compile-time Noul declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled. | – |
+| `dspy.experimental.ReAnchor` (`teleprompt/reanchor/reanchor.py`) | partial | `reanchor.zig` | native unit tests in reanchor.zig; no committed DSPy oracle; decimal and arbitrary-precision evidence values are not implemented | Calibration is implemented for supported numeric evidence and cached-LM setups. Decimal and arbitrary-precision evidence values are unsupported, there is no committed direct DSPy oracle, and cache/evaluator wiring mistakes can make calibration invalid or fail. | – |
+| `dspy.experimental.Score` (`adapters/types/decision.py`) | partial | `decision.zig`, `decision_evidence.zig` | decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction | Static compile-time Score declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled. | – |
+| `dspy.infer_prefix` (`signatures/signature.py`) | partial | `signature.zig` | format_cases.json | The prefix algorithm matches tested DSPy cases, but it is comptime-only in Zig. Runtime-generated field names cannot be passed to it unless they are generated into Zig source or handled by a separate runtime port. | – |
+| `dspy.inspect_history` (`clients/base_lm.py`) | native | `history_log.zig`, `lm_history.zig` | DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig) | – | – |
+| `dspy.is_retryable_lm_error` (`utils/exceptions.py`) | partial | `http.zig` | transport retry tests | Native retry policy classifies transport failures and HTTP 429/5xx statuses, not Python exception instances. Provider-specific exception subclasses, retry_after metadata and exact upstream isinstance behavior are unavailable. | – |
+| `dspy.load` (`utils/saving.py`) | native | `state.zig` | check_artifact.py (DSPy loads and re-saves DSZig artifacts) | – | – |
+| `dspy.load_settings` (`dsp/utils/settings.py`) | missing | – | – | – | – |
+| `dspy.majority` (`predict/aggregation.py`) | native | `ensemble.zig` | ensemble.json | – | – |
+| `dspy.make_signature` (`signatures/signature.py`) | partial | `signature.zig` | comptime | Signatures can be composed only from comptime-known Zig type and field metadata. Runtime strings, dynamic field additions and Python-style mutable signature classes are unsupported. | – |
+| `dspy.resolve_interpreter_factory` (`primitives/code_interpreter.py`) | missing | – | – | – | – |
+| `dspy.settings` (–) | partial | `predict.zig` | explicit Context | There is no global settings singleton. Native code must pass explicit Context state; code that reads or mutates dspy.settings globally, or relies on thread-local overrides, must be ported. | – |
+| `dspy.streamify` (`streaming/streamify.py`) | partial | `predict_stream.zig`, `async_stream.zig`, `openai_stream.zig`, `chat_stream_listener.zig`, `json_stream_listener.zig`, `xml_stream_listener.zig`, `stream_status.zig` | native unit tests in predict_stream.zig/async_stream.zig and the stream listeners; no committed DSPy oracle | Supported Predict-style programs can stream typed field fragments, status messages and a final prediction through native synchronous/asynchronous APIs. This is not a Python async-generator object; exact StreamResponse objects, arbitrary module-graph behavior and direct DSPy oracle coverage are incomplete. | – |
+| `dspy.streaming.StatusMessage` (`streaming/messages.py`) | partial | `stream_status.zig` | native unit tests in stream_status.zig; no committed DSPy oracle | Status messages carry the native prefix/text/suffix data used by streaming. Python object behavior, exact formatting and serialization are not oracle-tested beyond native unit coverage. | – |
+| `dspy.streaming.StatusMessageProvider` (`streaming/messages.py`) | partial | `stream_status.zig` | native unit tests in stream_status.zig; default tool-only provider only, no complete Python provider class API | Only the default tool-focused native provider hook is implemented. Python subclassing, dynamic provider registration and the complete provider class API are absent. | – |
+| `dspy.streaming.StreamListener` (`streaming/streaming_listener.py`) | partial | `predict_stream.zig`, `chat_stream_listener.zig`, `json_stream_listener.zig`, `xml_stream_listener.zig` | native unit tests in predict_stream.zig and stream listeners; no committed DSPy oracle | Bounded Chat/JSON/XML field listeners route supported output fields. They are static native configurations rather than Python listener subclasses; callers must provision buffers, handle reuse rules and accept unsupported-field errors. | – |
+| `dspy.streaming.StreamResponse` (`streaming/messages.py`) | partial | `async_stream.zig`, `predict_stream.zig` | native AsyncProgram event union and synchronous stream fragments; not the complete Python StreamResponse object API | Native fragments carry predictor, field, chunk text and last-chunk information, but through DSZig's event/fragment types rather than the Python dataclass. Exact object identity, mutation and helper behavior are absent. | – |
+| `dspy.streaming.apply_sync_streaming` (`streaming/streamify.py`) | missing | – | – | – | – |
+| `dspy.streaming.streaming_response` (`streaming/streamify.py`) | missing | – | – | – | – |
+| `dspy.syncify` (`utils/syncify.py`) | missing | – | – | – | – |
+| `dspy.track_usage` (–) | partial | `usage_tracker.zig`, `lm_usage.zig` | native unit tests in usage_tracker.zig; no committed DSPy oracle | Usage tracking aggregates supported LM usage graphs in native storage. SDK counter validation, complete Python object identity, arbitrary mutable graph semantics and direct DSPy oracle coverage are incomplete; shared mutable input graphs still need external synchronization. | – |
 
 
 ## Observability

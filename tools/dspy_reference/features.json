@@ -18,7 +18,8 @@
     "cases"
    ],
    "upstream": "adapters/base.py",
-   "sha256": "4e20ca50ade5398425e5786fcc0b4f9bfd34f7c81b3caa3463291ae3416fc56a"
+   "sha256": "4e20ca50ade5398425e5786fcc0b4f9bfd34f7c81b3caa3463291ae3416fc56a",
+   "warning": "Only the built-in Chat, JSON, XML and TwoStep adapter kinds are available. Arbitrary Python Adapter subclasses and adapter instance callbacks are not supported; custom formatting or parsing behavior must be ported explicitly."
   },
   {
    "name": "AdapterParseError",
@@ -30,7 +31,8 @@
    "checks": "error.AdapterParse outcome compared in suite cases",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Parse failures surface as Zig error.AdapterParse, not a Python exception object. There is no Python exception hierarchy, traceback, chaining, or exact formatted message; code that inspects those details must map the native error explicitly."
   },
   {
    "name": "Audio",
@@ -43,7 +45,8 @@
    "checks": "native unit tests in audio.zig; encoded audio only (no decoding/transcoding); no committed DSPy oracle",
    "bench": [],
    "upstream": "adapters/types/audio.py",
-   "sha256": "4969bbedcd0513f0a947b9919b5d547d9d0aaf5b1a0fc82bf978cdf4b9d9a59f"
+   "sha256": "4969bbedcd0513f0a947b9919b5d547d9d0aaf5b1a0fc82bf978cdf4b9d9a59f",
+   "warning": "Only already-encoded audio bytes, data URIs, files and URLs are supported. Constructors do not decode, sniff or transcode audio, so convert raw PCM or unsupported codecs yourself; there is no committed direct DSPy oracle for this type."
   },
   {
    "name": "AvatarOptimizer",
@@ -56,7 +59,8 @@
    "checks": "native unit tests in avatar.zig/avatar_optimizer.zig; no committed DSPy oracle (DSPy 3.5 constructor calls removed TypedPredictor)",
    "bench": [],
    "upstream": "teleprompt/avatar_optimizer.py",
-   "sha256": "f13a8b305f48bf5424d019aae403c2e2cabc752089dd2f356e137673f4bf95b6"
+   "sha256": "f13a8b305f48bf5424d019aae403c2e2cabc752089dd2f356e137673f4bf95b6",
+   "warning": "DSPy 3.5.0's own AvatarOptimizer constructor is broken because it calls the removed TypedPredictor, so there is no executable upstream oracle. DSZig follows the unchanged methods with Predict as comparator, but uses explicit randomness, serial examples and native capacity/ownership boundaries."
   },
   {
    "name": "BaseLM",
@@ -68,7 +72,8 @@
    "checks": "lm_response_oracle.py, request_schema_oracle.py",
    "bench": [],
    "upstream": "clients/base_lm.py",
-   "sha256": "dabe873b9a65868252bbe03b9b5dd4d08494f7214a3fbf156e5f75e4c7f968e5"
+   "sha256": "dabe873b9a65868252bbe03b9b5dd4d08494f7214a3fbf156e5f75e4c7f968e5",
+   "warning": "The usable surface is DSZig's native LM interface rather than Python BaseLM subclassing. Python-style inheritance, mutable runtime attributes, engine/asynchronous-engine introspection and exact copy/history object semantics are absent or represented natively; custom providers must implement the native vtable."
   },
   {
    "name": "BaseModule",
@@ -80,7 +85,8 @@
    "checks": "named predictor discovery tests",
    "bench": [],
    "upstream": "primitives/base_module.py",
-   "sha256": "b634bddeb8a34e4d92de4de69e0b4e7d18075a51c6e81016cb86994b80ff8bf6"
+   "sha256": "b634bddeb8a34e4d92de4de69e0b4e7d18075a51c6e81016cb86994b80ff8bf6",
+   "warning": "Programs are plain typed Zig structs rather than Python BaseModule subclasses. Supported native shapes get predictor discovery and compilation, but dynamic attribute mutation, arbitrary Python object graphs and exact deepcopy semantics are unavailable."
   },
   {
    "name": "BestOfN",
@@ -105,7 +111,8 @@
    "checks": "native unit tests in better_together.zig, tests/behavior.zig; no committed DSPy oracle",
    "bench": [],
    "upstream": "teleprompt/bettertogether.py",
-   "sha256": "984fd3c19e4f7a5a984fba7cb12a176104b4a5792b80f974f56b02eb48d5fb3a"
+   "sha256": "984fd3c19e4f7a5a984fba7cb12a176104b4a5792b80f974f56b02eb48d5fb3a",
+   "warning": "Implemented optimizers can be composed for compatible typed native programs and teachers. There is no direct DSPy differential oracle; arbitrary Python callables, dynamic teacher objects, callback training facades, unimplemented providers and optimizer combinations are outside the supported surface."
   },
   {
    "name": "BootstrapFewShot",
@@ -134,7 +141,8 @@
    "checks": "bootstrap_optuna_oracle.py, optuna_tpe.json",
    "bench": [],
    "upstream": "teleprompt/teleprompt_optuna.py",
-   "sha256": "0ee3dcdacf8e88c966dc6b34509bb47a162efc84cceb1cf24b5db0fb282a8ae1"
+   "sha256": "0ee3dcdacf8e88c966dc6b34509bb47a162efc84cceb1cf24b5db0fb282a8ae1",
+   "warning": "The port covers Optuna's independent integer TPE path, not categorical or multivariate search. A known integer logarithm-rounding discrepancy can select a different candidate, so validate optimization-sensitive experiments against DSPy before relying on exact candidate identity."
   },
   {
    "name": "BootstrapFewShotWithRandomSearch",
@@ -162,7 +170,8 @@
    "checks": "finetune-data tests in tests/behavior.zig and bootstrap_finetune_data.zig; no committed DSPy oracle",
    "bench": [],
    "upstream": "teleprompt/bootstrap_finetune.py",
-   "sha256": "c9820d8ff154bfeabdf330f938a942fcc1caef9b56709f63d223841f596b5b12"
+   "sha256": "c9820d8ff154bfeabdf330f938a942fcc1caef9b56709f63d223841f596b5b12",
+   "warning": "Only bounded OpenAI supervised fine-tuning jobs are implemented. Other providers and job types, arbitrary Python training callbacks, dynamic teacher objects and direct DSPy oracle coverage are absent; jobs use startup-provisioned native resources and must join before the student changes."
   },
   {
    "name": "BootstrapRS",
@@ -296,7 +305,8 @@
    "checks": "suite replay",
    "bench": [],
    "upstream": "primitives/prediction.py",
-   "sha256": "c3535a9b4d2caf4b510aacd40c0534cc0f948ec563aed63ac8f190186fd1eee4"
+   "sha256": "c3535a9b4d2caf4b510aacd40c0534cc0f948ec563aed63ac8f190186fd1eee4",
+   "warning": "Multiple completions are available as typed rows through Prediction.completions, not as a dynamic dict-like dspy.Completions object. Python indexing, dot access, mutation and exact object semantics are absent."
   },
   {
    "name": "ContextWindowExceededError",
@@ -305,18 +315,17 @@
    "dszig": [
     "lm.zig"
    ],
-   "checks": "",
+   "checks": "context-length classification tests in lm.zig and gemini.zig",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Recognized context-length failures surface as distinct error.ContextWindowExceeded. It is still a Zig error rather than a Python exception object, and unrecognized provider-specific overflow shapes collapse to error.LMFailure."
   },
   {
    "name": "DSPyError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
+   "dszig": [],
    "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
@@ -384,7 +393,8 @@
     "dates"
    ],
    "upstream": "evaluate/evaluate.py",
-   "sha256": "2c6fcbef742c8e1023cd25c1ac342b1dc58dbeba33ff4cb5f029a69aab0a5fcb"
+   "sha256": "2c6fcbef742c8e1023cd25c1ac342b1dc58dbeba33ff4cb5f029a69aab0a5fcb",
+   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration."
   },
   {
    "name": "Example",
@@ -396,7 +406,8 @@
    "checks": "suite replay",
    "bench": [],
    "upstream": "primitives/example.py",
-   "sha256": "0c14e356eb4b1f9d54d195b4107dadc4d6871e8083f5d6b2f1b87f6183f24e7e"
+   "sha256": "0c14e356eb4b1f9d54d195b4107dadc4d6871e8083f5d6b2f1b87f6183f24e7e",
+   "warning": "Examples are record values with explicit input keys for training and evaluation. Python's dynamic dictionary/dot-access object model and complete helper/copy semantics are not reproduced."
   },
   {
    "name": "File",
@@ -442,7 +453,8 @@
     "dates_gepa"
    ],
    "upstream": "teleprompt/gepa/gepa.py",
-   "sha256": "8fe81892f81a29196783f1f938c656af94bb759b9eae27feda17623e0650da81"
+   "sha256": "8fe81892f81a29196783f1f938c656af94bb759b9eae27feda17623e0650da81",
+   "warning": "Reflective evolution, merge, seeding and native-pool rollouts are oracle-tested for supported record-style programs. Flex code components are unsupported; arbitrary dynamic Python metric/feedback objects and exact behavior outside the tested LM-output paths must be validated before use."
   },
   {
    "name": "History",
@@ -467,7 +479,8 @@
    "checks": "native unit tests in image.zig; no committed DSPy oracle",
    "bench": [],
    "upstream": "adapters/types/image.py",
-   "sha256": "eff7604a76e19ec274b78d34c79e7047c317b99100a7d7bd80a283ddff649ff1"
+   "sha256": "eff7604a76e19ec274b78d34c79e7047c317b99100a7d7bd80a283ddff649ff1",
+   "warning": "Images can be URLs, data URIs or caller-supplied encoded bytes. Constructors do not decode pixels, inspect image validity or fetch implicitly; explicit I/O helpers are required, and there is no committed direct DSPy oracle for this type."
   },
   {
    "name": "InferRules",
@@ -491,7 +504,8 @@
    "checks": "compile-fail cases, format_cases.json",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Input metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions."
   },
   {
    "name": "InterpreterPool",
@@ -555,52 +569,45 @@
    "checks": "wire_fuzz.py, lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings",
    "bench": [],
    "upstream": "clients/lm.py",
-   "sha256": "315245e58d7d20bd33c90a613cd5aaade97be622148e64e88315ae9494348f8e"
+   "sha256": "315245e58d7d20bd33c90a613cd5aaade97be622148e64e88315ae9494348f8e",
+   "warning": "OpenAI Chat Completions and Responses are the only provider paths with hosted transcript evidence. Anthropic and Gemini have native loopback evidence but no hosted recordings, so provider edge behavior can diverge; LiteLLM model routing, implicit global configuration, Python exception classes and some provider-specific keyword behavior are not reproduced."
   },
   {
    "name": "LMAuthError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMBillingError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMCollectionLimitError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMConfigurationError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
@@ -615,124 +622,105 @@
    "checks": "Zig error set, not Python exception classes",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Only the broad error.LMFailure category is stable across providers. Most provider-specific causes are flattened after retry/classification, and there is no Python exception object, message hierarchy, traceback or isinstance behavior."
   },
   {
    "name": "LMInvalidRequestError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMLockTimeoutError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMNotConfiguredError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMProviderError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMRateLimitError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMServerError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMStreamAssemblyError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMTimeoutError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMTransportError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
   },
   {
    "name": "LMUnexpectedError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
@@ -742,21 +730,21 @@
    "status": "partial",
    "category": "Utils",
    "dszig": [
-    "lm.zig"
+    "adapter.zig",
+    "message_content.zig"
    ],
-   "checks": "Zig error set, not Python exception classes",
+   "checks": "native unsupported-feature tests in adapter.zig and message_content.zig",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "A limited error.UnsupportedFeature exists for unsupported tool-call or media wire features. Many other unsupported model or provider-feature cases still collapse to error.LMFailure, and there is no Python exception object or hierarchy."
   },
   {
    "name": "LMUnsupportedModelError",
-   "status": "partial",
+   "status": "missing",
    "category": "Utils",
-   "dszig": [
-    "lm.zig"
-   ],
-   "checks": "Zig error set, not Python exception classes",
+   "dszig": [],
+   "checks": "",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
@@ -809,7 +797,8 @@
    "checks": "comptime program structs",
    "bench": [],
    "upstream": "primitives/module.py",
-   "sha256": "0f63191e91db2c1c1d9ae087cecc7ea9997838198500b77d685edc25662687d3"
+   "sha256": "0f63191e91db2c1c1d9ae087cecc7ea9997838198500b77d685edc25662687d3",
+   "warning": "Native modules are typed structs with a forward method and explicit Context. Python Module subclassing, dynamic attributes, arbitrary mutation, exact copy/deepcopy behavior and runtime monkey-patching are not available."
   },
   {
    "name": "MultiChainComparison",
@@ -863,7 +852,8 @@
    "checks": "compile-fail cases, format_cases.json",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Output metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions."
   },
   {
    "name": "Parallel",
@@ -876,7 +866,8 @@
    "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; concurrency_fuzz.py; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
    "bench": [],
    "upstream": "predict/parallel.py",
-   "sha256": "9359c28c44cb0067a262e0e0ac3bd90a22bafc78510f6e477a353fd7b26d3d19"
+   "sha256": "9359c28c44cb0067a262e0e0ac3bd90a22bafc78510f6e477a353fd7b26d3d19",
+   "warning": "Parallel execution is a bounded native thread pool with typed tasks and explicit contexts. Python callback objects, progress bars, SIGINT behavior, thread-local settings and unbounded attempts are absent; callers must provision capacity and every forward joins before storage is reused."
   },
   {
    "name": "Predict",
@@ -902,7 +893,8 @@
    "checks": "suite replay",
    "bench": [],
    "upstream": "primitives/prediction.py",
-   "sha256": "c3535a9b4d2caf4b510aacd40c0534cc0f948ec563aed63ac8f190186fd1eee4"
+   "sha256": "c3535a9b4d2caf4b510aacd40c0534cc0f948ec563aed63ac8f190186fd1eee4",
+   "warning": "Predictions preserve typed/record fields, completion rows, usage and trace metadata needed by programs. They are not dynamic Python Example subclasses: Python operators, arbitrary attribute mutation, exact repr/copy semantics and completion object behavior are absent."
   },
   {
    "name": "Provider",
@@ -936,7 +928,8 @@
    "checks": "native unit tests in rlm.zig/bounded_python*.zig; caller-supplied runtime or a narrow bounded Python profile, not a general Python interpreter; no committed DSPy oracle",
    "bench": [],
    "upstream": "predict/rlm.py",
-   "sha256": "dbdc472b62e661efbfb15fecab6dd1da08b41dfab220b2961f593175eea10453"
+   "sha256": "dbdc472b62e661efbfb15fecab6dd1da08b41dfab220b2961f593175eea10453",
+   "warning": "CustomRLM supports a trusted caller-supplied runtime or a narrow bounded Python profile. It is not a general Python interpreter or sandbox, cannot import packages or DSPy inside the bounded guest, and does not execute arbitrary model code unless the supplied runtime does; callers remain responsible for runtime time and memory limits."
   },
   {
    "name": "ReAct",
@@ -1036,7 +1029,8 @@
    "checks": "compile-fail cases, format_cases.json, nested.json",
    "bench": [],
    "upstream": "signatures/signature.py",
-   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273"
+   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273",
+   "warning": "Signatures are static Zig types checked at compile time. Dynamic signature creation, inheritance, mutation and Python annotation objects are unsupported; runtime-generated signatures must be generated as Zig types outside the running program."
   },
   {
    "name": "SignatureMeta",
@@ -1048,7 +1042,8 @@
    "checks": "comptime signatures",
    "bench": [],
    "upstream": "signatures/signature.py",
-   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273"
+   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273",
+   "warning": "There is no Python-style runtime metaclass. Signature construction and validation happen through Zig comptime types, so direct SignatureMeta introspection, mutation and dynamic class creation are unavailable."
   },
   {
    "name": "Tool",
@@ -1096,7 +1091,8 @@
    "checks": "native unit tests in training.zig; OpenAI jobs only; no committed DSPy oracle",
    "bench": [],
    "upstream": "clients/provider.py",
-   "sha256": "6a1de5a92edf453f8b7b5a0b54a3fb35ec9b0c8a978adbebf3799f95b727a768"
+   "sha256": "6a1de5a92edf453f8b7b5a0b54a3fb35ec9b0c8a978adbebf3799f95b727a768",
+   "warning": "Only bounded OpenAI supervised fine-tuning jobs are implemented. Other providers/job types, arbitrary Python callback facades and direct DSPy oracle coverage are absent; jobs require startup-provisioned native resources and explicit join/cancel handling."
   },
   {
    "name": "TwoStepAdapter",
@@ -1120,7 +1116,8 @@
    "checks": "nested.json",
    "bench": [],
    "upstream": "adapters/types/base_type.py",
-   "sha256": "66c83d24c2418d8c52a5a877e9954a7c858b1785d0b5f0effb5d62aa32a44ce8"
+   "sha256": "66c83d24c2418d8c52a5a877e9954a7c858b1785d0b5f0effb5d62aa32a44ce8",
+   "warning": "Static nested Zig types receive DSPy/Pydantic-style schemas and lax validation. Arbitrary Python classes, runtime-created types, complete object identity and Pydantic's exact exception objects/messages are outside the supported surface."
   },
   {
    "name": "XMLAdapter",
@@ -1157,7 +1154,8 @@
    "checks": "trace-bootstrap tests in tests/behavior.zig; no committed DSPy oracle",
    "bench": [],
    "upstream": "teleprompt/bootstrap_trace.py",
-   "sha256": "2c5bf2aeeef2c0b8516bb80474f9105ea5d48d1b0b1c9e1665f96b60ce9cc39a"
+   "sha256": "2c5bf2aeeef2c0b8516bb80474f9105ea5d48d1b0b1c9e1665f96b60ce9cc39a",
+   "warning": "Trace collection works for supported native programs and metrics, including fallback rows. There is no committed direct DSPy oracle for this helper; Python exception reconstruction, arbitrary object traces and exact failure text are not reproduced."
   },
   {
    "name": "configure",
@@ -1169,7 +1167,8 @@
    "checks": "explicit Context instead of global settings",
    "bench": [],
    "upstream": "dsp/utils/settings.py",
-   "sha256": "f7acef6914c2dc587ea2655c02b4ddd1ce5d6e2cc071a8b098f14892c43b6292"
+   "sha256": "f7acef6914c2dc587ea2655c02b4ddd1ce5d6e2cc071a8b098f14892c43b6292",
+   "warning": "There is no global mutable DSPy settings object. Configuration is explicit through Context and must be passed through calls; code relying on ambient DSPy settings, context managers or thread-local state must be ported."
   },
   {
    "name": "configure_cache",
@@ -1182,7 +1181,8 @@
    "checks": "cache tests",
    "bench": [],
    "upstream": "clients/__init__.py",
-   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa"
+   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa",
+   "warning": "Caching is the explicit in-memory CachedLM wrapper with DSZig's JSON persistence. DSPy's diskcache storage format, key hashing, global cache configuration and exact eviction/config knobs are not shared."
   },
   {
    "name": "configure_dspy_loggers",
@@ -1204,7 +1204,8 @@
    "checks": "explicit Context",
    "bench": [],
    "upstream": null,
-   "sha256": null
+   "sha256": null,
+   "warning": "There is no ambient DSPy context manager. Native Context is passed explicitly and carries allocator, LM, adapter, retriever, trace, callbacks and related state; code depending on thread-local or global implicit state must be ported."
   },
   {
    "name": "disable_litellm_logging",
@@ -1256,7 +1257,8 @@
    "checks": "comptime",
    "bench": [],
    "upstream": "signatures/signature.py",
-   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273"
+   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273",
+   "warning": "Validation is compile-time for static Zig signature types. It cannot accept or validate runtime-created Python signature classes or dynamic strings."
   },
   {
    "name": "evaluate.CompleteAndGrounded",
@@ -1291,7 +1293,8 @@
    "checks": "bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py; native aggregate and detailed rows are separate types, not the complete Python Prediction subclass API",
    "bench": [],
    "upstream": "evaluate/evaluate.py",
-   "sha256": "2c6fcbef742c8e1023cd25c1ac342b1dc58dbeba33ff4cb5f029a69aab0a5fcb"
+   "sha256": "2c6fcbef742c8e1023cd25c1ac342b1dc58dbeba33ff4cb5f029a69aab0a5fcb",
+   "warning": "Evaluation score, totals and rows exist, but aggregate and detailed row representations are separate native types rather than one Python Prediction subclass. Exact Python object behavior, result tuple shapes and repr semantics are absent."
   },
   {
    "name": "evaluate.SemanticF1",
@@ -1353,7 +1356,8 @@
    "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
    "bench": [],
    "upstream": "adapters/types/decision.py",
-   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe"
+   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe",
+   "warning": "Static compile-time Choice declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled."
   },
   {
    "name": "experimental.Citations",
@@ -1365,7 +1369,8 @@
    "checks": "citation_oracle.py, request_schema_oracle.py, gepa_restart_oracle.py; finite passing observations do not establish complete Citations parity",
    "bench": [],
    "upstream": "adapters/types/citation.py",
-   "sha256": "2d21d01cce01d0a2b4e4d4a52b9a1074ab07f8a8904582ee73f4e3120682c2a7"
+   "sha256": "2d21d01cce01d0a2b4e4d4a52b9a1074ab07f8a8904582ee73f4e3120682c2a7",
+   "warning": "Citation models and provider/schema behavior pass finite oracle cases, but unsupported Decimal, bytearray and dynamic-model rows remain. Complete Python object identity, mutation and citation behavior are not proven."
   },
   {
    "name": "experimental.Document",
@@ -1377,7 +1382,8 @@
    "checks": "native unit tests in document.zig; no provider-native citation marking or Python DocumentPart object interface",
    "bench": [],
    "upstream": "adapters/types/document.py",
-   "sha256": "8423d97d9a9bc2fa5d3192402b7a23a31ed3335deeffe64efd4af03426cc9bcc"
+   "sha256": "8423d97d9a9bc2fa5d3192402b7a23a31ed3335deeffe64efd4af03426cc9bcc",
+   "warning": "Documents serialize as canonical text/PDF content parts. Provider-native citation marking and the mutable Python DocumentPart object interface are absent; PDF bytes are checked at formatting time rather than construction time."
   },
   {
    "name": "experimental.Noul",
@@ -1390,7 +1396,8 @@
    "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
    "bench": [],
    "upstream": "adapters/types/decision.py",
-   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe"
+   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe",
+   "warning": "Static compile-time Noul declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled."
   },
   {
    "name": "experimental.ReAnchor",
@@ -1402,7 +1409,8 @@
    "checks": "native unit tests in reanchor.zig; no committed DSPy oracle; decimal and arbitrary-precision evidence values are not implemented",
    "bench": [],
    "upstream": "teleprompt/reanchor/reanchor.py",
-   "sha256": "7bbdde21076d8fd1ed8bf742c0a597e4dad6b6e8c119bc978294826a02d01ffd"
+   "sha256": "7bbdde21076d8fd1ed8bf742c0a597e4dad6b6e8c119bc978294826a02d01ffd",
+   "warning": "Calibration is implemented for supported numeric evidence and cached-LM setups. Decimal and arbitrary-precision evidence values are unsupported, there is no committed direct DSPy oracle, and cache/evaluator wiring mistakes can make calibration invalid or fail."
   },
   {
    "name": "experimental.Score",
@@ -1415,7 +1423,8 @@
    "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
    "bench": [],
    "upstream": "adapters/types/decision.py",
-   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe"
+   "sha256": "e800773106ee5a8f877fa268076cd52e1458c3a9de7fabd4282d824f62a182fe",
+   "warning": "Static compile-time Score declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled."
   },
   {
    "name": "infer_prefix",
@@ -1427,7 +1436,8 @@
    "checks": "format_cases.json",
    "bench": [],
    "upstream": "signatures/signature.py",
-   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273"
+   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273",
+   "warning": "The prefix algorithm matches tested DSPy cases, but it is comptime-only in Zig. Runtime-generated field names cannot be passed to it unless they are generated into Zig source or handled by a separate runtime port."
   },
   {
    "name": "inspect_history",
@@ -1452,7 +1462,8 @@
    "checks": "transport retry tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Native retry policy classifies transport failures and HTTP 429/5xx statuses, not Python exception instances. Provider-specific exception subclasses, retry_after metadata and exact upstream isinstance behavior are unavailable."
   },
   {
    "name": "load",
@@ -1498,7 +1509,8 @@
    "checks": "comptime",
    "bench": [],
    "upstream": "signatures/signature.py",
-   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273"
+   "sha256": "7f7da2bcc339e6276e456f5b3f66494184ddd793b08f6a6dde4f572330e22273",
+   "warning": "Signatures can be composed only from comptime-known Zig type and field metadata. Runtime strings, dynamic field additions and Python-style mutable signature classes are unsupported."
   },
   {
    "name": "resolve_interpreter_factory",
@@ -1520,7 +1532,8 @@
    "checks": "explicit Context",
    "bench": [],
    "upstream": null,
-   "sha256": null
+   "sha256": null,
+   "warning": "There is no global settings singleton. Native code must pass explicit Context state; code that reads or mutates dspy.settings globally, or relies on thread-local overrides, must be ported."
   },
   {
    "name": "streamify",
@@ -1538,7 +1551,8 @@
    "checks": "native unit tests in predict_stream.zig/async_stream.zig and the stream listeners; no committed DSPy oracle",
    "bench": [],
    "upstream": "streaming/streamify.py",
-   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0"
+   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
+   "warning": "Supported Predict-style programs can stream typed field fragments, status messages and a final prediction through native synchronous/asynchronous APIs. This is not a Python async-generator object; exact StreamResponse objects, arbitrary module-graph behavior and direct DSPy oracle coverage are incomplete."
   },
   {
    "name": "streaming.StatusMessage",
@@ -1550,7 +1564,8 @@
    "checks": "native unit tests in stream_status.zig; no committed DSPy oracle",
    "bench": [],
    "upstream": "streaming/messages.py",
-   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6"
+   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
+   "warning": "Status messages carry the native prefix/text/suffix data used by streaming. Python object behavior, exact formatting and serialization are not oracle-tested beyond native unit coverage."
   },
   {
    "name": "streaming.StatusMessageProvider",
@@ -1562,7 +1577,8 @@
    "checks": "native unit tests in stream_status.zig; default tool-only provider only, no complete Python provider class API",
    "bench": [],
    "upstream": "streaming/messages.py",
-   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6"
+   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
+   "warning": "Only the default tool-focused native provider hook is implemented. Python subclassing, dynamic provider registration and the complete provider class API are absent."
   },
   {
    "name": "streaming.StreamListener",
@@ -1577,7 +1593,8 @@
    "checks": "native unit tests in predict_stream.zig and stream listeners; no committed DSPy oracle",
    "bench": [],
    "upstream": "streaming/streaming_listener.py",
-   "sha256": "50059ba52f9a9fa435423a32e3e8019f384fcbf8293086b8fe2a55e684532a8c"
+   "sha256": "50059ba52f9a9fa435423a32e3e8019f384fcbf8293086b8fe2a55e684532a8c",
+   "warning": "Bounded Chat/JSON/XML field listeners route supported output fields. They are static native configurations rather than Python listener subclasses; callers must provision buffers, handle reuse rules and accept unsupported-field errors."
   },
   {
    "name": "streaming.StreamResponse",
@@ -1590,7 +1607,8 @@
    "checks": "native AsyncProgram event union and synchronous stream fragments; not the complete Python StreamResponse object API",
    "bench": [],
    "upstream": "streaming/messages.py",
-   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6"
+   "sha256": "ee39cbe6f1a1e36f51e33ae4066945c1a283cdd1a8e6a14d3d575d11336eeba6",
+   "warning": "Native fragments carry predictor, field, chunk text and last-chunk information, but through DSZig's event/fragment types rather than the Python dataclass. Exact object identity, mutation and helper behavior are absent."
   },
   {
    "name": "streaming.apply_sync_streaming",
@@ -1633,7 +1651,8 @@
    "checks": "native unit tests in usage_tracker.zig; no committed DSPy oracle",
    "bench": [],
    "upstream": null,
-   "sha256": null
+   "sha256": null,
+   "warning": "Usage tracking aggregates supported LM usage graphs in native storage. SDK counter validation, complete Python object identity, arbitrary mutable graph semantics and direct DSPy oracle coverage are incomplete; shared mutable input graphs still need external synchronization."
   }
  ],
  "categories": [

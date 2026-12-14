@@ -92,15 +92,15 @@ def bench_segments(paths):
 
 def markdown(data, paths):
     seg = bench_segments(paths)
-    print("| DSPy 3.5.0 | Status | DSZig source | Equality checks | Replay benchmark (DSPy → DSZig) |")
-    print("|---|---|---|---|---|")
+    print("| DSPy 3.5.0 | Status | DSZig source | Equality checks | Warning / limit | Replay benchmark (DSPy → DSZig) |")
+    print("|---|---|---|---|---|---|")
     for r in data["features"]:
         bench = "; ".join(
             f"{s}: {seg[s][0] * 1e3:.0f} ms → {seg[s][1] * 1e3:.2f} ms" for s in r.get("bench", []) if s in seg
         ) or "–"
         up = f"`{r['upstream']}`" if r.get("upstream") else "–"
         print(f"| `dspy.{r['name']}` ({up}) | {r['status']} | {', '.join(f'`{s}`' for s in r['dszig']) or '–'} "
-              f"| {r['checks'] or '–'} | {bench} |")
+              f"| {r['checks'] or '–'} | {r.get('warning') or '–'} | {bench} |")
 
 
 def main():
