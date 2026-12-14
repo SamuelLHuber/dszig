@@ -2,8 +2,8 @@
  "format": "dszig-feature-map-v1",
  "dspy": "3.5.0",
  "counts": {
-  "native": 72,
-  "partial": 47,
+  "native": 76,
+  "partial": 43,
   "missing": 15,
   "improved": 23
  },
