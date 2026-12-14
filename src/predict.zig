@@ -158,6 +158,9 @@ pub const Context = struct {
     callbacks: []const callback.Callback = &.{},
     /// DSPy ACTIVE_CALL_ID: the enclosing call while callbacks are active.
     active_call: ?callback.CallId = null,
+    /// Stack of active synchronous optimizer compile invocations. This is the
+    /// thread/task-local analogue of DSPy `_ACTIVE_COMPILES`.
+    compile_frame: ?*const callback.CompileFrame = null,
     /// Source `GLOBAL_HISTORY`: every successful LM call is recorded here.
     history: ?*history_log.HistoryLog = null,
     /// ChatAdapter and XMLAdapter retry once with JSONAdapter on parse failure.

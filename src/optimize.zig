@@ -21,6 +21,35 @@ const Record = value.Record;
 const Graph = @import("prediction.zig").Graph;
 const Value = @import("runtime_value.zig").Value;
 
+pub fn compileKey(comptime O: type, optimizer: *const O) usize {
+    return @intFromPtr(optimizer) ^ std.hash.Wyhash.hash(0, @typeName(O));
+}
+
+/// Value-receiver optimizers have no stable Zig instance address. Their
+/// recursion key is therefore deliberately type-scoped: true recursive
+/// re-entry is suppressed, while separately nesting two optimizers of the same
+/// value type is a documented static-language limitation.
+pub fn compileTypeKey(comptime O: type) usize {
+    return std.hash.Wyhash.hash(0, @typeName(O));
+}
+
+pub fn startCompile(
+    comptime O: type,
+    optimizer: *const O,
+    ctx: Context,
+    trainset: []const Example,
+    student: status.View,
+) ?callback.Call {
+    return callback.start(ctx.callbacks, &.{}, ctx.active_call, .{ .compile = .{
+        .instance = status.View.borrow(O, optimizer),
+        .student = student,
+        .trainset = status.View.borrow(@TypeOf(trainset), &trainset),
+        .trainset_len = trainset.len,
+        .name = @typeName(O),
+        .class_name = comptime callback.shortName(O),
+    } });
+}
+
 /// The Prediction a program run hands to metrics: `fields()` is the output
 /// record and `getLMUsage()` the usage of that one invocation. Usage is not
 /// part of the record, so demos, feedback, training data and traces built
@@ -138,6 +167,25 @@ pub const Evaluation = struct {
     total: usize,
     errors: usize,
 };
+
+fn evaluationJson(evaluation: *const Evaluation) callback.Json {
+    const Impl = struct {
+        fn write(ptr: *const anyopaque, _: Allocator, json: *std.json.Stringify) anyerror!void {
+            const item: *const Evaluation = @ptrCast(@alignCast(ptr));
+            try json.beginObject();
+            try json.objectField("score");
+            try json.write(item.score);
+            try json.objectField("sum");
+            try json.write(item.sum);
+            try json.objectField("total");
+            try json.write(item.total);
+            try json.objectField("errors");
+            try json.write(item.errors);
+            try json.endObject();
+        }
+    };
+    return .{ .ptr = evaluation, .write_fn = Impl.write };
+}
 
 pub const EvaluationRow = struct {
     example: *const Example,
@@ -315,7 +363,7 @@ fn evaluateScores(
         if (started) |call| call.end(.{ .evaluate = .{ .failure = err } });
         return err;
     };
-    if (started) |call| call.end(.{ .evaluate = .{ .output = status.View.borrow(Evaluation, &evaluation) } });
+    if (started) |call| call.endJson(.{ .evaluate = .{ .output = status.View.borrow(Evaluation, &evaluation) } }, evaluationJson(&evaluation));
     return evaluation;
 }
 
@@ -599,6 +647,8 @@ pub const LabeledFewShot = struct {
 
     /// Returns a reset copy. Selected demos are owned by `out`, including prefix mode.
     /// Empty datasets return before validating k, matching Source reset_copy.
+    /// This compatibility form uses an empty native context; use
+    /// `compileWithContext` when callbacks or tracing must observe compile.
     pub fn compile(
         self: LabeledFewShot,
         comptime P: type,
@@ -607,6 +657,51 @@ pub const LabeledFewShot = struct {
         trainset: []const Example,
         options: Options,
     ) !P {
+        return self.compileWithContext(P, out, .{ .arena = out }, student, trainset, options);
+    }
+
+    /// `LabeledFewShot.compile` under DSPy `on_compile_start/end` callbacks.
+    pub fn compileWithContext(
+        self: LabeledFewShot,
+        comptime P: type,
+        out: Allocator,
+        ctx: Context,
+        student: P,
+        trainset: []const Example,
+        options: Options,
+    ) !P {
+        // A value receiver has no stable native instance address. Keying by the
+        // optimizer type preserves suppression for direct recursive compile of
+        // this shape; nested different optimizers always emit their own events.
+        const key = compileTypeKey(LabeledFewShot);
+        if (callback.compileActive(ctx.compile_frame, key))
+            return self.compileInner(P, out, ctx, student, trainset, options);
+        var frame: callback.CompileFrame = .{ .key = key, .parent = ctx.compile_frame };
+        const started = startCompile(LabeledFewShot, &self, ctx, trainset, status.View.borrow(P, &student));
+        var inner_ctx = ctx;
+        inner_ctx.compile_frame = &frame;
+        if (started) |call| inner_ctx.active_call = call.id;
+        const result = self.compileInner(P, out, inner_ctx, student, trainset, options);
+        if (started) |call| {
+            if (result) |*program| {
+                call.end(.{ .compile = .{ .output = status.View.borrow(P, program) } });
+            } else |err| {
+                call.end(.{ .compile = .{ .failure = err } });
+            }
+        }
+        return result;
+    }
+
+    fn compileInner(
+        self: LabeledFewShot,
+        comptime P: type,
+        out: Allocator,
+        ctx: Context,
+        student: P,
+        trainset: []const Example,
+        options: Options,
+    ) !P {
+        _ = ctx;
         var program = student;
         try predict.resetPredictors(out, &program);
         if (trainset.len == 0) return program;
@@ -701,6 +796,34 @@ pub const BootstrapFewShot = struct {
         teacher_in: anytype,
         trainset: []const Example,
     ) !Result(P) {
+        const key = compileKey(BootstrapFewShot, self);
+        if (callback.compileActive(ctx.compile_frame, key))
+            return self.compileInner(P, out, ctx, student_in, teacher_in, trainset);
+        var frame: callback.CompileFrame = .{ .key = key, .parent = ctx.compile_frame };
+        const started = startCompile(BootstrapFewShot, self, ctx, trainset, status.View.borrow(P, &student_in));
+        var inner_ctx = ctx;
+        inner_ctx.compile_frame = &frame;
+        if (started) |call| inner_ctx.active_call = call.id;
+        const result = self.compileInner(P, out, inner_ctx, student_in, teacher_in, trainset);
+        if (started) |call| {
+            if (result) |*compiled| {
+                call.end(.{ .compile = .{ .output = status.View.borrow(P, &compiled.program) } });
+            } else |err| {
+                call.end(.{ .compile = .{ .failure = err } });
+            }
+        }
+        return result;
+    }
+
+    fn compileInner(
+        self: *BootstrapFewShot,
+        comptime P: type,
+        out: Allocator,
+        ctx: Context,
+        student_in: P,
+        teacher_in: anytype,
+        trainset: []const Example,
+    ) !Result(P) {
         if (student_in.compiled) return error.StudentCompiled;
         var student = student_in;
         try predict.resetPredictors(out, &student);
@@ -725,7 +848,7 @@ pub const BootstrapFewShot = struct {
         var teacher = teacher_in;
         const teacher_compiled = if (comptime @hasField(T, "compiled")) teacher.compiled else false;
         if (self.max_labeled_demos != 0 and !teacher_compiled) {
-            teacher = try (LabeledFewShot{ .k = self.max_labeled_demos }).compile(T, out, teacher, trainset, .{ .sample = true });
+            teacher = try (LabeledFewShot{ .k = self.max_labeled_demos }).compileWithContext(T, out, ctx, teacher, trainset, .{ .sample = true });
         }
         const student_preds = try predict.namedPredictors(out, &student);
         const teacher_preds = try predict.namedPredictors(out, &teacher);
@@ -1013,6 +1136,38 @@ pub const BootstrapFewShotWithRandomSearch = struct {
         valset: ?[]const Example,
         options: Options,
     ) !Result(P) {
+        const optimizer = self;
+        const key = compileTypeKey(BootstrapFewShotWithRandomSearch);
+        if (callback.compileActive(ctx.compile_frame, key))
+            return self.compileInner(P, out, gpa, ctx, student, teacher, trainset, valset, options);
+        var frame: callback.CompileFrame = .{ .key = key, .parent = ctx.compile_frame };
+        const started = startCompile(BootstrapFewShotWithRandomSearch, &optimizer, ctx, trainset, status.View.borrow(P, &student));
+        var inner_ctx = ctx;
+        inner_ctx.compile_frame = &frame;
+        if (started) |call| inner_ctx.active_call = call.id;
+        const result = self.compileInner(P, out, gpa, inner_ctx, student, teacher, trainset, valset, options);
+        if (started) |call| {
+            if (result) |*compiled| {
+                call.end(.{ .compile = .{ .output = status.View.borrow(P, &compiled.program) } });
+            } else |err| {
+                call.end(.{ .compile = .{ .failure = err } });
+            }
+        }
+        return result;
+    }
+
+    fn compileInner(
+        self: BootstrapFewShotWithRandomSearch,
+        comptime P: type,
+        out: Allocator,
+        gpa: Allocator,
+        ctx: Context,
+        student: P,
+        teacher: anytype,
+        trainset: []const Example,
+        valset: ?[]const Example,
+        options: Options,
+    ) !Result(P) {
         const end = self.num_candidate_programs;
         const seed_scratch = if (options.restrict) |seeds| try collectRestrictedSeeds(gpa, seeds, end) else null;
         defer if (seed_scratch) |seeds| gpa.free(seeds);
@@ -1122,7 +1277,7 @@ pub const BootstrapFewShotWithRandomSearch = struct {
             try predict.resetPredictors(arena, &program);
             return program;
         }
-        if (seed == -2) return (LabeledFewShot{ .k = self.max_labeled_demos }).compile(P, arena, student, trainset, .{ .sample = labeled_sample });
+        if (seed == -2) return (LabeledFewShot{ .k = self.max_labeled_demos }).compileWithContext(P, arena, ctx, student, trainset, .{ .sample = labeled_sample });
         const shuffled = if (seed >= 0) try gpa.dupe(Example, trainset) else null;
         defer if (shuffled) |rows| gpa.free(rows);
         var size = self.max_bootstrapped_demos;
@@ -1149,3 +1304,92 @@ pub const BootstrapFewShotWithRandomSearch = struct {
         return (try optimizer.compile(P, arena, ctx, student, teacher, shuffled orelse trainset)).program;
     }
 };
+
+fn compileTestMetric(_: Allocator, _: *const Example, _: ?*const RecordPrediction, _: ?*const Trace) value.ParseError!f64 {
+    return 1;
+}
+
+test "compile callbacks nest different optimizers and end exactly once" {
+    const Sig = @import("signature.zig").Signature(struct {
+        pub const Input = struct { question: []const u8 };
+        pub const Output = struct { answer: []const u8 };
+    });
+    const Program = struct {
+        z: predict.Predict(Sig) = .{},
+        compiled: bool = false,
+        pub const Input = Sig.Input;
+        pub const Output = struct { answer: []const u8 };
+        pub fn forward(_: *const @This(), _: Context, input: Input) !Output {
+            return .{ .answer = input.question };
+        }
+    };
+    const Seen = struct {
+        phase: enum { start, end, fail },
+        class_name: []const u8,
+        id: callback.CallId,
+        parent: ?callback.CallId,
+    };
+    const Recorder = struct {
+        seen: [8]Seen = undefined,
+        len: usize = 0,
+
+        fn onEvent(context: *anyopaque, event: *const callback.Event) void {
+            const self: *@This() = @ptrCast(@alignCast(context));
+            switch (event.phase) {
+                .start => |begin| switch (begin) {
+                    .compile => |compile_start| {
+                        self.seen[self.len] = .{ .phase = .start, .class_name = compile_start.class_name, .id = event.call_id, .parent = event.parent_call_id };
+                        self.len += 1;
+                    },
+                    else => {},
+                },
+                .end => |finish| switch (finish) {
+                    .compile => |outcome| {
+                        const started = for (0..self.len) |i| {
+                            if (self.seen[i].phase == .start and self.seen[i].id == event.call_id) break i;
+                        } else unreachable;
+                        self.seen[self.len] = .{
+                            .phase = if (outcome == .failure) .fail else .end,
+                            .class_name = self.seen[started].class_name,
+                            .id = event.call_id,
+                            .parent = event.parent_call_id,
+                        };
+                        self.len += 1;
+                    },
+                    else => {},
+                },
+            }
+        }
+
+        fn handler(self: *@This()) callback.Callback {
+            return .{ .context = self, .on_event = onEvent };
+        }
+    };
+    var scratch: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    var record: Record = .empty;
+    try record.put(arena, "question", .{ .string = "q" });
+    try record.put(arena, "answer", .{ .string = "a" });
+    const trainset = [_]Example{.{ .record = record, .input_keys = &.{"question"} }};
+    var recorder: Recorder = .{};
+    const callbacks = [_]callback.Callback{recorder.handler()};
+    const ctx: Context = .{ .arena = arena, .callbacks = &callbacks };
+    var optimizer: BootstrapFewShot = .{
+        .metric = compileTestMetric,
+        .max_bootstrapped_demos = 0,
+        .max_labeled_demos = 1,
+    };
+    _ = try optimizer.compile(Program, arena, ctx, .{}, null, &trainset);
+
+    try std.testing.expectEqual(@as(usize, 4), recorder.len);
+    try std.testing.expectEqual(.start, recorder.seen[0].phase);
+    try std.testing.expectEqualSlices(u8, "BootstrapFewShot", recorder.seen[0].class_name);
+    try std.testing.expectEqual(@as(?callback.CallId, null), recorder.seen[0].parent);
+    try std.testing.expectEqualSlices(u8, "LabeledFewShot", recorder.seen[1].class_name);
+    try std.testing.expectEqual(recorder.seen[0].id, recorder.seen[1].parent.?);
+    try std.testing.expectEqualSlices(u8, "LabeledFewShot", recorder.seen[2].class_name);
+    try std.testing.expectEqual(recorder.seen[1].id, recorder.seen[2].id);
+    try std.testing.expectEqualSlices(u8, "BootstrapFewShot", recorder.seen[3].class_name);
+    try std.testing.expectEqual(recorder.seen[0].id, recorder.seen[3].id);
+}

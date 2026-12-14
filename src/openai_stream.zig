@@ -45,6 +45,20 @@ pub const ErrorDetail = struct {
     retry_after: ?f64 = null,
 };
 
+pub fn detailError(detail: ErrorDetail) lm.Error {
+    return switch (detail.code) {
+        .provider => error.LMProvider,
+        .server => error.LMServer,
+        .rate_limit => error.LMRateLimit,
+        .invalid_request => error.LMInvalidRequest,
+        .timeout => error.LMTimeout,
+        .unsupported_model => error.LMUnsupportedModel,
+        .context_length => error.ContextWindowExceeded,
+        .auth => error.LMAuth,
+        .billing => error.LMBilling,
+    };
+}
+
 pub const Sink = struct {
     context: *anyopaque,
     on_event: *const fn (*anyopaque, Event) Action,
@@ -323,7 +337,7 @@ pub fn Reader(comptime codec: anytype) type {
             std.debug.assert(arena.ptr == self.arena.ptr);
             self.max_bytes = limit;
             for (self.stop) |sequence| {
-                const count = std.unicode.utf8CountCodepoints(sequence) catch return error.LMFailure;
+                const count = std.unicode.utf8CountCodepoints(sequence) catch return error.LMStreamAssembly;
                 self.hold_codepoints = @max(self.hold_codepoints, count -| 1);
             }
             var events = @import("sse.zig").Iterator.init(arena, reader, limit);
@@ -341,7 +355,7 @@ pub fn Reader(comptime codec: anytype) type {
             } else if (!self.cut) {
                 try self.take(self.pending_text.items.len, false);
             }
-            if (!self.ended) return error.LMFailure;
+            if (!self.ended) return error.LMStreamAssembly;
             self.result = self.assemble(false) catch |err| return if (err == error.WriteFailed) error.OutOfMemory else err;
         }
 
@@ -396,7 +410,7 @@ pub fn Reader(comptime codec: anytype) type {
             request: *const sdk.Request,
             events: []const Event,
         ) lm.Error!Materialized {
-            if (events.len > 65_536) return error.LMFailure;
+            if (events.len > 65_536) return error.LMStreamAssembly;
             var scratch: std.heap.ArenaAllocator = .init(backing);
             defer scratch.deinit();
             const arena = scratch.allocator();
@@ -425,7 +439,7 @@ pub fn Reader(comptime codec: anytype) type {
                 .model = request.fields.model,
                 .stop = &.{},
             };
-            var report: SourceResult = .{ .outcome = error.LMFailure };
+            var report: SourceResult = .{ .outcome = error.LMStreamAssembly };
             report.outcome = self.driveSource(backing, request, source, observer, &report);
             if (report.outcome) |result| {
                 report.outcome = report.ownDiagnostic(backing, result) catch |err| blk: {
@@ -471,7 +485,7 @@ pub fn Reader(comptime codec: anytype) type {
                 }
             }
             if (try source.next(source.context) == null) return self.missingEnd(backing, request);
-            return error.LMFailure;
+            return error.LMStreamAssembly;
         }
 
         /// Accumulate an already canonical event. Retained leaves other than
@@ -485,7 +499,7 @@ pub fn Reader(comptime codec: anytype) type {
                 },
                 .delta => |delta| self.accumulateDelta(delta.part_index, delta.data, true) catch |err|
                     return mapAssemblyError(err),
-                .provider_error => return error.LMFailure,
+                .provider_error => |detail| return detailError(detail),
                 .end => |end_event| {
                     self.metadata.finish_reason = end_event.finish_reason;
                     self.metadata.usage = end_event.usage orelse .{};
@@ -549,13 +563,13 @@ pub fn Reader(comptime codec: anytype) type {
             comptime copy_index: bool,
         ) !void {
             const key = index orelse {
-                if (data != .continuation) return error.LMFailure;
+                if (data != .continuation) return error.LMStreamAssembly;
                 return self.message_continuation.append(self.arena, data.continuation);
             };
-            if (key.len == 0 or key.len > 4300) return error.LMFailure;
-            if (key.len != 1 and key[0] == '0') return error.LMFailure;
+            if (key.len == 0 or key.len > 4300) return error.LMStreamAssembly;
+            if (key.len != 1 and key[0] == '0') return error.LMStreamAssembly;
             for (key) |digit| {
-                if (digit < '0' or digit > '9') return error.LMFailure;
+                if (digit < '0' or digit > '9') return error.LMStreamAssembly;
             }
             if (data == .image and data.image.data == null and data.image.url == null and
                 data.image.file_id == null) return;
@@ -593,7 +607,7 @@ pub fn Reader(comptime codec: anytype) type {
         }
 
         fn mapAssemblyError(err: anyerror) lm.Error {
-            return if (err == error.OutOfMemory) error.OutOfMemory else error.LMFailure;
+            return if (err == error.OutOfMemory) error.OutOfMemory else error.LMStreamAssembly;
         }
 
         fn feed(self: *Self, data: []const u8) !void {
@@ -604,7 +618,7 @@ pub fn Reader(comptime codec: anytype) type {
             if (data.len == 0) return;
             const frame = try codec.parse(self.arena, data);
             if (self.chat_reasoning_usage) |reasoning_usage| return self.chatFrame(frame, reasoning_usage);
-            if (frame != .object) return error.LMFailure;
+            if (frame != .object) return error.LMStreamAssembly;
             const kind = try codec.text(self.arena, frame.object.get("type"));
             if (std.mem.eql(u8, kind, "response.created")) {
                 if (self.started) return;
@@ -627,7 +641,7 @@ pub fn Reader(comptime codec: anytype) type {
                 return;
             }
             if (std.mem.eql(u8, kind, "response.error") or std.mem.eql(u8, kind, "error")) {
-                if (self.sink == null) return error.LMFailure;
+                if (self.sink == null) return error.LMStreamAssembly;
                 self.provider_failed = true;
                 try self.take(self.pending_text.items.len, false);
                 if (self.outcome != .stopped) self.emit(.{ .provider_error = try self.errorDetail(frame) });
@@ -689,7 +703,7 @@ pub fn Reader(comptime codec: anytype) type {
                 const raw = field(call, "index");
                 var digits: [4301]u8 = undefined;
                 const index = try indexText(if (try codec.truthy(raw)) raw else .{ .integer = 0 }, &digits);
-                if (index[0] == '-') return error.LMFailure;
+                if (index[0] == '-') return error.LMStreamAssembly;
                 try self.chatDelta(index, .{ .tool_call = .{
                     .input = try codec.text(self.arena, field(function, "arguments")),
                     .id = try codec.identity(self.arena, field(call, "id")),
@@ -772,11 +786,11 @@ pub fn Reader(comptime codec: anytype) type {
                     var buffer: [4301]u8 = undefined;
                     const raw = frame.object.get("summary_index") orelse .null;
                     const digits = try indexText(if (try codec.truthy(raw)) raw else .{ .integer = 0 }, &buffer);
-                    const part = if (digits[0] == '-') 0 else std.fmt.parseInt(usize, digits, 10) catch return error.LMFailure;
+                    const part = if (digits[0] == '-') 0 else std.fmt.parseInt(usize, digits, 10) catch return error.LMStreamAssembly;
                     if (part > entry.summary_index) {
                         // Every prefix byte must fit inside the admitted wire.
                         const prefix_size = part - entry.summary_index;
-                        if (prefix_size > self.max_bytes - self.synthesized_bytes) return error.LMFailure;
+                        if (prefix_size > self.max_bytes - self.synthesized_bytes) return error.LMStreamAssembly;
                         self.synthesized_bytes += prefix_size;
                         const joined = try self.arena.alloc(u8, prefix_size + text.len);
                         @memset(joined[0 .. part - entry.summary_index], '\n');
@@ -885,12 +899,12 @@ pub fn Reader(comptime codec: anytype) type {
                 return rest;
             }
             if (json and try sameJson(self.arena, seen.items, final)) return "";
-            return error.LMFailure;
+            return error.LMStreamAssembly;
         }
 
         fn push(self: *Self, delta: Delta) !void {
             if (self.outcome == .stopped) return;
-            if ((try self.slot(delta.index)).index[0] == '-') return error.LMFailure;
+            if ((try self.slot(delta.index)).index[0] == '-') return error.LMStreamAssembly;
             self.start();
             if (self.outcome == .stopped) return;
             if (self.stop.len == 0) return self.deliver(delta);
@@ -989,8 +1003,8 @@ pub fn Reader(comptime codec: anytype) type {
                 .citation => |citation| try entry.citations.append(self.arena, citation),
                 .image => |media| {
                     if (media.data) |data| {
-                        if (data.len == 0) return error.LMFailure;
-                        @import("file.zig").validateBase64(data) catch return error.LMFailure;
+                        if (data.len == 0) return error.LMStreamAssembly;
+                        @import("file.zig").validateBase64(data) catch return error.LMStreamAssembly;
                     }
                     entry.image = .{
                         .media_type = media.media_type orelse "image/png",
@@ -1067,7 +1081,7 @@ pub fn Reader(comptime codec: anytype) type {
                     const name: []const u8 = entry.name orelse "";
                     if (name.len == 0) {
                         if (canonical_only) continue;
-                        return error.LMFailure;
+                        return error.LMStreamAssembly;
                     }
                     const raw_id: []const u8 = entry.id orelse "";
                     const id = if (raw_id.len != 0) raw_id else try std.fmt.allocPrint(self.arena, "tool_call_{s}", .{entry.index});
@@ -1114,7 +1128,7 @@ pub fn Reader(comptime codec: anytype) type {
                         return .{ .object = partial };
                     }
                 }
-                return error.LMFailure;
+                return error.LMStreamAssembly;
             }
             if (parsed == .object) return parsed;
             var wrapped: runtime.ObjectMap = .empty;
@@ -1137,7 +1151,7 @@ fn audioPart(
     const kind = media_type orelse "audio/pcm";
     const pcm = std.mem.eql(u8, kind, "audio/pcm") or std.mem.eql(u8, kind, "audio/pcm16");
     const raw = if (pcm) try pcmWave(arena, bytes) else bytes;
-    if (raw.len == 0) return error.LMFailure;
+    if (raw.len == 0) return error.LMStreamAssembly;
     const encoder = std.base64.standard.Encoder;
     const encoded = try arena.alloc(u8, encoder.calcSize(raw.len));
     _ = encoder.encode(encoded, raw);
@@ -1149,7 +1163,7 @@ fn audioPart(
 }
 
 fn pcmWave(arena: Allocator, bytes: []const u8) ![]const u8 {
-    if (bytes.len > std.math.maxInt(u32) - 36) return error.LMFailure;
+    if (bytes.len > std.math.maxInt(u32) - 36) return error.LMStreamAssembly;
     const raw = try arena.alloc(u8, 44 + bytes.len);
     // PCM, 24 kHz, mono, 16-bit, with the source's unpadded data chunk.
     const header = "RIFF\x00\x00\x00\x00WAVEfmt \x10\x00\x00\x00" ++
@@ -1171,41 +1185,41 @@ fn indexText(value: Value, buffer: *[4301]u8) ![]const u8 {
         .integer => |n| return try std.fmt.bufPrint(buffer, "{d}", .{n}),
         .bool => |b| return if (b) "1" else "0",
         .number_string => |digits| {
-            if (!std.json.isNumberFormattedLikeAnInteger(digits)) return error.LMFailure;
+            if (!std.json.isNumberFormattedLikeAnInteger(digits)) return error.LMStreamAssembly;
             return digits;
         },
         .float => |n| {
-            if (!std.math.isFinite(n)) return error.LMFailure;
+            if (!std.math.isFinite(n)) return error.LMStreamAssembly;
             var temporary: [310]u8 = undefined;
-            const digits = @import("value.zig").integralFloatText(@trunc(n), &temporary) orelse return error.LMFailure;
+            const digits = @import("value.zig").integralFloatText(@trunc(n), &temporary) orelse return error.LMStreamAssembly;
             @memcpy(buffer[0..digits.len], digits);
             return buffer[0..digits.len];
         },
         .string => |raw| {
             const text = @import("unicode.zig").strip(raw, false);
-            if (text.len == 0) return error.LMFailure;
+            if (text.len == 0) return error.LMStreamAssembly;
             const negative = text[0] == '-';
             var at: usize = @intFromBool(negative or text[0] == '+');
             var count: usize = 0;
             var previous_digit = false;
             while (at < text.len) {
                 if (text[at] == '_') {
-                    if (!previous_digit) return error.LMFailure;
+                    if (!previous_digit) return error.LMStreamAssembly;
                     previous_digit = false;
                     at += 1;
                     continue;
                 }
-                const size = std.unicode.utf8ByteSequenceLength(text[at]) catch return error.LMFailure;
-                if (size > text.len - at) return error.LMFailure;
-                const cp = std.unicode.utf8Decode(text[at..][0..size]) catch return error.LMFailure;
-                const digit = @import("unicode.zig").decimalDigit(cp) orelse return error.LMFailure;
-                if (count == 4300) return error.LMFailure;
+                const size = std.unicode.utf8ByteSequenceLength(text[at]) catch return error.LMStreamAssembly;
+                if (size > text.len - at) return error.LMStreamAssembly;
+                const cp = std.unicode.utf8Decode(text[at..][0..size]) catch return error.LMStreamAssembly;
+                const digit = @import("unicode.zig").decimalDigit(cp) orelse return error.LMStreamAssembly;
+                if (count == 4300) return error.LMStreamAssembly;
                 buffer[count] = '0' + digit;
                 count += 1;
                 previous_digit = true;
                 at += size;
             }
-            if (!previous_digit) return error.LMFailure;
+            if (!previous_digit) return error.LMStreamAssembly;
             var first: usize = 0;
             while (first < count and buffer[first] == '0') first += 1;
             if (first == count) return "0";
@@ -1220,7 +1234,7 @@ fn indexText(value: Value, buffer: *[4301]u8) ![]const u8 {
             }
             return buffer[first..count];
         },
-        else => return error.LMFailure,
+        else => return error.LMStreamAssembly,
     }
 }
 

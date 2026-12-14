@@ -28,16 +28,17 @@
   },
   {
    "name": "AdapterParseError",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
+    "errors.zig",
     "adapter.zig"
    ],
-   "checks": "error.AdapterParse outcome compared in suite cases",
+   "checks": "errors_oracle.py (DSPyError hierarchy + non-retryable), error.AdapterParse outcome compared in suite cases",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
-   "warning": "Parse failures surface as Zig error.AdapterParse, not a Python exception object. There is no Python exception hierarchy, traceback, chaining, or exact formatted message; code that inspects those details must map the native error explicitly."
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "Audio",
@@ -358,13 +359,18 @@
   },
   {
    "name": "DSPyError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "Embedder",
@@ -463,13 +469,16 @@
   },
   {
    "name": "FinalOutput",
-   "status": "missing",
+   "status": "native",
    "category": "Tools",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "rlm.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (FinalOutput repr and recursive equality vs DSPy 3.5.0)",
    "bench": [],
    "upstream": "primitives/code_interpreter.py",
-   "sha256": "5fe6f4a393a27c4202f54c2349ada2529d40966fa340be9d3a89e6e624dc2d83"
+   "sha256": "5fe6f4a393a27c4202f54c2349ada2529d40966fa340be9d3a89e6e624dc2d83",
+   "warning": "Typed `dszig.FinalOutput` wrapping `dszig.Value` with `eql`, `formatRepr`, and `asResult`; arbitrary Python object payloads are represented as JSON/runtime values."
   },
   {
    "name": "Flex",
@@ -515,17 +524,17 @@
   },
   {
    "name": "Image",
-   "status": "partial",
+   "status": "native",
    "category": "Primitives",
    "dszig": [
     "image.zig",
     "media_download.zig"
    ],
-   "checks": "native unit tests in image.zig; no committed DSPy oracle",
+   "checks": "image_oracle.py (16 DSPy 3.5.0 cases: URLs, data URIs, legacy dicts, fromPath, invalid inputs), src/image.zig unit tests",
    "bench": [],
    "upstream": "adapters/types/image.py",
    "sha256": "eff7604a76e19ec274b78d34c79e7047c317b99100a7d7bd80a283ddff649ff1",
-   "warning": "Images can be URLs, data URIs or caller-supplied encoded bytes. Constructors do not decode pixels, inspect image validity or fetch implicitly; explicit I/O helpers are required, and there is no committed direct DSPy oracle for this type.",
+   "warning": "Explicit constructors (`fromValue`, `fromString`, `fromUrl`, `fromPath`, `fromEncodedBytes`) without implicit network I/O or pixel decoding; callers provide an allocator and explicit `std.Io` for file or URL reads. File/byte constructors require a caller-chosen inclusive byte cap (unlike DSPy's unbounded read); a file growing past that cap or an undersized cap fails with `error.StreamTooLong`.",
    "improvement": {
     "api": "Images are explicit URLs, data URIs or caller-supplied encoded bytes; DSZig does not silently decode pixels or transform image data.",
     "benefit": "Verified exact wire bodies are produced with lower peak memory and lower serialization time because inline media can stream without Python object/copy chains.",
@@ -634,184 +643,258 @@
   },
   {
    "name": "LMAuthError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMBillingError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMCollectionLimitError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMConfigurationError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMError",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
-    "lm.zig"
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
    ],
-   "checks": "Zig error set, not Python exception classes",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
-   "warning": "Only the broad error.LMFailure category is stable across providers. Most provider-specific causes are flattened after retry/classification, and there is no Python exception object, message hierarchy, traceback or isinstance behavior."
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMInvalidRequestError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMLockTimeoutError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMNotConfiguredError",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
+    "errors.zig",
     "lm.zig",
-    "predict.zig"
+    "http.zig"
    ],
-   "checks": "unconfigured-model tests in predict.zig, best_of_n.zig and refine.zig",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
-   "warning": "No-model configuration is detected and surfaces as distinct error.NoLM before adapter or LM execution. It is still a Zig error rather than a Python exception object; behavior is enforced at native execution boundaries rather than by constructing or catching DSPy exception classes."
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMProviderError",
-   "status": "missing",
-   "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "bench": [],
-   "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
-  },
-  {
-   "name": "LMRateLimitError",
-   "status": "missing",
-   "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "bench": [],
-   "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
-  },
-  {
-   "name": "LMServerError",
-   "status": "missing",
-   "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "bench": [],
-   "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
-  },
-  {
-   "name": "LMStreamAssemblyError",
-   "status": "missing",
-   "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "bench": [],
-   "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
-  },
-  {
-   "name": "LMTimeoutError",
-   "status": "missing",
-   "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "bench": [],
-   "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
-  },
-  {
-   "name": "LMTransportError",
-   "status": "missing",
-   "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "bench": [],
-   "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
-  },
-  {
-   "name": "LMUnexpectedError",
-   "status": "missing",
-   "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "bench": [],
-   "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
-  },
-  {
-   "name": "LMUnsupportedFeatureError",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
-    "adapter.zig",
-    "message_content.zig"
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
    ],
-   "checks": "native unsupported-feature tests in adapter.zig and message_content.zig",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
-   "warning": "A limited error.UnsupportedFeature exists for unsupported tool-call or media wire features. Many other unsupported model or provider-feature cases still collapse to error.LMFailure, and there is no Python exception object or hierarchy."
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
+  },
+  {
+   "name": "LMRateLimitError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "bench": [],
+   "upstream": "utils/exceptions.py",
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
+  },
+  {
+   "name": "LMServerError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "bench": [],
+   "upstream": "utils/exceptions.py",
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
+  },
+  {
+   "name": "LMStreamAssemblyError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "bench": [],
+   "upstream": "utils/exceptions.py",
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
+  },
+  {
+   "name": "LMTimeoutError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "bench": [],
+   "upstream": "utils/exceptions.py",
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
+  },
+  {
+   "name": "LMTransportError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "bench": [],
+   "upstream": "utils/exceptions.py",
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
+  },
+  {
+   "name": "LMUnexpectedError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "bench": [],
+   "upstream": "utils/exceptions.py",
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
+  },
+  {
+   "name": "LMUnsupportedFeatureError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "bench": [],
+   "upstream": "utils/exceptions.py",
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LMUnsupportedModelError",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
-   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34"
+   "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`."
   },
   {
    "name": "LabeledFewShot",
@@ -883,33 +966,42 @@
   },
   {
    "name": "OldField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OldInputField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OldOutputField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OutputField",
@@ -982,13 +1074,16 @@
   },
   {
    "name": "Provider",
-   "status": "missing",
+   "status": "partial",
    "category": "Models",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "training.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (Provider.default + Provider.openai flags, model matching, unsupported base finetune), src/training.zig unit tests",
    "bench": [],
    "upstream": "clients/provider.py",
-   "sha256": "6a1de5a92edf453f8b7b5a0b54a3fb35ec9b0c8a978adbebf3799f95b727a768"
+   "sha256": "6a1de5a92edf453f8b7b5a0b54a3fb35ec9b0c8a978adbebf3799f95b727a768",
+   "warning": "Native `Provider` vtable with `Provider.default` and `Provider.openai` (`finetunable=true`, `openai/` model matching, `finetune` dispatch to `TrainingJob`). Reinforcement learning (`reinforceable`), local server `launch`/`kill`, and non-OpenAI providers are unsupported."
   },
   {
    "name": "PythonInterpreter",
@@ -1037,13 +1132,17 @@
   },
   {
    "name": "ReActV2",
-   "status": "missing",
+   "status": "partial",
    "category": "Modules",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "react.zig",
+    "root.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (ReActV2 availability and deprecated-alias behavior; warning emission is a documented mismatch), react.json, refine_react_oracle.py",
    "bench": [],
    "upstream": "predict/react_v2.py",
-   "sha256": "f5dcfe7b614b8f5d71fb5b5efa6529086e83067c62b158a18e1bd3d99e4012ea"
+   "sha256": "f5dcfe7b614b8f5d71fb5b5efa6529086e83067c62b158a18e1bd3d99e4012ea",
+   "warning": "Compile-time alias `pub const ReActV2 = ReAct` preserves the deprecated name's runtime behavior, but does not emit DSPy's Python `DeprecationWarning` and runtime type introspection sees the same Zig type rather than a distinct subclass. Use `ReAct` for new code."
   },
   {
    "name": "Reasoning",
@@ -1192,11 +1291,11 @@
    "dszig": [
     "training.zig"
    ],
-   "checks": "native unit tests in training.zig; OpenAI jobs only; no committed DSPy oracle",
+   "checks": "runtime_apis_oracle.py (TrainingStatus 6-state enum + terminal/cancel parity), native unit tests in training.zig (OpenAI jobs)",
    "bench": [],
    "upstream": "clients/provider.py",
    "sha256": "6a1de5a92edf453f8b7b5a0b54a3fb35ec9b0c8a978adbebf3799f95b727a768",
-   "warning": "Only bounded OpenAI supervised fine-tuning jobs are implemented. Other providers/job types, arbitrary Python callback facades and direct DSPy oracle coverage are absent; jobs require startup-provisioned native resources and explicit join/cancel handling."
+   "warning": "Bounded OpenAI supervised fine-tuning jobs with DSPy 3.5.0 `TrainingStatus` parity. Other providers/job types and arbitrary Python Future callbacks are absent; jobs require startup-provisioned native resources and explicit join/cancel handling."
   },
   {
    "name": "TwoStepAdapter",
@@ -1318,43 +1417,55 @@
   },
   {
    "name": "disable_litellm_logging",
-   "status": "missing",
+   "status": "partial",
    "category": "Utils",
-   "dszig": [],
-   "checks": "no litellm",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (explicit error.UnsupportedFeature vs DSPy 3.5.0 missing-litellm ImportError), src/logging.zig unit tests",
    "bench": [],
    "upstream": "clients/__init__.py",
-   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa"
+   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa",
+   "warning": "DSZig is zero-dependency and does not use LiteLLM; `disableLitellmLogging` is an explicit public entry point that returns `error.UnsupportedFeature`."
   },
   {
    "name": "disable_logging",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (enable/disable/isLoggingEnabled + gated Stream output vs DSPy 3.5.0), src/logging.zig unit tests",
    "bench": [],
    "upstream": "utils/logging_utils.py",
-   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6"
+   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6",
+   "warning": "Atomic boolean toggle (`enableLogging`/`disableLogging`/`isLoggingEnabled`) and gated `logging.Stream` rather than Python global `logging` logger hierarchies."
   },
   {
    "name": "enable_litellm_logging",
-   "status": "missing",
+   "status": "partial",
    "category": "Utils",
-   "dszig": [],
-   "checks": "no litellm",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (explicit error.UnsupportedFeature vs DSPy 3.5.0 missing-litellm ImportError), src/logging.zig unit tests",
    "bench": [],
    "upstream": "clients/__init__.py",
-   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa"
+   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa",
+   "warning": "DSZig is zero-dependency and does not use LiteLLM; `enableLitellmLogging` and `disableLitellmLogging` are explicit public entry points that return `error.UnsupportedFeature`."
   },
   {
    "name": "enable_logging",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (enable/disable/isLoggingEnabled + gated Stream output vs DSPy 3.5.0), src/logging.zig unit tests",
    "bench": [],
    "upstream": "utils/logging_utils.py",
-   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6"
+   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6",
+   "warning": "Atomic boolean toggle (`enableLogging`/`disableLogging`/`isLoggingEnabled`) and gated `logging.Stream` rather than Python global `logging` logger hierarchies."
   },
   {
    "name": "ensure_signature",
@@ -1568,16 +1679,17 @@
   },
   {
    "name": "is_retryable_lm_error",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
+    "errors.zig",
     "http.zig"
    ],
-   "checks": "transport retry tests",
+   "checks": "errors_oracle.py (exact retryable parity across all 20 DSPy 3.5.0 error classes), src/errors.zig + src/http.zig tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
-   "warning": "Native retry policy classifies transport failures and HTTP 429/5xx statuses, not Python exception instances. Provider-specific exception subclasses, retry_after metadata and exact upstream isinstance behavior are unavailable."
+   "warning": "Classifies Zig error values (`dszig.isRetryableLmError(err)`) and `errors.Kind.isRetryable()` rather than Python exception instances; provider `Retry-After` delta-seconds, HTTP-dates and millisecond headers are parsed through `errors.parseRetryAfterSecondsAt`/`parseRetryAfterMilliseconds`."
   },
   {
    "name": "load",
@@ -1662,11 +1774,11 @@
     "xml_stream_listener.zig",
     "stream_status.zig"
    ],
-   "checks": "native unit tests in predict_stream.zig/async_stream.zig and the stream listeners; no committed DSPy oracle",
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries and is_last_chunk), native unit tests in predict_stream.zig/async_stream.zig",
    "bench": [],
    "upstream": "streaming/streamify.py",
    "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
-   "warning": "Supported Predict-style programs can stream typed field fragments, status messages and a final prediction through native synchronous/asynchronous APIs. This is not a Python async-generator object; exact StreamResponse objects, arbitrary module-graph behavior and direct DSPy oracle coverage are incomplete."
+   "warning": "Supported Predict-style programs stream typed field fragments, status messages and a final prediction through native sync/async APIs with DSPy 3.5.0 listener oracle coverage across Chat/JSON/XML. This is not a Python async-generator object; arbitrary module-graph streaming is absent."
   },
   {
    "name": "streaming.StatusMessage",
@@ -1756,17 +1868,17 @@
   },
   {
    "name": "track_usage",
-   "status": "partial",
+   "status": "native",
    "category": "Utils",
    "dszig": [
     "usage_tracker.zig",
     "lm_usage.zig"
    ],
-   "checks": "native unit tests in usage_tracker.zig; no committed DSPy oracle",
+   "checks": "usage_tracker_oracle.py (multi-model merge, exact numeric type/value equality, bool exclusion, nested dict merge, nested Scope rollup + post-exit isolation), src/usage_tracker.zig unit tests",
    "bench": [],
    "upstream": null,
    "sha256": null,
-   "warning": "Usage tracking aggregates supported LM usage graphs in native storage. SDK counter validation, complete Python object identity, arbitrary mutable graph semantics and direct DSPy oracle coverage are incomplete; shared mutable input graphs still need external synchronization."
+   "warning": "Explicit `usage_tracker.Scope` with bounded `Limits` and caller-owned storage instead of Python thread-local context managers; shared mutable input graphs still require external synchronization."
   }
  ],
  "categories": [

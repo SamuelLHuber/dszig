@@ -5,6 +5,7 @@ const lm_mod = @import("lm.zig");
 const http = @import("http.zig");
 const runtime = @import("runtime_value.zig");
 const content_codec = @import("openai_content.zig");
+const errors = @import("errors.zig");
 const sdk = lm_mod.sdk;
 const Allocator = std.mem.Allocator;
 const Error = lm_mod.Error;
@@ -25,7 +26,7 @@ pub const Anthropic = struct {
     max_tokens: ?u32 = null,
     max_response_bytes: usize = 4 * 1024 * 1024,
     max_retries: u8 = 3,
-    retry_base_ms: u32 = 500,
+    retry_base_ms: u32 = 1000,
     timeout_ns: ?u64 = null,
     connect_timeout_ns: ?u64 = null,
     header_provider: ?http.HeaderProvider = null,
@@ -342,8 +343,8 @@ pub const Anthropic = struct {
             .connect_timeout_ns = self.connect_timeout_ns,
             .header_provider = self.header_provider,
             .success = .ok,
-            .failure_error = error.LMFailure,
-            .response_limit_error = error.LMFailure,
+            .failure_error = error.LMTransport,
+            .response_limit_error = error.LMCollectionLimit,
         };
         return transport.send(arena, .{
             .url = url,
@@ -352,6 +353,7 @@ pub const Anthropic = struct {
             .content_type = "application/json",
             .headers = headers[0..headers_len],
             .response_consumer = consumer,
+            .classify_failure = classifyAnthropicFailure,
         }) catch |err| return codecError(err);
     }
 
@@ -1384,8 +1386,68 @@ fn payload(arena: Allocator, value: Value) Error!sdk.PayloadValue {
     return sdk.PayloadValue.fromBorrowedValue(arena, value) catch |err| return codecError(err);
 }
 
+fn classifyAnthropicFailure(allocator: Allocator, status: std.http.Status, body: []const u8) ?http.FailureDecision {
+    const kind = errors.classifyProviderHttpError(allocator, .anthropic, @backingInt(status), body) catch |err|
+        return .{ .terminal = err };
+    const err = kind.toError();
+    return if (kind.isRetryable()) .{ .retry_with = err } else .{ .terminal = err };
+}
+
 fn codecError(err: anyerror) Error {
-    return if (err == error.OutOfMemory) error.OutOfMemory else error.LMFailure;
+    return switch (err) {
+        error.OutOfMemory => error.OutOfMemory,
+        error.Canceled => error.Canceled,
+        error.RequestTimedOut => error.LMTimeout,
+        error.ContextWindowExceeded => error.ContextWindowExceeded,
+        error.NoLM => error.NoLM,
+        error.LMAuth => error.LMAuth,
+        error.LMBilling => error.LMBilling,
+        error.LMCollectionLimit => error.LMCollectionLimit,
+        error.LMConfiguration => error.LMConfiguration,
+        error.LMInvalidRequest => error.LMInvalidRequest,
+        error.LMLockTimeout => error.LMLockTimeout,
+        error.LMProvider => error.LMProvider,
+        error.LMRateLimit => error.LMRateLimit,
+        error.LMServer => error.LMServer,
+        error.LMStreamAssembly => error.LMStreamAssembly,
+        error.LMTimeout => error.LMTimeout,
+        error.LMTransport => error.LMTransport,
+        error.LMUnexpected => error.LMUnexpected,
+        error.UnsupportedFeature => error.UnsupportedFeature,
+        error.LMUnsupportedModel => error.LMUnsupportedModel,
+        else => error.LMFailure,
+    };
+}
+
+test "Anthropic HTTP failure classification preserves DSPy provider taxonomy" {
+    const Case = struct {
+        status: std.http.Status,
+        body: []const u8,
+        expected: anyerror,
+        retry: bool,
+    };
+    const cases = [_]Case{
+        .{ .status = .unauthorized, .body = "{\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}", .expected = error.LMAuth, .retry = false },
+        .{ .status = .forbidden, .body = "{\"error\":{\"type\":\"permission_error\",\"message\":\"denied\"}}", .expected = error.LMAuth, .retry = false },
+        .{ .status = .bad_request, .body = "{\"error\":{\"type\":\"billing_error\",\"message\":\"credit balance too low\"}}", .expected = error.LMBilling, .retry = false },
+        .{ .status = .too_many_requests, .body = "{\"error\":{\"type\":\"rate_limit_error\",\"message\":\"slow down\"}}", .expected = error.LMRateLimit, .retry = true },
+        .{ .status = .bad_gateway, .body = "{\"error\":{\"type\":\"overloaded_error\",\"message\":\"overloaded\"}}", .expected = error.LMServer, .retry = true },
+        .{ .status = .gateway_timeout, .body = "{\"error\":{\"type\":\"timeout_error\",\"message\":\"timed out\"}}", .expected = error.LMTimeout, .retry = true },
+        .{ .status = .bad_request, .body = "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"prompt is too long: 250000 tokens\"}}", .expected = error.ContextWindowExceeded, .retry = false },
+        .{ .status = .not_found, .body = "{\"error\":{\"type\":\"not_found_error\",\"message\":\"model: claude-missing\"}}", .expected = error.LMUnsupportedModel, .retry = false },
+        .{ .status = .bad_request, .body = "{\"error\":{\"type\":\"invalid_request_error\",\"message\":\"bad field\"}}", .expected = error.LMInvalidRequest, .retry = false },
+    };
+    for (cases) |case| {
+        const decision = classifyAnthropicFailure(std.testing.allocator, case.status, case.body) orelse {
+            std.debug.print("missing classification for status {d}\n", .{case.status});
+            return error.TestUnexpectedResult;
+        };
+        if (case.retry) {
+            try std.testing.expectEqual(case.expected, decision.retry_with);
+        } else {
+            try std.testing.expectEqual(case.expected, decision.terminal);
+        }
+    }
 }
 
 test "Anthropic typed stream assembles distinct indexes and requires a terminal event" {

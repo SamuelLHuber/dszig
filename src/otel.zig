@@ -482,7 +482,7 @@ pub const Exporter = struct {
         const span_kind = switch (kind) {
             .lm => "LLM",
             .tool => "TOOL",
-            .module, .adapter_format, .adapter_parse, .evaluate => "CHAIN",
+            .module, .adapter_format, .adapter_parse, .evaluate, .compile => "CHAIN",
         };
         self.addAttribute(slot, "openinference.span.kind", .{ .string = span_kind });
         switch (kind) {
@@ -509,12 +509,13 @@ pub const Exporter = struct {
                 self.addJson(slot, "input.value", "input.mime_type", RecordJson{ .record = payload.input });
             },
             .evaluate => {},
+            .compile => self.addAttribute(slot, "dspy.compile.trainset_size", .{ .int = @intCast(payload.trainset_len) }),
         }
     }
 
     fn endAttributes(self: *Exporter, slot: *Slot, comptime kind: Kind, output: anytype, output_json: ?cb.Json) void {
         switch (kind) {
-            .module => if (output_json) |json| self.addJson(slot, "output.value", "output.mime_type", json),
+            .module, .evaluate => if (output_json) |json| self.addJson(slot, "output.value", "output.mime_type", json),
             .lm => {
                 self.addJson(slot, "output.value", "output.mime_type", Completions{ .completions = output });
                 var key_buffer: [96]u8 = undefined;
@@ -534,7 +535,8 @@ pub const Exporter = struct {
                     for (counts) |count| if (count[1] == .integer) self.addAttribute(slot, count[0], .{ .int = count[1].integer });
                 }
             },
-            .adapter_format, .evaluate => unreachable,
+            .adapter_format => unreachable,
+            .compile => {},
             .adapter_parse => self.addJson(slot, "output.value", "output.mime_type", RecordJson{ .record = output }),
             .tool => self.addJson(slot, "output.value", "output.mime_type", ValueJson{ .value = &output }),
         }
@@ -545,13 +547,10 @@ pub const Exporter = struct {
         self.mutex.lockUncancelable(self.io);
         defer self.mutex.unlock(self.io);
         switch (event.phase) {
-            // OpenInference does not trace `Evaluate`.
             .start => |begin| switch (begin) {
-                .evaluate => {},
                 inline else => |payload, tag| self.onStart(event, comptime @field(Kind, @tagName(tag)), payload),
             },
             .end => |finish| switch (finish) {
-                .evaluate => {},
                 inline else => |outcome, tag| self.onEnd(event, comptime @field(Kind, @tagName(tag)), outcome),
             },
         }
@@ -561,7 +560,7 @@ pub const Exporter = struct {
         const parent = self.parentOf(event);
         switch (kind) {
             // OpenInference has no parse span; the adapter span covers it.
-            .adapter_parse, .evaluate => return,
+            .adapter_parse => return,
             .adapter_format => {
                 if (parent) |module| if (module.adapter) |stale| self.close(stale, null);
                 const slot = self.open(event, parent, payload.adapter.className(), ".__call__") orelse return;
@@ -584,6 +583,15 @@ pub const Exporter = struct {
             .lm, .tool => {
                 const name = if (kind == .lm) "LM" else payload.name;
                 const slot = self.open(event, parent, name, ".__call__") orelse return;
+                self.startAttributes(slot, kind, payload);
+            },
+            .evaluate => {
+                const slot = self.open(event, parent, "Evaluate", ".__call__") orelse return;
+                self.startAttributes(slot, kind, payload);
+            },
+            .compile => {
+                const name = if (payload.class_name.len > 0) payload.class_name else payload.name;
+                const slot = self.open(event, parent, name, ".compile") orelse return;
                 self.startAttributes(slot, kind, payload);
             },
         }
@@ -854,6 +862,7 @@ const Recorder = struct {
                     .adapter_parse => |f| f.adapter.className(),
                     .tool => |t| t.name,
                     .evaluate => "Evaluate",
+                    .compile => |c| if (c.class_name.len > 0) c.class_name else c.name,
                 };
             },
             .end => |finish| {
@@ -918,7 +927,24 @@ const Reader = struct {
     }
 };
 
-const TestSpan = struct { name: []const u8, span_id: []const u8, parent: []const u8, trace_id: []const u8, kind: []const u8, status: u64 };
+const TestSpan = struct {
+    name: []const u8,
+    span_id: []const u8,
+    parent: []const u8,
+    trace_id: []const u8,
+    kind: []const u8,
+    status: u64,
+    output_value: []const u8 = "",
+};
+
+fn compileProgressMetric(
+    _: std.mem.Allocator,
+    _: *const @import("optimize.zig").Example,
+    _: ?*const @import("optimize.zig").RecordPrediction,
+    _: ?*const @import("predict.zig").Trace,
+) @import("value.zig").ParseError!f64 {
+    return 1;
+}
 
 fn decodeSpans(body: []const u8, out: []TestSpan) usize {
     var count: usize = 0;
@@ -942,8 +968,11 @@ fn decodeSpans(body: []const u8, out: []TestSpan) usize {
             var attributes: Reader = .{ .data = span.bytes };
             while (attributes.next()) |kv| {
                 if (kv.number != 9) continue;
-                if (std.mem.eql(u8, Reader.get(kv.bytes, 1).?.bytes, "openinference.span.kind"))
+                const attr_name = Reader.get(kv.bytes, 1).?.bytes;
+                if (std.mem.eql(u8, attr_name, "openinference.span.kind"))
                     item.kind = Reader.get(Reader.get(kv.bytes, 2).?.bytes, 1).?.bytes;
+                if (std.mem.eql(u8, attr_name, "output.value"))
+                    item.output_value = Reader.get(Reader.get(kv.bytes, 2).?.bytes, 1).?.bytes;
             }
             out[count] = item;
             count += 1;
@@ -1270,4 +1299,114 @@ test "OTEL env config disables export" {
         try env.read(&map);
         try testing.expect(env.disabled);
     }
+}
+
+test "OTLP compile hierarchy includes optimizer parentage and evaluation metric output" {
+    const optimize = @import("optimize.zig");
+    const signature = @import("signature.zig");
+    const Sig = signature.Signature(struct {
+        pub const Input = struct { question: []const u8 };
+        pub const Output = struct { answer: []const u8 };
+    });
+    const Program = struct {
+        z: @import("predict.zig").Predict(Sig) = .{},
+        compiled: bool = false,
+        pub const Input = Sig.Input;
+        pub const Output = struct { answer: []const u8 };
+        pub fn forward(self: *const @This(), ctx: @import("predict.zig").Context, input: Input) !Output {
+            const generated = try self.z.forward(ctx, .{ .question = input.question });
+            return .{ .answer = generated.answer };
+        }
+    };
+
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var record: @import("value.zig").Record = .empty;
+    try record.put(arena, "question", .{ .string = "q" });
+    try record.put(arena, "answer", .{ .string = "a" });
+    const trainset = [_]optimize.Example{.{ .record = record, .input_keys = &.{"question"} }};
+    var capture: Capture = .{};
+    var exporter: Exporter = try .init(testing.allocator, testing.io, capture.sink(), .{
+        .service_name = "dszig-test",
+        .spans_max = 16,
+        .span_bytes_max = 4096,
+        .batch_bytes_max = 32 * 1024,
+        .value_bytes_max = 512,
+    });
+    defer exporter.deinit();
+    const responses = [_][]const u8{
+        "<answer>a</answer>",
+        "<answer>a</answer>",
+    };
+    var scripted: @import("lm.zig").ScriptedLM = .{ .responses = &responses };
+    const handlers = [_]cb.Callback{exporter.callback()};
+    const ctx: @import("predict.zig").Context = .{
+        .workspace = @import("workspace.zig").forTests(),
+        .arena = arena,
+        .lm = scripted.lm(),
+        .callbacks = &handlers,
+    };
+    var optimizer: optimize.BootstrapFewShotWithRandomSearch = .{
+        .metric = compileProgressMetric,
+        .max_bootstrapped_demos = 0,
+        .max_labeled_demos = 1,
+        .num_candidate_programs = 1,
+    };
+    const restrict = [_]i64{ -3, -2 };
+    const compiled = try optimizer.compile(Program, arena, testing.allocator, ctx, .{}, null, &trainset, &trainset, .{ .restrict = &restrict });
+    try testing.expectEqual(@as(usize, 2), compiled.candidates.len);
+    exporter.flush();
+
+    var spans: [32]TestSpan = undefined;
+    const count = decodeSpans(capture.body[0..capture.len], &spans);
+    var compile_span: ?TestSpan = null;
+    var evaluate_spans: usize = 0;
+    for (spans[0..count]) |span| {
+        if (std.mem.eql(u8, span.name, "BootstrapFewShotWithRandomSearch.compile")) compile_span = span;
+    }
+    try testing.expect(compile_span != null);
+    try testing.expectEqualStrings("", compile_span.?.parent);
+    try testing.expectEqualStrings("CHAIN", compile_span.?.kind);
+    for (spans[0..count]) |span| {
+        if (!std.mem.eql(u8, span.name, "Evaluate.__call__")) continue;
+        evaluate_spans += 1;
+        try testing.expectEqualSlices(u8, compile_span.?.span_id, span.parent);
+        try testing.expectEqualStrings("CHAIN", span.kind);
+        try testing.expect(std.mem.indexOf(u8, span.output_value, "\"score\":100") != null);
+    }
+    try testing.expectEqual(@as(usize, 2), evaluate_spans);
+    var nested_compile_spans: usize = 0;
+    for (spans[0..count]) |span| {
+        if (!std.mem.endsWith(u8, span.name, ".compile") or std.mem.eql(u8, span.span_id, compile_span.?.span_id)) continue;
+        nested_compile_spans += 1;
+        try testing.expectEqualStrings("LabeledFewShot.compile", span.name);
+        try testing.expectEqualSlices(u8, compile_span.?.span_id, span.parent);
+        try testing.expectEqualStrings("CHAIN", span.kind);
+    }
+    try testing.expectEqual(@as(usize, 1), nested_compile_spans);
+
+    // Candidate execution traces are real descendants of the compile root:
+    // each scripted LM span must be reachable through its module/evaluate
+    // parents rather than exported as a sibling or separate trace.
+    var lm_spans: usize = 0;
+    for (spans[0..count]) |span| {
+        if (!std.mem.endsWith(u8, span.name, "LM.__call__")) continue;
+        lm_spans += 1;
+        try testing.expectEqualStrings("LLM", span.kind);
+        var parent = span.parent;
+        var descended = false;
+        for (0..16) |_| {
+            if (parent.len == 0) break;
+            if (std.mem.eql(u8, parent, compile_span.?.span_id)) {
+                descended = true;
+                break;
+            }
+            parent = for (spans[0..count]) |candidate| {
+                if (std.mem.eql(u8, candidate.span_id, parent)) break candidate.parent;
+            } else break;
+        }
+        try testing.expect(descended);
+    }
+    try testing.expectEqual(@as(usize, 2), lm_spans);
 }

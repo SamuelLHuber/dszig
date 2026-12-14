@@ -176,10 +176,7 @@ pub fn decisionFromValue(arena: Allocator, input: @import("runtime_value.zig").V
     });
 }
 
-pub const Error = error{
-    NoLM,
-    LMFailure,
-    ContextWindowExceeded,
+pub const Error = @import("errors.zig").LMError || error{
     /// The engine canceled generation. Do not retry the request.
     Canceled,
     /// A custom engine explicitly classified this failed attempt as safe to replay.
@@ -2236,13 +2233,78 @@ pub const OpenAI = struct {
     /// Extra attempts after a transport error, HTTP 429 or 5xx (DSPy's
     /// `num_retries`). Backoff doubles from `retry_base_ms`.
     max_retries: u8 = 3,
-    retry_base_ms: u32 = 500,
+    retry_base_ms: u32 = 1000,
     /// Per-network-operation inactivity limit; null disables it.
     timeout_ns: ?u64 = null,
     /// DNS/TCP limit; null inherits timeout_ns.
     connect_timeout_ns: ?u64 = null,
     /// Authentication providers are refreshed on every attempt, not per call.
     header_provider: ?http.HeaderProvider = null,
+
+    fn asciiDigitSlice(text: []const u8) bool {
+        if (text.len == 0) return false;
+        for (text) |byte| if (!std.ascii.isDigit(byte)) return false;
+        return true;
+    }
+
+    fn consumeDateSuffix(rest: []const u8) bool {
+        if (rest.len == 0) return true;
+        if (rest.len != 11 or rest[0] != '-' or rest[5] != '-' or rest[8] != '-') return false;
+        return asciiDigitSlice(rest[1..5]) and asciiDigitSlice(rest[6..8]) and asciiDigitSlice(rest[9..11]);
+    }
+
+    /// DSPy 3.5.0 `_is_openai_reasoning_model`: the final model path segment,
+    /// ASCII case-insensitively. `gpt-5*-chat` is the documented exception.
+    pub fn isOpenAIReasoningModel(model: []const u8) bool {
+        const family = if (std.mem.lastIndexOfScalar(u8, model, '/')) |slash| model[slash + 1 ..] else model;
+        if (family.len >= 2 and std.ascii.toLower(family[0]) == 'o' and (family[1] == '1' or family[1] == '3' or family[1] == '4' or family[1] == '5')) {
+            var rest = family[2..];
+            const suffixes = [_][]const u8{ "-mini", "-nano", "-pro" };
+            var stripped = false;
+            for (suffixes) |suffix| {
+                if (!stripped and rest.len >= suffix.len and std.ascii.eqlIgnoreCase(rest[0..suffix.len], suffix)) {
+                    rest = rest[suffix.len..];
+                    stripped = true;
+                }
+            }
+            var lower: [11]u8 = undefined;
+            if (rest.len <= lower.len) {
+                for (rest, 0..) |byte, i| lower[i] = std.ascii.toLower(byte);
+                return consumeDateSuffix(lower[0..rest.len]);
+            }
+            return false;
+        }
+        if (family.len < 5 or !std.ascii.eqlIgnoreCase(family[0..5], "gpt-5")) return false;
+        var rest = family[5..];
+        while (rest.len >= 2 and rest[0] == '.') {
+            var digits: usize = 1;
+            while (digits < rest.len and std.ascii.isDigit(rest[digits])) digits += 1;
+            if (digits == 1) return false;
+            rest = rest[digits..];
+        }
+        if (rest.len == 0) return true;
+        if (rest.len >= 5 and std.ascii.eqlIgnoreCase(rest[0..5], "-chat")) return false;
+        return rest[0] == '-';
+    }
+
+    pub fn invalidReasoningConfiguration(model: []const u8, config: *const @import("sdk_response.zig").Config) bool {
+        if (!isOpenAIReasoningModel(model)) return false;
+        if (config.temperature) |temperature| {
+            // Python's truthiness guard means an explicit 0.0 bypasses this
+            // validation exactly as it does in DSPy 3.5.0.
+            if (temperature != 0 and temperature != 1.0) return true;
+        }
+        const invalid_limit = switch (config.max_tokens) {
+            .integer => |limit| limit != 0 and limit < 16000,
+            .float => |limit| limit != 0 and limit < 16000,
+            .number_string => |text| blk: {
+                const limit = std.fmt.parseFloat(f64, text) catch break :blk false;
+                break :blk limit != 0 and limit < 16000;
+            },
+            else => false,
+        };
+        return invalid_limit;
+    }
 
     pub const Api = enum { chat_completions, responses };
     pub const ResponsesCompat = @import("openai_request.zig").ResponsesCompat;
@@ -2678,7 +2740,7 @@ pub const OpenAI = struct {
             .method = .POST,
             .body_provider = .{ .context = &wire, .prepare = wire_module.Prepared.prepareBody, .content_length = wire_module.Prepared.bodyLength, .write = wire_module.Prepared.writeBody },
             .response_consumer = &consumer,
-            .classify_failure = classifyGenerationFailure,
+            .classify_failure = classifyProviderFailure,
             .content_type = "application/json",
             .authorization = auth,
         }) catch |err| return sdkCodecError(err);
@@ -3025,9 +3087,38 @@ pub const OpenAI = struct {
     fn sdkCodecError(err: anyerror) Error {
         return switch (err) {
             error.OutOfMemory => error.OutOfMemory,
+            error.Canceled => error.Canceled,
+            error.RequestTimedOut => error.LMTimeout,
             error.ContextWindowExceeded => error.ContextWindowExceeded,
+            error.NoLM => error.NoLM,
+            error.LMAuth => error.LMAuth,
+            error.LMBilling => error.LMBilling,
+            error.LMCollectionLimit => error.LMCollectionLimit,
+            error.LMConfiguration => error.LMConfiguration,
+            error.LMInvalidRequest => error.LMInvalidRequest,
+            error.LMLockTimeout => error.LMLockTimeout,
+            error.LMProvider => error.LMProvider,
+            error.LMRateLimit => error.LMRateLimit,
+            error.LMServer => error.LMServer,
+            error.LMStreamAssembly => error.LMStreamAssembly,
+            error.LMTimeout => error.LMTimeout,
+            error.LMTransport => error.LMTransport,
+            error.LMUnexpected => error.LMUnexpected,
+            error.UnsupportedFeature => error.UnsupportedFeature,
+            error.LMUnsupportedModel => error.LMUnsupportedModel,
             else => error.LMFailure,
         };
+    }
+
+    fn classifyProviderFailure(
+        allocator: Allocator,
+        status: std.http.Status,
+        body: []const u8,
+    ) ?http.FailureDecision {
+        const errors_mod = @import("errors.zig");
+        const kind = errors_mod.classifyProviderHttpError(allocator, .openai, @backingInt(status), body) catch |err| return .{ .terminal = err };
+        const err = kind.toError();
+        return if (kind.isRetryable()) .{ .retry_with = err } else .{ .terminal = err };
     }
 
     fn classifyGenerationFailure(
@@ -3129,6 +3220,7 @@ pub const OpenAI = struct {
     const judgments = @import("openai_judgment.zig");
 
     fn execute(self: *OpenAI, arena: Allocator, request: *const sdk.Request) Error!Completion {
+        if (invalidReasoningConfiguration(request.fields.model, &request.fields.config)) return error.LMConfiguration;
         if (self.api == .chat_completions and request.fields.config.probabilities != null and
             request.fields.config.probabilities.? != .off)
         {
@@ -3146,7 +3238,7 @@ pub const OpenAI = struct {
             .url = url,
             .method = .POST,
             .body_provider = .{ .context = &wire, .prepare = @import("openai_request.zig").Prepared.prepareBody, .content_length = @import("openai_request.zig").Prepared.bodyLength, .write = @import("openai_request.zig").Prepared.writeBody },
-            .classify_failure = classifyGenerationFailure,
+            .classify_failure = classifyProviderFailure,
             .content_type = "application/json",
             .authorization = auth,
         };
@@ -3169,7 +3261,7 @@ pub const OpenAI = struct {
         const response = self.sendRequest(arena, input) catch |err| return sdkCodecError(err);
         defer self.client.allocator.free(response.body);
         var completion = if (streaming)
-            stream.result orelse return error.LMFailure
+            stream.result orelse return error.LMStreamAssembly
         else if (self.api == .responses)
             try parseResponsesResponse(arena, response.body)
         else
@@ -3385,6 +3477,7 @@ pub const OpenAI = struct {
             .url = url,
             .method = .POST,
             .body_provider = .{ .context = &wire, .prepare = wire_mod.Prepared.prepareBody, .content_length = wire_mod.Prepared.bodyLength, .write = wire_mod.Prepared.writeBody },
+            .classify_failure = classifyProviderFailure,
             .content_type = "application/json",
             .authorization = auth,
         }) catch |err| return sdkCodecError(err);
@@ -3507,8 +3600,8 @@ pub const OpenAI = struct {
             .connect_timeout_ns = self.connect_timeout_ns,
             .header_provider = header_provider,
             .success = success,
-            .failure_error = error.LMFailure,
-            .response_limit_error = error.LMFailure,
+            .failure_error = error.LMTransport,
+            .response_limit_error = error.LMCollectionLimit,
         };
         return transport.send(arena, input);
     }
@@ -4550,7 +4643,7 @@ test "OpenAI generation parses non-200 success in buffered and streamed calls" {
     ));
     defer request.release();
     for ([_]Fixture.Case{ .created, .bad_request, .context_overflow }) |scenario| {
-        const expected_error = if (scenario == .context_overflow) error.ContextWindowExceeded else error.LMFailure;
+        const expected_error = if (scenario == .context_overflow) error.ContextWindowExceeded else error.LMInvalidRequest;
         for ([_]bool{ false, true }) |streaming| {
             errdefer std.debug.print("OpenAI loopback case: {s}, streaming={}\n", .{ @tagName(scenario), streaming });
             var serving = try io.concurrent(Fixture.serve, .{ io, &listener, streaming, scenario });
@@ -4584,6 +4677,27 @@ test "OpenAI generation parses non-200 success in buffered and streamed calls" {
             try serving.await(io);
         }
     }
+}
+
+test "OpenAI transport failure surfaces LMTransportError" {
+    const io = testing.io;
+    var scratch: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer scratch.deinit();
+    const arena = scratch.allocator();
+    var client: std.http.Client = .{ .allocator = testing.allocator, .io = io };
+    defer client.deinit();
+    var provider: OpenAI = .{
+        .client = &client,
+        .model = "gpt-4o-mini",
+        .base_url = "http://127.0.0.1:1/v1",
+        .max_retries = 0,
+        .connect_timeout_ns = std.time.ns_per_s,
+    };
+    const request = try sdk.Request.fromValue(arena, try OpenAI.parseJson(arena,
+        \\{"model":"gpt-4o-mini","messages":[{"role":"user","parts":[{"type":"text","text":"2+2?"}]}]}
+    ));
+    defer request.release();
+    try testing.expectError(error.LMTransport, provider.completeRequest(arena, request));
 }
 
 test "OpenAI provider configuration survives destruction of the source arena" {
@@ -5940,14 +6054,14 @@ test "Responses audio recovers padded chunks but refuses empty final media" {
             try testing.expectEqualStrings("audio/wav", audio.media_type);
             try testing.expect(stream.result.?.generated_media);
         } else {
-            try testing.expectError(error.LMFailure, OpenAI.OpenAIStream.consume(&stream, arena, &input, wire.written().len));
+            try testing.expectError(error.LMStreamAssembly, OpenAI.OpenAIStream.consume(&stream, arena, &input, wire.written().len));
             try testing.expect(stream.result == null);
         }
     }
     const empty_image = "data: {\"type\":\"response.output_image.delta\",\"delta\":\"\"}\n\ndata: [DONE]\n\n";
     var input: std.Io.Reader = .fixed(empty_image);
     var stream: OpenAI.OpenAIStream = .{ .arena = arena, .model = "fixture", .stop = &.{"NEVER"} };
-    try testing.expectError(error.LMFailure, OpenAI.OpenAIStream.consume(&stream, arena, &input, empty_image.len));
+    try testing.expectError(error.LMStreamAssembly, OpenAI.OpenAIStream.consume(&stream, arena, &input, empty_image.len));
     try testing.expect(stream.result == null);
     try testing.expect(input.seek < empty_image.len);
 }
@@ -5984,14 +6098,14 @@ test "Responses final copies compare exact ordered JSON and refuse missing strea
             const expected = try OpenAI.parseJson(arena, row.expected_input);
             try testing.expect(try @import("value.zig").pyEqual(actual, expected));
         } else {
-            try testing.expectError(error.LMFailure, OpenAI.OpenAIStream.consume(&stream, arena, &input, bytes.len));
+            try testing.expectError(error.LMStreamAssembly, OpenAI.OpenAIStream.consume(&stream, arena, &input, bytes.len));
             try testing.expect(stream.result == null);
         }
     }
     const truncated = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"unfinished\"}\n\n";
     var input: std.Io.Reader = .fixed(truncated);
     var stream: OpenAI.OpenAIStream = .{ .arena = arena, .model = "fixture", .stop = &.{"NEVER"} };
-    try testing.expectError(error.LMFailure, OpenAI.OpenAIStream.consume(&stream, arena, &input, truncated.len));
+    try testing.expectError(error.LMStreamAssembly, OpenAI.OpenAIStream.consume(&stream, arena, &input, truncated.len));
     try testing.expect(stream.result == null);
 }
 
@@ -6121,4 +6235,66 @@ test "OpenAI inline media streams one lazy data URI with exact length" {
         "data:image/png;base64,YWJjZGU=",
         content_rows[0].object.get("image_url").?.object.get("url").?.string,
     );
+}
+
+test "OpenAI reasoning model recognition matches DSPy locked cases" {
+    const cases = [_]struct { model: []const u8, expected: bool }{
+        .{ .model = "gpt-5", .expected = true },
+        .{ .model = "openai/gpt-5", .expected = true },
+        .{ .model = "gpt-5.6-luna", .expected = true },
+        .{ .model = "gpt-5-chat", .expected = false },
+        .{ .model = "gpt-5.1-chat", .expected = false },
+        .{ .model = "gpt-5.6-chat", .expected = false },
+        .{ .model = "gpt-5.", .expected = false },
+        .{ .model = "gpt-5x", .expected = false },
+        .{ .model = "o1", .expected = true },
+        .{ .model = "o3-mini", .expected = true },
+        .{ .model = "o4-nano", .expected = true },
+        .{ .model = "o5-pro", .expected = true },
+        .{ .model = "o1-2024-12-17", .expected = true },
+        .{ .model = "o1-mini-2024-09-12", .expected = true },
+        .{ .model = "o1-mini-nano", .expected = false },
+        .{ .model = "o2", .expected = false },
+        .{ .model = "openai/o3-mini", .expected = true },
+        .{ .model = "O3-MINI", .expected = true },
+        .{ .model = "gpt-4o", .expected = false },
+        .{ .model = "azure/gpt-5", .expected = true },
+    };
+    for (cases) |case| try testing.expectEqual(case.expected, OpenAI.isOpenAIReasoningModel(case.model));
+}
+
+test "OpenAI reasoning configuration failures surface LMConfiguration before transport" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var client: std.http.Client = .{ .allocator = testing.allocator, .io = testing.io };
+    defer client.deinit();
+    var provider: OpenAI = .{
+        .client = &client,
+        .model = "gpt-5",
+        .base_url = "http://127.0.0.1:1/v1",
+        .max_retries = 0,
+        .connect_timeout_ns = std.time.ns_per_s,
+    };
+    const parts = [_]sdk.Part{.{ .text = .{ .text = "2+2?" } }};
+    const messages = [_]sdk.Message{.{ .role = .user, .parts = &parts }};
+    const invalid: sdk.RequestFields = .{
+        .model = "gpt-5",
+        .messages = &messages,
+        .config = .{ .temperature = 0.5, .max_tokens = .{ .integer = 100 } },
+    };
+    const request = try sdk.Request.fromFields(arena, &invalid);
+    defer request.release();
+    try testing.expectError(error.LMConfiguration, provider.completeRequest(arena, request));
+
+    const zero_temperature: sdk.RequestFields = .{
+        .model = "gpt-5",
+        .messages = &messages,
+        .config = .{ .temperature = 0.0, .max_tokens = .{ .integer = 100 } },
+    };
+    const zero_request = try sdk.Request.fromFields(arena, &zero_temperature);
+    defer zero_request.release();
+    // Python truthiness makes 0.0 bypass the temperature half of validation;
+    // the low nonzero token cap still fails before any network use.
+    try testing.expectError(error.LMConfiguration, provider.completeRequest(arena, zero_request));
 }

@@ -67,7 +67,7 @@ pub const TypeSafe = struct {
     max_response_bytes: usize = 4 * 1024 * 1024,
     /// Extra attempts after a transport error, HTTP 429 or 5xx.
     max_retries: u8 = 3,
-    retry_base_ms: u32 = 500,
+    retry_base_ms: u32 = 1000,
     /// Per-network-operation inactivity limit; null disables it.
     timeout_ns: ?u64 = null,
     /// DNS/TCP limit; null inherits timeout_ns.
@@ -236,8 +236,8 @@ pub const TypeSafe = struct {
             .connect_timeout_ns = self.connect_timeout_ns,
             .header_provider = self.header_provider,
             .success = .ok,
-            .failure_error = error.LMFailure,
-            .response_limit_error = error.LMFailure,
+            .failure_error = error.LMTransport,
+            .response_limit_error = error.LMCollectionLimit,
         };
         const response = transport.send(arena, .{
             .url = url,
@@ -248,6 +248,10 @@ pub const TypeSafe = struct {
             .headers = headers,
         }) catch |err| return switch (err) {
             error.OutOfMemory => error.OutOfMemory,
+            error.Canceled => error.Canceled,
+            error.RequestTimedOut => error.LMTimeout,
+            error.LMTransport => error.LMTransport,
+            error.LMCollectionLimit => error.LMCollectionLimit,
             else => error.LMFailure,
         };
         defer self.client.allocator.free(response.body);

@@ -40,6 +40,8 @@ const Score = @import("decision.zig").Score;
 const Choice = @import("decision.zig").Choice;
 const signature = @import("signature.zig");
 const value = @import("value.zig");
+const compile_callback = @import("callback.zig");
+const status = @import("stream_status.zig");
 
 const Context = predict.Context;
 const Adapter = @import("adapter.zig").Adapter;
@@ -4270,6 +4272,35 @@ pub const GEPA = struct {
     }
 
     pub fn compile(
+        self: GEPA,
+        comptime P: type,
+        out: Allocator,
+        ctx: Context,
+        student: P,
+        trainset: []const Example,
+        options: Options,
+    ) !Result(P) {
+        const optimizer = self;
+        const key = optimize.compileTypeKey(GEPA);
+        if (compile_callback.compileActive(ctx.compile_frame, key))
+            return self.compileInner(P, out, ctx, student, trainset, options);
+        var frame: compile_callback.CompileFrame = .{ .key = key, .parent = ctx.compile_frame };
+        const started = optimize.startCompile(GEPA, &optimizer, ctx, trainset, status.View.borrow(P, &student));
+        var inner_ctx = ctx;
+        inner_ctx.compile_frame = &frame;
+        if (started) |call| inner_ctx.active_call = call.id;
+        const result = self.compileInner(P, out, inner_ctx, student, trainset, options);
+        if (started) |call| {
+            if (result) |*compiled| {
+                call.end(.{ .compile = .{ .output = status.View.borrow(P, &compiled.program) } });
+            } else |err| {
+                call.end(.{ .compile = .{ .failure = err } });
+            }
+        }
+        return result;
+    }
+
+    fn compileInner(
         self: GEPA,
         comptime P: type,
         out: Allocator,

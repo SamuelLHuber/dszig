@@ -26,6 +26,8 @@ const program_state = @import("state.zig");
 const tpe = @import("tpe.zig");
 const unicode = @import("unicode.zig");
 const value = @import("value.zig");
+const callback = @import("callback.zig");
+const status = @import("stream_status.zig");
 
 const Context = predict.Context;
 const Example = optimize.Example;
@@ -545,6 +547,37 @@ pub const MIPROv2 = struct {
         trainset_in: []const Example,
         options: Options,
     ) !Result(P) {
+        const optimizer = defaults;
+        const key = optimize.compileTypeKey(MIPROv2);
+        if (callback.compileActive(context.compile_frame, key))
+            return compileInner(defaults, P, out, context, prompt, student, teacher, trainset_in, options);
+        var frame: callback.CompileFrame = .{ .key = key, .parent = context.compile_frame };
+        const started = optimize.startCompile(MIPROv2, &optimizer, context, trainset_in, status.View.borrow(P, &student));
+        var inner_ctx = context;
+        inner_ctx.compile_frame = &frame;
+        if (started) |call| inner_ctx.active_call = call.id;
+        const result = compileInner(defaults, P, out, inner_ctx, prompt, student, teacher, trainset_in, options);
+        if (started) |call| {
+            if (result) |*compiled| {
+                call.end(.{ .compile = .{ .output = status.View.borrow(P, &compiled.program) } });
+            } else |err| {
+                call.end(.{ .compile = .{ .failure = err } });
+            }
+        }
+        return result;
+    }
+
+    fn compileInner(
+        defaults: MIPROv2,
+        comptime P: type,
+        out: Allocator,
+        context: Context,
+        prompt: ?Context,
+        student: P,
+        teacher: anytype,
+        trainset_in: []const Example,
+        options: Options,
+    ) !Result(P) {
         var ctx = context;
         if (defaults.task_model) |model| ctx.lm = model;
         var prompt_ctx = prompt orelse ctx;
@@ -649,7 +682,7 @@ pub const MIPROv2 = struct {
                 candidate = student;
                 try predict.resetPredictors(out, &candidate);
             } else if (seed == -2 and max_labeled > 0) {
-                candidate = try (optimize.LabeledFewShot{ .k = max_labeled }).compile(P, out, student, trainset, .{ .sample = true });
+                candidate = try (optimize.LabeledFewShot{ .k = max_labeled }).compileWithContext(P, out, ctx, student, trainset, .{ .sample = true });
             } else {
                 const shuffled = try out.dupe(Example, trainset);
                 var size = max_bootstrapped;

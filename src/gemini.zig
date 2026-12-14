@@ -5,6 +5,7 @@ const lm_mod = @import("lm.zig");
 const http = @import("http.zig");
 const runtime = @import("runtime_value.zig");
 const content = @import("openai_content.zig");
+const errors = @import("errors.zig");
 const sdk = lm_mod.sdk;
 const Allocator = std.mem.Allocator;
 const Error = lm_mod.Error;
@@ -21,7 +22,7 @@ pub const Gemini = struct {
     /// Fixed scratch reserved once per Live connection for parsed messages.
     live_scratch_bytes_max: usize = 8 * 1024 * 1024,
     max_retries: u8 = 3,
-    retry_base_ms: u32 = 500,
+    retry_base_ms: u32 = 1000,
     timeout_ns: ?u64 = null,
     connect_timeout_ns: ?u64 = null,
     header_provider: ?http.HeaderProvider = null,
@@ -453,8 +454,8 @@ pub const Gemini = struct {
             .header_provider = self.header_provider,
             // DSPy leaves sub-400 replies to the Gemini response codec.
             .success = .below_400,
-            .failure_error = error.LMFailure,
-            .response_limit_error = error.LMFailure,
+            .failure_error = error.LMTransport,
+            .response_limit_error = error.LMCollectionLimit,
         };
         return transport.send(arena, .{
             .url = url,
@@ -1606,47 +1607,10 @@ fn isContextLengthMessage(message: []const u8) bool {
 }
 
 fn classifyGenerationFailure(allocator: Allocator, status: std.http.Status, body: []const u8) ?http.FailureDecision {
-    // DSPy maps a bare HTTP 408 to a retryable timeout. A recognized envelope
-    // can override the status in either direction.
-    const fallback: ?http.FailureDecision = if (status == .request_timeout) .retry else null;
-    var scratch: std.heap.ArenaAllocator = .init(allocator);
-    defer scratch.deinit();
-    const envelope = @import("json_repair.zig").parseJson(scratch.allocator(), body) catch |err|
-        return if (err == error.OutOfMemory) .{ .terminal = err } else fallback;
-    const detail = get(envelope, "error");
-    // DSPy stringifies non-object error values before checking the message.
-    // Only strings and arrays can contain one of the context-limit phrases.
-    if (detail != .object) {
-        const message = switch (detail) {
-            .string => detail.string,
-            .array => msg: {
-                var output: std.Io.Writer.Allocating = .init(scratch.allocator());
-                @import("pyjson.zig").writeStr(&output.writer, detail) catch |err|
-                    return if (err == error.OutOfMemory) .{ .terminal = err } else fallback;
-                break :msg output.written();
-            },
-            else => return fallback,
-        };
-        return if (isContextLengthMessage(message)) .{ .terminal = error.ContextWindowExceeded } else fallback;
-    }
-    // DSPy gives Google's explicit invalid-key reason precedence over message heuristics.
-    const code = text(get(detail, "status"));
-    if (std.mem.eql(u8, code, "INVALID_ARGUMENT")) {
-        for (elems(get(detail, "details"))) |info| {
-            if (std.mem.endsWith(u8, text(get(info, "@type")), "google.rpc.ErrorInfo") and
-                std.mem.eql(u8, text(get(info, "reason")), "API_KEY_INVALID")) return .{ .terminal = error.LMFailure };
-        }
-    }
-    // An absent message defaults to ""; a present non-string message makes
-    // DSPy fall back to HTTP status rather than honoring the RPC status.
-    const message = detail.object.get("message") orelse Value{ .string = "" };
-    if (message != .string) return fallback;
-    return switch (providerError(code, message.string)) {
-        .context_length => .{ .terminal = error.ContextWindowExceeded },
-        .invalid_request, .auth, .billing, .unsupported_model => .{ .terminal = error.LMFailure },
-        .rate_limit, .server, .timeout => .retry,
-        else => fallback,
-    };
+    const kind = errors.classifyProviderHttpError(allocator, .gemini, @backingInt(status), body) catch |err|
+        return .{ .terminal = err };
+    const err = kind.toError();
+    return if (kind.isRetryable()) .{ .retry_with = err } else .{ .terminal = err };
 }
 
 fn providerError(code: []const u8, message: []const u8) @FieldType(StreamError, "code") {
@@ -2723,7 +2687,31 @@ fn contains(values: []const []const u8, needle: []const u8) bool {
     return false;
 }
 fn codecError(err: anyerror) Error {
-    return if (err == error.OutOfMemory) error.OutOfMemory else error.LMFailure;
+    return switch (err) {
+        error.OutOfMemory => error.OutOfMemory,
+        error.Canceled => error.Canceled,
+        error.RequestTimedOut => error.LMTimeout,
+        error.InvalidUpgrade => error.LMTransport,
+        error.FileNotFound => error.LMUnexpected,
+        error.ContextWindowExceeded => error.ContextWindowExceeded,
+        error.NoLM => error.NoLM,
+        error.LMAuth => error.LMAuth,
+        error.LMBilling => error.LMBilling,
+        error.LMCollectionLimit => error.LMCollectionLimit,
+        error.LMConfiguration => error.LMConfiguration,
+        error.LMInvalidRequest => error.LMInvalidRequest,
+        error.LMLockTimeout => error.LMLockTimeout,
+        error.LMProvider => error.LMProvider,
+        error.LMRateLimit => error.LMRateLimit,
+        error.LMServer => error.LMServer,
+        error.LMStreamAssembly => error.LMStreamAssembly,
+        error.LMTimeout => error.LMTimeout,
+        error.LMTransport => error.LMTransport,
+        error.LMUnexpected => error.LMUnexpected,
+        error.UnsupportedFeature => error.UnsupportedFeature,
+        error.LMUnsupportedModel => error.LMUnsupportedModel,
+        else => error.LMFailure,
+    };
 }
 
 test "Gemini separates structured schema dialects and rejects blocked candidates" {
@@ -3033,9 +3021,9 @@ test "Gemini reads local media anew for each GenerateContent request" {
     };
     var reached = false;
     gemini.header_provider = .{ .context = &reached, .prepare = Probe.prepare };
-    try std.testing.expectError(error.LMFailure, gemini.completeRequest(arena, request));
+    try std.testing.expectError(error.LMUnexpected, gemini.completeRequest(arena, request));
     var capture: Capture = .{};
-    try std.testing.expectError(error.LMFailure, gemini.streamRequest(@import("workspace.zig").forTests(), request, .{
+    try std.testing.expectError(error.LMUnexpected, gemini.streamRequest(@import("workspace.zig").forTests(), request, .{
         .context = &capture,
         .on_event = Capture.onEvent,
     }));
@@ -4043,7 +4031,7 @@ test "Gemini Live closes when local turn preparation fails" {
     var events: usize = 0;
     const result = gemini.streamRequest(@import("workspace.zig").forTests(), request, .{ .context = &events, .on_event = Counter.event });
     try serving.await(io);
-    try std.testing.expectError(error.LMFailure, result);
+    try std.testing.expectError(error.LMUnexpected, result);
     try std.testing.expectEqual(0, events);
 }
 
@@ -4378,10 +4366,17 @@ test "Gemini Live sends local media over the WebSocket" {
                     .messages = &.{.{ .role = .user, .content = .{ .text = "inspect" } }},
                     .stream_sink = sink,
                 });
-                const expected_error = if (failure.expected.code == .context_length)
-                    error.ContextWindowExceeded
-                else
-                    error.LMFailure;
+                const expected_error = switch (failure.expected.code) {
+                    .context_length => error.ContextWindowExceeded,
+                    .invalid_request => error.LMInvalidRequest,
+                    .provider => error.LMProvider,
+                    .server => error.LMServer,
+                    .rate_limit => error.LMRateLimit,
+                    .timeout => error.LMTimeout,
+                    .unsupported_model => error.LMUnsupportedModel,
+                    .auth => error.LMAuth,
+                    .billing => error.LMBilling,
+                };
                 try std.testing.expectError(expected_error, result);
                 try serving.await(io);
             } else {
@@ -4913,7 +4908,7 @@ test "Gemini Live sends local media over the WebSocket" {
         try session.send(.{ .turn = .{ .parts = &.{image} } });
         try serving.await(io);
         try directory.dir.deleteFile(io, "image.png");
-        try std.testing.expectError(error.LMFailure, session.send(.{ .turn = .{ .parts = &.{image} } }));
+        try std.testing.expectError(error.LMUnexpected, session.send(.{ .turn = .{ .parts = &.{image} } }));
     }
     {
         // DSPy publishes a canceled response's usage before interruption.
@@ -5191,7 +5186,7 @@ test "Gemini Live refuses invalid WebSocket upgrades before sending setup" {
                     .on_event = Capture.onEvent,
                 });
                 try std.testing.expectEqual(@as(?u8, null), try serving.await(io));
-                try std.testing.expectError(error.LMFailure, result);
+                try std.testing.expectError(error.LMTransport, result);
                 try std.testing.expectEqual(@as(usize, 0), event_count);
             } else {
                 var session: Gemini.LiveSession = undefined;
@@ -5725,6 +5720,10 @@ test "Gemini generation honors normalized HTTP and RPC retry decisions" {
         const succeeded = case == .created or empty or retry;
         const expected_error = switch (case) {
             .context_overflow, .context_overflow_permission, .context_overflow_string, .context_overflow_array => error.ContextWindowExceeded,
+            .invalid_key, .permission_denied, .unauthenticated => error.LMAuth,
+            .failed_precondition => error.LMBilling,
+            .invalid_argument, .null_rpc_message, .bad_request => error.LMInvalidRequest,
+            .not_found => error.LMUnsupportedModel,
             else => error.LMFailure,
         };
         for ([_]bool{ false, true }) |streaming| {
@@ -5877,7 +5876,7 @@ test "Gemini generation honors normalized HTTP and RPC retry decisions" {
                     .messages = &.{.{ .role = .user, .content = .{ .text = "Capital?" } }},
                     .stream_sink = sink,
                 });
-                try std.testing.expectError(if (overflow) error.ContextWindowExceeded else error.LMFailure, result);
+                try std.testing.expectError(if (overflow) error.ContextWindowExceeded else error.LMInvalidRequest, result);
             } else {
                 try std.testing.expectEqual(.exhausted, try gemini.streamRequest(@import("workspace.zig").forTests(), request, sink));
             }

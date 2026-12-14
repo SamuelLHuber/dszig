@@ -18,7 +18,11 @@
 #   6. Seeded concurrent arithmetic evaluation produces the same input-order
 #      rows, failure_score substitutions, serial error-limit outcomes,
 #      aggregate scores and bounded worker-use counts.
-#   7. Both runtimes replay the independently recorded 3.5.0 deterministic mock
+#   7. The error/runtime API/compile-callback oracles compare exact taxonomy,
+#      provider-envelope classification, reasoning validation, callback
+#      parentage, exposed output type and recursion suppression, with a
+#      compile-output negative control.
+#   8. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
 #      Immutable 3.4.1 live recordings remain historical, not 3.5.0 proof.
@@ -34,6 +38,35 @@ if [ "$(uname -m)" = x86_64 ]; then zig_backend=(-fllvm); fi
 cd "$here"
 uv sync --locked --quiet
 uv run --locked check_optimizer_exports.py
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/errors_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/errors_consumer")
+uv run --locked errors_oracle.py "$tmp/errors_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/runtime_apis_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/runtime_apis_consumer")
+uv run --locked runtime_apis_oracle.py "$tmp/runtime_apis_consumer"
+uv run --locked compile_callbacks_oracle.py generate "$tmp/compile_callbacks.json"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/compile_callbacks_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/compile_callbacks_consumer")
+"$tmp/compile_callbacks_consumer" "$tmp/compile_callbacks_native.json"
+uv run --locked compile_callbacks_oracle.py compare "$tmp/compile_callbacks.json" "$tmp/compile_callbacks_native.json"
+python3 - "$tmp/compile_callbacks_native.json" "$tmp/compile_callbacks_bad.json" <<'PYCONTROL'
+import json, sys
+rows = json.load(open(sys.argv[1], encoding="utf-8"))
+for case in rows["cases"]:
+    for event in case["events"]:
+        if event.get("output_type") == "Program":
+            event["output_type"] = "other"
+            json.dump(rows, open(sys.argv[2], "w", encoding="utf-8"))
+            raise SystemExit
+raise SystemExit("compile callback negative-control setup found no Program output")
+PYCONTROL
+if uv run --locked compile_callbacks_oracle.py compare "$tmp/compile_callbacks.json" "$tmp/compile_callbacks_bad.json" >"$tmp/compile_negative.out" 2>&1; then
+  echo "compile callback oracle negative control unexpectedly passed" >&2
+  exit 1
+fi
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/image_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/image_consumer")
+uv run --locked image_oracle.py "$tmp/image_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/usage_tracker_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/usage_tracker_consumer")
+uv run --locked usage_tracker_oracle.py "$tmp/usage_tracker_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/streamify_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/streamify_consumer")
+uv run --locked streamify_oracle.py "$tmp/streamify_consumer"
 uv run --locked canonical_retry_oracle.py
 uv run --locked probe_simba_prompt_lm.py
 uv run --locked bootstrap_teacher_oracle.py
