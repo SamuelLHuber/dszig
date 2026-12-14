@@ -85,9 +85,13 @@ pub const Prediction = prediction.Prediction;
 pub const call = predict.callProgram;
 pub const callStream = predict.callStream;
 pub const stream = @import("predict_stream.zig");
+pub const StreamListener = stream.Listener;
+pub const StreamResponse = stream.Fragment;
 pub const stream_status = @import("stream_status.zig");
+pub const StatusMessage = stream_status.Message;
 pub const Callback = callback.Callback;
 pub const AsyncProgram = @import("async_stream.zig").AsyncProgram;
+pub const StatusMessageProvider = @import("async_stream.zig").StatusProvider;
 test {
     _ = @import("async_stream.zig");
 }

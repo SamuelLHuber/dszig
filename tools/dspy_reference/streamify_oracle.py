@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.streamify` / `StreamListener`
-against DSZig (`src/chat_stream_listener.zig`, `src/json_stream_listener.zig`,
-`src/xml_stream_listener.zig`)."""
+"""Differential oracle for DSPy 3.5.0 `dspy.streamify` against DSZig.
+
+Unlike a parser-only probe, every case executes DSPy's actual streamify wrapper
+around a wrapper module. The listener therefore uses DSPy's predictor discovery
+and finalization path, and the consumer compares StreamResponse metadata as
+well as chunk bytes and final typed output.
+"""
 
 import json
 import pathlib
 import subprocess
 import sys
 import tempfile
-from types import SimpleNamespace
 
 import dspy
+from dspy.lm15 import Message, Response, StreamDeltaEvent, StreamEndEvent, StreamStartEvent, TextDelta, Usage
 from dspy.streaming import StreamListener
+from dspy.streaming.messages import StreamResponse as DspyStreamResponse
 
 
 class QA(dspy.Signature):
@@ -20,10 +25,37 @@ class QA(dspy.Signature):
     answer: str = dspy.OutputField()
 
 
-def mk_chunk(text, finish_reason=None):
-    return SimpleNamespace(
-        choices=[SimpleNamespace(delta=SimpleNamespace(content=text), finish_reason=finish_reason)]
-    )
+class Program(dspy.Module):
+    def __init__(self):
+        super().__init__()
+        self.qa = dspy.Predict(QA)
+
+    def forward(self, question):
+        return self.qa(question=question)
+
+
+class ChunkedEngine:
+    def __init__(self, chunks):
+        self.chunks = chunks
+        self.full = "".join(chunks)
+
+    def complete(self, request):
+        return Response(
+            id=None,
+            model="mock/streamify",
+            message=Message.assistant(self.full),
+            finish_reason="stop",
+            usage=Usage(input_tokens=0, output_tokens=0, total_tokens=0),
+        )
+
+    def stream(self, request):
+        yield StreamStartEvent(id=None, model="mock/streamify")
+        for chunk in self.chunks:
+            yield StreamDeltaEvent(TextDelta(text=chunk, part_index=0))
+        yield StreamEndEvent(
+            finish_reason="stop",
+            usage=Usage(input_tokens=0, output_tokens=0, total_tokens=0),
+        )
 
 
 def run_case(name, adapter_kind, field, chunks, allow_reuse=False):
@@ -32,25 +64,31 @@ def run_case(name, adapter_kind, field, chunks, allow_reuse=False):
         "json": dspy.JSONAdapter(),
         "xml": dspy.XMLAdapter(),
     }[adapter_kind]
+    lm = dspy.BaseLM(
+        model="mock/streamify",
+        model_type="chat",
+        temperature=0.0,
+        cache=False,
+        engine=ChunkedEngine(chunks),
+    )
 
-    with dspy.context(adapter=adapter):
-        sl = StreamListener(
-            signature_field_name=field,
-            predict=dspy.Predict(QA),
-            predict_name="qa",
-            allow_reuse=allow_reuse,
-        )
-        emitted = []
-        last_seen = False
-        for ch in chunks:
-            r = sl.receive(mk_chunk(ch))
-            if r is not None:
-                emitted.append(r.chunk)
-                if r.is_last_chunk:
-                    last_seen = True
-        flushed = sl.flush()
-        if flushed:
-            emitted.append(flushed)
+    events = []
+    final = None
+    with dspy.context(lm=lm, adapter=adapter):
+        listener = StreamListener(signature_field_name=field, allow_reuse=allow_reuse)
+        streamed = dspy.streamify(Program(), stream_listeners=[listener], async_streaming=False)
+        for value in streamed(question="q"):
+            if isinstance(value, DspyStreamResponse):
+                events.append({
+                    "predict_name": value.predict_name,
+                    "field": value.signature_field_name,
+                    "text": value.chunk,
+                    "is_last": value.is_last_chunk,
+                })
+            elif isinstance(value, dspy.Prediction):
+                final = {"reasoning": value.reasoning, "answer": value.answer}
+            else:
+                raise RuntimeError(f"unexpected streamify output {value!r}")
 
     return {
         "name": name,
@@ -58,18 +96,13 @@ def run_case(name, adapter_kind, field, chunks, allow_reuse=False):
         "field": field,
         "chunks": chunks,
         "allow_reuse": allow_reuse,
-        "text": "".join(emitted),
-        "pieces": emitted,
-        "saw_last_chunk": last_seen,
+        "events": events,
+        "final": final,
     }
 
 
-def main():
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: streamify_oracle.py <consumer-binary>")
-    consumer = sys.argv[1]
-
-    cases = [
+def build_cases():
+    return [
         run_case(
             "chat_split_marker",
             "chat",
@@ -114,11 +147,29 @@ def main():
         ),
     ]
 
+
+def main():
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--negative"):
+        raise SystemExit("usage: streamify_oracle.py <consumer-binary> [--negative]")
+    consumer = sys.argv[1]
+    negative = len(sys.argv) == 3
+
+    cases = build_cases()
+    if negative:
+        if not cases[0]["events"]:
+            raise RuntimeError("streamify negative control requires an emitted event")
+        cases[0]["events"][0]["predict_name"] = "wrong-predictor"
+
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump({"cases": cases}, f, indent=1)
         path = pathlib.Path(f.name)
     try:
         proc = subprocess.run([consumer, str(path)], capture_output=True, text=True)
+        if negative:
+            if proc.returncode == 0:
+                raise RuntimeError("streamify negative control passed despite mutated predictor metadata")
+            print("ok: streamify oracle negative control rejected mutated predictor metadata")
+            return
         if proc.returncode != 0:
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
