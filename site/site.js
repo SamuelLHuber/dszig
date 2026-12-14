@@ -45,7 +45,7 @@ async function compatibility(){
   };
   function render(){
     const q=search.value.trim().toLowerCase(),wanted=filter.value;
-    const visible=rows.filter(r=>(wanted==='all'||r.status===wanted)&&(!q||[r.name,r.status,r.upstream,r.checks,...r.dszig].join(' ').toLowerCase().includes(q)));
+    const visible=rows.filter(r=>(wanted==='all'||r.status===wanted)&&(!q||[`dspy.${r.name}`,r.name,r.status,r.upstream,r.checks,...r.dszig].join(' ').toLowerCase().includes(q)));
     if(!visible.length){body.innerHTML='<tr><td colspan="3" class="compat-empty">No matching features.</td></tr>';return}
     body.innerHTML=visible.map((r,i)=>{
       const icon={native:'✓',partial:'!',missing:'×'}[r.status];
