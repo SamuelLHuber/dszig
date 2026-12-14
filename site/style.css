@@ -509,6 +509,7 @@ th {
 
 .compat-name code {
   font-size: .92rem;
+  overflow-wrap: anywhere;
 }
 
 .compat-name small {
@@ -690,6 +691,11 @@ footer {
     display: grid;
     grid-template-columns: 1fr;
     gap: .75rem;
+  }
+
+  .compat-table {
+    min-width: 30rem;
+    table-layout: auto;
   }
 
   .controls label {
