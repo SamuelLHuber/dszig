@@ -366,7 +366,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -534,7 +534,7 @@
    "bench": [],
    "upstream": "adapters/types/image.py",
    "sha256": "eff7604a76e19ec274b78d34c79e7047c317b99100a7d7bd80a283ddff649ff1",
-   "warning": "Explicit constructors (`fromValue`, `fromString`, `fromUrl`, `fromPath`, `fromEncodedBytes`) without implicit network I/O or pixel decoding; callers provide an allocator and explicit `std.Io` for file or URL reads.",
+   "warning": "Explicit constructors (`fromValue`, `fromString`, `fromUrl`, `fromPath`, `fromEncodedBytes`) without implicit network I/O or pixel decoding; callers provide an allocator and explicit `std.Io` for file or URL reads. File/byte constructors require a caller-chosen inclusive byte cap (unlike DSPy's unbounded read); a file growing past that cap or an undersized cap fails with `error.StreamTooLong`.",
    "improvement": {
     "api": "Images are explicit URLs, data URIs or caller-supplied encoded bytes; DSZig does not silently decode pixels or transform image data.",
     "benefit": "Verified exact wire bodies are produced with lower peak memory and lower serialization time because inline media can stream without Python object/copy chains.",
@@ -650,7 +650,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -665,7 +665,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -680,7 +680,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -695,7 +695,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -710,7 +710,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -725,7 +725,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -740,7 +740,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -755,7 +755,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -770,7 +770,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -785,7 +785,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -800,7 +800,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -815,7 +815,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -830,7 +830,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -845,7 +845,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -860,7 +860,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -875,7 +875,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -890,7 +890,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
@@ -966,33 +966,42 @@
   },
   {
    "name": "OldField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OldInputField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OldOutputField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
    "bench": [],
    "upstream": "signatures/field.py",
-   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d"
+   "sha256": "dbba7840c3a1fbf0a762b27c1aab12c593489d3c4908fce67e5448dd14bfc61d",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field."
   },
   {
    "name": "OutputField",
@@ -1123,17 +1132,17 @@
   },
   {
    "name": "ReActV2",
-   "status": "native",
+   "status": "partial",
    "category": "Modules",
    "dszig": [
     "react.zig",
     "root.zig"
    ],
-   "checks": "runtime_apis_oracle.py (ReActV2 == ReAct alias check), react.json, refine_react_oracle.py",
+   "checks": "runtime_apis_oracle.py (ReActV2 availability and deprecated-alias behavior; warning emission is a documented mismatch), react.json, refine_react_oracle.py",
    "bench": [],
    "upstream": "predict/react_v2.py",
    "sha256": "f5dcfe7b614b8f5d71fb5b5efa6529086e83067c62b158a18e1bd3d99e4012ea",
-   "warning": "Compile-time alias `pub const ReActV2 = ReAct` matching DSPy 3.5.0 deprecated subclass behavior without runtime DeprecationWarning emission."
+   "warning": "Compile-time alias `pub const ReActV2 = ReAct` preserves the deprecated name's runtime behavior, but does not emit DSPy's Python `DeprecationWarning` and runtime type introspection sees the same Zig type rather than a distinct subclass. Use `ReAct` for new code."
   },
   {
    "name": "Reasoning",
@@ -1408,23 +1417,29 @@
   },
   {
    "name": "disable_litellm_logging",
-   "status": "missing",
+   "status": "partial",
    "category": "Utils",
-   "dszig": [],
-   "checks": "no litellm",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (explicit error.UnsupportedFeature vs DSPy 3.5.0 missing-litellm ImportError), src/logging.zig unit tests",
    "bench": [],
    "upstream": "clients/__init__.py",
-   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa"
+   "sha256": "bec64413c9f99ee1cfe4579a1d22156ca716e2f19e1708557df7f605b91583aa",
+   "warning": "DSZig is zero-dependency and does not use LiteLLM; `disableLitellmLogging` is an explicit public entry point that returns `error.UnsupportedFeature`."
   },
   {
    "name": "disable_logging",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (enable/disable/isLoggingEnabled + gated Stream output vs DSPy 3.5.0), src/logging.zig unit tests",
    "bench": [],
    "upstream": "utils/logging_utils.py",
-   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6"
+   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6",
+   "warning": "Atomic boolean toggle (`enableLogging`/`disableLogging`/`isLoggingEnabled`) and gated `logging.Stream` rather than Python global `logging` logger hierarchies."
   },
   {
    "name": "enable_litellm_logging",
@@ -1674,7 +1689,7 @@
    "bench": [],
    "upstream": "utils/exceptions.py",
    "sha256": "7a519f5188aface7725c65963b82edb951dc41b0cb2d8eab3d1c69947605ca34",
-   "warning": "Classifies Zig error values (`dszig.isRetryableLmError(err)`) and `errors.Kind.isRetryable()` rather than Python exception instances; provider `Retry-After` seconds are parsed via `errors.parseRetryAfterSeconds`."
+   "warning": "Classifies Zig error values (`dszig.isRetryableLmError(err)`) and `errors.Kind.isRetryable()` rather than Python exception instances; provider `Retry-After` delta-seconds, HTTP-dates and millisecond headers are parsed through `errors.parseRetryAfterSecondsAt`/`parseRetryAfterMilliseconds`."
   },
   {
    "name": "load",
@@ -1759,7 +1774,7 @@
     "xml_stream_listener.zig",
     "stream_status.zig"
    ],
-   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners), native unit tests in predict_stream.zig/async_stream.zig",
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries and is_last_chunk), native unit tests in predict_stream.zig/async_stream.zig",
    "bench": [],
    "upstream": "streaming/streamify.py",
    "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
@@ -1859,7 +1874,7 @@
     "usage_tracker.zig",
     "lm_usage.zig"
    ],
-   "checks": "usage_tracker_oracle.py (multi-model merge, bool exclusion, nested dict merge, nested Scope rollup + post-exit isolation), src/usage_tracker.zig unit tests",
+   "checks": "usage_tracker_oracle.py (multi-model merge, exact numeric type/value equality, bool exclusion, nested dict merge, nested Scope rollup + post-exit isolation), src/usage_tracker.zig unit tests",
    "bench": [],
    "upstream": null,
    "sha256": null,

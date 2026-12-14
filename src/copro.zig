@@ -16,6 +16,8 @@ const predict = @import("predict.zig");
 const pyjson = @import("pyjson.zig");
 const signature = @import("signature.zig");
 const value = @import("value.zig");
+const callback = @import("callback.zig");
+const status = @import("stream_status.zig");
 
 const Context = predict.Context;
 const Example = optimize.Example;
@@ -168,6 +170,35 @@ pub const COPRO = struct {
     /// `prompt` is DSPy's `prompt_model` (defaults to `ctx`). Every
     /// candidate program is scored on `trainset`. Results live in `out`.
     pub fn compile(
+        self: COPRO,
+        comptime P: type,
+        out: Allocator,
+        ctx: Context,
+        prompt: ?Context,
+        student: P,
+        trainset: []const Example,
+    ) !Result(P) {
+        const optimizer = self;
+        const key = optimize.compileTypeKey(COPRO);
+        if (callback.compileActive(ctx.compile_frame, key))
+            return self.compileInner(P, out, ctx, prompt, student, trainset);
+        var frame: callback.CompileFrame = .{ .key = key, .parent = ctx.compile_frame };
+        const started = optimize.startCompile(COPRO, &optimizer, ctx, trainset, status.View.borrow(P, &student));
+        var inner_ctx = ctx;
+        inner_ctx.compile_frame = &frame;
+        if (started) |call| inner_ctx.active_call = call.id;
+        const result = self.compileInner(P, out, inner_ctx, prompt, student, trainset);
+        if (started) |call| {
+            if (result) |*compiled| {
+                call.end(.{ .compile = .{ .output = status.View.borrow(P, &compiled.program) } });
+            } else |err| {
+                call.end(.{ .compile = .{ .failure = err } });
+            }
+        }
+        return result;
+    }
+
+    fn compileInner(
         self: COPRO,
         comptime P: type,
         out: Allocator,

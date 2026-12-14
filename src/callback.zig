@@ -51,7 +51,36 @@ pub const Start = union(enum) {
     /// `instance` is the evaluated program; `metadata` is `Evaluate.__call__`'s
     /// `callback_metadata`.
     evaluate: struct { instance: status.View, metadata: ?*const Record = null },
+    /// `Teleprompter.compile`: `instance` is the optimizer. `student` and
+    /// `trainset` are typed borrowed views of the compile inputs; handlers can
+    /// recover them with `View.as` when they know the program type. The slice
+    /// length is also exposed directly for type-erased exporters.
+    compile: struct {
+        instance: status.View,
+        student: status.View,
+        trainset: status.View,
+        trainset_len: usize,
+        name: []const u8,
+        class_name: []const u8 = "",
+    },
 };
+
+/// One synchronous compile frame in a `Context`. Walking the parent chain is
+/// the native equivalent of DSPy `_ACTIVE_COMPILES` recursion suppression:
+/// nested compile calls on the same optimizer invocation key do not emit a
+/// second callback pair, while different optimizers remain parent/child calls.
+pub const CompileFrame = struct {
+    key: usize,
+    parent: ?*const CompileFrame,
+};
+
+pub fn compileActive(frame: ?*const CompileFrame, key: usize) bool {
+    var current = frame;
+    while (current) |item| : (current = item.parent) {
+        if (item.key == key) return true;
+    }
+    return false;
+}
 
 pub const End = union(enum) {
     module: union(enum) { output: status.View, failure: anyerror },
@@ -63,6 +92,8 @@ pub const End = union(enum) {
     /// `optimize.Evaluation` from `optimize` and `parallel.Evaluator`;
     /// `bootstrap_trace.EvaluateResult` from `bootstrapTraceData`.
     evaluate: union(enum) { output: status.View, failure: anyerror },
+    /// The compiled program or optimizer result on success.
+    compile: union(enum) { output: status.View, failure: anyerror },
 };
 
 pub const Event = struct {

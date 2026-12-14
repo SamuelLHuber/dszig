@@ -41,11 +41,17 @@ def probe_logging():
 
 
 def probe_litellm_logging():
-    try:
-        dspy.enable_litellm_logging()
-        return {"supported": True}
-    except ImportError:
-        return {"supported": False}
+    def supported(fn):
+        try:
+            fn()
+            return True
+        except ImportError:
+            return False
+
+    return {
+        "enable_supported": supported(dspy.enable_litellm_logging),
+        "disable_supported": supported(dspy.disable_litellm_logging),
+    }
 
 
 def probe_final_output():
@@ -79,6 +85,18 @@ def probe_provider():
         base.finetune(None, "openai/gpt-4o-mini", [], None)
     except NotImplementedError:
         base_finetune_unsupported = True
+    base_launch_passes = False
+    try:
+        base.launch(None)
+        base_launch_passes = True
+    except Exception:
+        pass
+    base_kill_passes = False
+    try:
+        base.kill(None)
+        base_kill_passes = True
+    except Exception:
+        pass
     return {
         "base_finetunable": base.finetunable,
         "base_reinforceable": base.reinforceable,
@@ -87,6 +105,9 @@ def probe_provider():
         "openai_finetunable": openai_p.finetunable,
         "openai_reinforceable": openai_p.reinforceable,
         "openai_matches_openai": openai_p.is_provider_model("openai/gpt-4o-mini"),
+        "openai_matches_ft": openai_p.is_provider_model("ft:gpt-4o-mini:org:custom:id"),
+        "base_launch_passes": base_launch_passes,
+        "base_kill_passes": base_kill_passes,
         "openai_matches_anthropic": openai_p.is_provider_model("anthropic/claude-3-5-sonnet"),
     }
 
@@ -99,6 +120,79 @@ def probe_react_v2():
         "is_react_subclass": isinstance(rv2, dspy.ReAct),
         "warned_deprecated": any(issubclass(w.category, DeprecationWarning) for w in caught),
     }
+
+
+def probe_old_fields():
+    unfinalized = dspy.OldInputField()
+    finalized = dspy.OldInputField()
+    finalized.finalize("answer", "Answer")
+    output = dspy.OldOutputField()
+    return {
+        "unfinalized_repr": repr(unfinalized),
+        "finalized_repr": repr(finalized),
+        "prefix": finalized.prefix,
+        "desc": finalized.desc,
+        "eq_same": finalized == dspy.OldInputField(prefix="Answer:", desc="${answer}"),
+        "eq_format_difference": finalized == dspy.OldInputField(prefix="Answer:", desc="${answer}", format="json"),
+        "output_repr": repr(output),
+    }
+
+
+def probe_reasoning_configuration():
+    from dspy.clients.lm import _is_openai_reasoning_model
+
+    models = [
+        "gpt-5",
+        "openai/gpt-5",
+        "gpt-5.6-luna",
+        "gpt-5-chat",
+        "gpt-5.1-chat",
+        "gpt-5.6-chat",
+        "gpt-5.",
+        "gpt-5x",
+        "o1",
+        "o3-mini",
+        "o4-nano",
+        "o5-pro",
+        "o1-2024-12-17",
+        "o1-mini-2024-09-12",
+        "o1-mini-nano",
+        "o2",
+        "openai/o3-mini",
+        "O3-MINI",
+        "gpt-4o",
+        "azure/gpt-5",
+    ]
+    rows = [{"model": model, "reasoning": _is_openai_reasoning_model(model)} for model in models]
+    validation_rows = []
+    for model, temperature, max_tokens in [
+        ("gpt-5", 0.5, 16000),
+        ("gpt-5", 1.0, 100),
+        ("gpt-5", 0.0, 100),
+        ("gpt-5", 0.0, 16000),
+        ("gpt-5", None, None),
+        ("gpt-5-chat", 0.5, 100),
+        ("gpt-4o", 0.5, 100),
+    ]:
+        kwargs = {"model": model, "api_key": "sk-test"}
+        if temperature is not None:
+            kwargs["temperature"] = temperature
+        if max_tokens is not None:
+            kwargs["max_tokens"] = max_tokens
+        invalid = False
+        try:
+            dspy.LM(**kwargs)
+        except dspy.LMConfigurationError:
+            invalid = True
+        validation_rows.append(
+            {
+                "model": model,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "invalid": invalid,
+            }
+        )
+    return {"models": rows, "validation": validation_rows}
 
 
 def probe_training_job():
@@ -126,6 +220,8 @@ def main():
         "final_output": probe_final_output(),
         "provider": probe_provider(),
         "react_v2": probe_react_v2(),
+        "old_fields": probe_old_fields(),
+        "reasoning_configuration": probe_reasoning_configuration(),
         "training_job": probe_training_job(),
     }
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
@@ -137,7 +233,7 @@ def main():
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
-        print("ok: DSPy 3.5.0 runtime APIs oracle matched (FinalOutput, Provider, logging, litellm, ReActV2)")
+        print("ok: DSPy 3.5.0 runtime APIs oracle matched (FinalOutput, Provider, logging, litellm, ReActV2, legacy fields, reasoning configuration)")
     finally:
         path.unlink(missing_ok=True)
 

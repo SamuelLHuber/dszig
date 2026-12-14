@@ -140,6 +140,57 @@ fn defaultProvider(comptime T: type, comptime raw: *const anyopaque) *const fn (
     }.get;
 }
 
+fn writePythonOptionalString(writer: *std.Io.Writer, value: ?[]const u8) std.Io.Writer.Error!void {
+    if (value) |text| try writer.writeAll(text) else try writer.writeAll("None");
+}
+
+fn OldFieldType(comptime class_name: []const u8) type {
+    return struct {
+        prefix: ?[]const u8 = null,
+        desc: ?[]const u8 = null,
+        format: ?[]const u8 = null,
+
+        pub fn init(options: struct {
+            prefix: ?[]const u8 = null,
+            desc: ?[]const u8 = null,
+            format: ?[]const u8 = null,
+        }) @This() {
+            return .{ .prefix = options.prefix, .desc = options.desc, .format = options.format };
+        }
+
+        /// `field.finalize(key, inferred_prefix)`. Python creates both fallback
+        /// strings dynamically; Zig makes that allocation explicit in `arena`.
+        pub fn finalize(self: *@This(), arena: std.mem.Allocator, key: []const u8, inferred_prefix: []const u8) std.mem.Allocator.Error!void {
+            if (self.prefix == null) self.prefix = try std.fmt.allocPrint(arena, "{s}:", .{inferred_prefix});
+            if (self.desc == null) self.desc = try std.fmt.allocPrint(arena, "${{{s}}}", .{key});
+        }
+
+        /// Python `self.__dict__ == other.__dict__`: `input` is constructor-only
+        /// and is not stored, while `format` participates in equality.
+        pub fn eql(self: *const @This(), other: *const @This()) bool {
+            const prefix_equal = if (self.prefix) |a| if (other.prefix) |b| std.mem.eql(u8, a, b) else false else other.prefix == null;
+            const desc_equal = if (self.desc) |a| if (other.desc) |b| std.mem.eql(u8, a, b) else false else other.desc == null;
+            const format_equal = if (self.format) |a| if (other.format) |b| std.mem.eql(u8, a, b) else false else other.format == null;
+            return prefix_equal and desc_equal and format_equal;
+        }
+
+        pub fn writeRepr(self: *const @This(), writer: *std.Io.Writer) std.Io.Writer.Error!void {
+            try writer.writeAll(class_name);
+            try writer.writeAll("(prefix=");
+            try writePythonOptionalString(writer, self.prefix);
+            try writer.writeAll(", desc=");
+            try writePythonOptionalString(writer, self.desc);
+            try writer.writeAll(")");
+        }
+    };
+}
+
+/// Legacy DSPy field objects. Static signatures are still the native interface;
+/// these are compatibility values for legacy metadata conversion.
+pub const OldField = OldFieldType("OldField");
+pub const OldInputField = OldFieldType("OldInputField");
+pub const OldOutputField = OldFieldType("OldOutputField");
+
 pub const Description = struct {
     name: []const u8,
     text: []const u8,
@@ -564,4 +615,25 @@ test "signature structure" {
     });
     try testing.expectEqualStrings("Given the fields `question`, produce the fields `sentiment`, `score`.", Default.instructions);
     try testing.expectEqualStrings("Literal['positive', 'negative']", Default.fields[1].type_name);
+}
+
+test "legacy OldField finalize equality and repr match DSPy object semantics" {
+    var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var input: OldInputField = .init(.{});
+    try input.finalize(arena, "answer", "Answer");
+    try std.testing.expectEqualStrings("Answer:", input.prefix.?);
+    try std.testing.expectEqualStrings("${answer}", input.desc.?);
+    var same: OldInputField = .init(.{ .prefix = "Answer:", .desc = "${answer}" });
+    try std.testing.expect(input.eql(&same));
+    same.format = "json";
+    try std.testing.expect(!input.eql(&same));
+    var out: std.Io.Writer.Allocating = .init(arena);
+    try input.writeRepr(&out.writer);
+    try std.testing.expectEqualStrings("OldInputField(prefix=Answer:, desc=${answer})", out.written());
+    const empty: OldOutputField = .init(.{});
+    out.clearRetainingCapacity();
+    try empty.writeRepr(&out.writer);
+    try std.testing.expectEqualStrings("OldOutputField(prefix=None, desc=None)", out.written());
 }

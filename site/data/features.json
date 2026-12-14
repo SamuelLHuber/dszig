@@ -3,8 +3,8 @@
  "dspy": "3.5.0",
  "counts": {
   "native": 66,
-  "partial": 46,
-  "missing": 22,
+  "partial": 51,
+  "missing": 17,
   "improved": 22
  },
  "categories": [
@@ -329,7 +329,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -472,7 +472,7 @@
     "media_download.zig"
    ],
    "checks": "image_oracle.py (16 DSPy 3.5.0 cases: URLs, data URIs, legacy dicts, fromPath, invalid inputs), src/image.zig unit tests",
-   "warning": "Explicit constructors (`fromValue`, `fromString`, `fromUrl`, `fromPath`, `fromEncodedBytes`) without implicit network I/O or pixel decoding; callers provide an allocator and explicit `std.Io` for file or URL reads.",
+   "warning": "Explicit constructors (`fromValue`, `fromString`, `fromUrl`, `fromPath`, `fromEncodedBytes`) without implicit network I/O or pixel decoding; callers provide an allocator and explicit `std.Io` for file or URL reads. File/byte constructors require a caller-chosen inclusive byte cap (unlike DSPy's unbounded read); a file growing past that cap or an undersized cap fails with `error.StreamTooLong`.",
    "upstream": "adapters/types/image.py",
    "improvement": {
     "api": "Images are explicit URLs, data URIs or caller-supplied encoded bytes; DSZig does not silently decode pixels or transform image data.",
@@ -578,7 +578,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -591,7 +591,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -604,7 +604,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -617,7 +617,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -630,7 +630,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -643,7 +643,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -656,7 +656,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -669,7 +669,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -682,7 +682,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -695,7 +695,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -708,7 +708,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -721,7 +721,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -734,7 +734,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -747,7 +747,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -760,7 +760,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -773,7 +773,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -786,7 +786,7 @@
     "lm.zig",
     "http.zig"
    ],
-   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 41 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
    "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
    "upstream": "utils/exceptions.py"
   },
@@ -851,29 +851,35 @@
   },
   {
    "name": "OldField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field.",
    "upstream": "signatures/field.py"
   },
   {
    "name": "OldInputField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field.",
    "upstream": "signatures/field.py"
   },
   {
    "name": "OldOutputField",
-   "status": "missing",
+   "status": "partial",
    "category": "Signatures",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
+   "warning": "Legacy compatibility field object implemented with DSPy finalize/equality/repr semantics, but `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field.",
    "upstream": "signatures/field.py"
   },
   {
@@ -988,14 +994,14 @@
   },
   {
    "name": "ReActV2",
-   "status": "native",
+   "status": "partial",
    "category": "Modules",
    "dszig": [
     "react.zig",
     "root.zig"
    ],
-   "checks": "runtime_apis_oracle.py (ReActV2 == ReAct alias check), react.json, refine_react_oracle.py",
-   "warning": "Compile-time alias `pub const ReActV2 = ReAct` matching DSPy 3.5.0 deprecated subclass behavior without runtime DeprecationWarning emission.",
+   "checks": "runtime_apis_oracle.py (ReActV2 availability and deprecated-alias behavior; warning emission is a documented mismatch), react.json, refine_react_oracle.py",
+   "warning": "Compile-time alias `pub const ReActV2 = ReAct` preserves the deprecated name's runtime behavior, but does not emit DSPy's Python `DeprecationWarning` and runtime type introspection sees the same Zig type rather than a distinct subclass. Use `ReAct` for new code.",
    "upstream": "predict/react_v2.py"
   },
   {
@@ -1237,20 +1243,24 @@
   },
   {
    "name": "disable_litellm_logging",
-   "status": "missing",
+   "status": "partial",
    "category": "Utils",
-   "dszig": [],
-   "checks": "no litellm",
-   "warning": "",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (explicit error.UnsupportedFeature vs DSPy 3.5.0 missing-litellm ImportError), src/logging.zig unit tests",
+   "warning": "DSZig is zero-dependency and does not use LiteLLM; `disableLitellmLogging` is an explicit public entry point that returns `error.UnsupportedFeature`.",
    "upstream": "clients/__init__.py"
   },
   {
    "name": "disable_logging",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (enable/disable/isLoggingEnabled + gated Stream output vs DSPy 3.5.0), src/logging.zig unit tests",
+   "warning": "Atomic boolean toggle (`enableLogging`/`disableLogging`/`isLoggingEnabled`) and gated `logging.Stream` rather than Python global `logging` logger hierarchies.",
    "upstream": "utils/logging_utils.py"
   },
   {
@@ -1469,7 +1479,7 @@
     "http.zig"
    ],
    "checks": "errors_oracle.py (exact retryable parity across all 20 DSPy 3.5.0 error classes), src/errors.zig + src/http.zig tests",
-   "warning": "Classifies Zig error values (`dszig.isRetryableLmError(err)`) and `errors.Kind.isRetryable()` rather than Python exception instances; provider `Retry-After` seconds are parsed via `errors.parseRetryAfterSeconds`.",
+   "warning": "Classifies Zig error values (`dszig.isRetryableLmError(err)`) and `errors.Kind.isRetryable()` rather than Python exception instances; provider `Retry-After` delta-seconds, HTTP-dates and millisecond headers are parsed through `errors.parseRetryAfterSecondsAt`/`parseRetryAfterMilliseconds`.",
    "upstream": "utils/exceptions.py"
   },
   {
@@ -1547,7 +1557,7 @@
     "xml_stream_listener.zig",
     "stream_status.zig"
    ],
-   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners), native unit tests in predict_stream.zig/async_stream.zig",
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries and is_last_chunk), native unit tests in predict_stream.zig/async_stream.zig",
    "warning": "Supported Predict-style programs stream typed field fragments, status messages and a final prediction through native sync/async APIs with DSPy 3.5.0 listener oracle coverage across Chat/JSON/XML. This is not a Python async-generator object; arbitrary module-graph streaming is absent.",
    "upstream": "streaming/streamify.py"
   },
@@ -1634,7 +1644,7 @@
     "usage_tracker.zig",
     "lm_usage.zig"
    ],
-   "checks": "usage_tracker_oracle.py (multi-model merge, bool exclusion, nested dict merge, nested Scope rollup + post-exit isolation), src/usage_tracker.zig unit tests",
+   "checks": "usage_tracker_oracle.py (multi-model merge, exact numeric type/value equality, bool exclusion, nested dict merge, nested Scope rollup + post-exit isolation), src/usage_tracker.zig unit tests",
    "warning": "Explicit `usage_tracker.Scope` with bounded `Limits` and caller-owned storage instead of Python thread-local context managers; shared mutable input graphs still require external synchronization.",
    "upstream": null
   }

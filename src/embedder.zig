@@ -133,7 +133,7 @@ pub const HostedOptions = struct {
     environment: []const EnvironmentEntry = &.{},
     azure_ad_token_provider: ?TokenProvider = null,
     max_response_bytes: usize = 4 * 1024 * 1024,
-    retry_base_ms: u32 = 500,
+    retry_base_ms: u32 = 1000,
 };
 
 const HostedModel = struct { azure: bool, name: []const u8 };

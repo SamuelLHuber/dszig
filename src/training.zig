@@ -57,7 +57,7 @@ pub const Provider = struct {
     }
 
     fn isOpenAIModel(model: []const u8) bool {
-        return std.mem.startsWith(u8, model, "openai/");
+        return std.mem.startsWith(u8, model, "openai/") or std.mem.startsWith(u8, model, "ft:");
     }
 
     fn defaultNoop(_: *lm.OpenAI) anyerror!void {}

@@ -59,6 +59,7 @@ def run_case(name, adapter_kind, field, chunks, allow_reuse=False):
         "chunks": chunks,
         "allow_reuse": allow_reuse,
         "text": "".join(emitted),
+        "pieces": emitted,
         "saw_last_chunk": last_seen,
     }
 

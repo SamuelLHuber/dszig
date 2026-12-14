@@ -7,13 +7,30 @@ import pathlib
 import subprocess
 import sys
 import tempfile
+from datetime import datetime, timezone
 
 import dspy
 from dspy.clients.errors import wrap_error
+import dspy.clients._http as dspy_http
+from dspy.clients._http import retry_after_seconds
 from dspy._vendor.lm15.errors import map_http_error
+from dspy._vendor.lm15.rate_limits import milliseconds_seconds
 from dspy._vendor.lm15.providers.anthropic import AnthropicLM
 from dspy._vendor.lm15.providers.gemini import GeminiLM
 from dspy._vendor.lm15.providers.openai import OpenAILM
+
+
+
+FIXED_NOW = 1_445_500_000
+
+
+class FixedDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return datetime.fromtimestamp(FIXED_NOW, timezone.utc)
+
+
+dspy_http.datetime = FixedDatetime
 
 
 CLASSES = [
@@ -131,13 +148,125 @@ def build_cases():
         ("gemini", 503, "not json"),
     ]
 
+    big = "x" * 70000
+    raw_provider_cases.extend([
+        ("openai", 429, '{"error":{"code":1113,"message":"Insufficient balance"}}'),
+        ("openai", 400, '{"error":{"code":400,"message":"foo/bar is not a valid model ID"}}'),
+        ("openai", 400, json.dumps({"error":{"code":"context_length_exceeded","message":big}})),
+        ("openai", 429, json.dumps({"error":{"code":"insufficient_quota","message":big}})),
+        ("openai", 429, '{"error":{"code":"rate_limit_exceeded","code":"insufficient_quota","message":"m"}}'),
+        ("gemini", 400, '{"error":{"status":"RESOURCE_EXHAUSTED","message":"quota","x":NaN}}'),
+        ("anthropic", 400, '{"error":{"type":"rate_limit_error","message":123}}'),
+        ("anthropic", 400, '{"error":{"type":"invalid_request_error","message":"input TO\u212aEN limit"}}'),
+        (
+            "gemini",
+            400,
+            json.dumps(
+                {
+                    "error": {
+                        "status": "INVALID_ARGUMENT",
+                        "message": "bad",
+                        "details": [
+                            {"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": f"R{i}"}
+                            for i in range(16)
+                        ]
+                        + [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_INVALID"}],
+                    }
+                }
+            ),
+        ),
+        ("anthropic", 429, '{"error":{"type":7,"message":"m"}}'),
+    ])
+
     providers = {"openai": openai_lm, "anthropic": anthropic_lm, "gemini": gemini_lm}
     provider_cases = []
     for prov, status, body in raw_provider_cases:
         err = providers[prov].normalize_error(status, body)
         provider_cases.append({"provider": prov, "status": status, "body": body, "kind": wrapped_kind(err)})
 
-    return {"taxonomy": taxonomy, "status_cases": status_cases, "provider_cases": provider_cases}
+    retry_after_inputs = [
+        "0",
+        " 2.5 ",
+        "-1",
+        "NaN",
+        "inf",
+        "",
+        "Wed, 21 Oct 2015 07:28:00 GMT",
+        "21 Oct 2015 07:29:00 GMT",
+        "Wed, 21 Oct 2015 09:29:00 +0100",
+        "not a date",
+        "2e3",
+        "Sunday, 06-Nov-94 08:49:37 GMT",
+        "Sun Nov  6 08:49:37 1994",
+        "21 Oct 2015 07:28 GMT",
+        "Wed Oct 21 07:28:00 2015",
+        "32 Oct 2015 07:28:00 GMT",
+        "21 Oct 2015 07:28:60 GMT",
+        "21 Oct 2015 07:28:00 +9999",
+        "21 Oct 2015 07:28:00 PST",
+        "21 Oct 2015 07:28:00 -0000",
+        "21 Oct 2015 07:28:00 +000000",
+        "21 Oct 2015 07.28.00 GMT",
+        "21 Oct 2015 07:28",
+        "21 October 2015 07:28:00 GMT",
+        "Thu, 22 Oct 2015 08:49:37 GMT",
+        "Thursday, 22-Oct-15 08:49:37 GMT",
+        "Thu Oct 22 08:49:37 2015",
+        "22 Oct 2015 08:49 GMT",
+        "22 October 2015 08.49.37 GMT",
+        "22 Oct 2015 08:49:37 EST",
+        "22 Oct 2015 08:49:37 -0500",
+        "22 Oct 2015 08:49:37 +000000",
+        "32 October 2015 08:49:37 GMT",
+        "22 Oct 2015 08:49:60 GMT",
+        "22 Oct 2015 08:49:37 +9999",
+    ]
+    # Deterministic grammar coverage for the email-date forms Python's
+    # parsedate_to_datetime accepts: RFC 2822, RFC 850, asctime, full month
+    # names, dot-separated times, named/numeric/naive zones, and extra tokens.
+    generated_retry_inputs = []
+    for zone in ("GMT", "PST", "-0500", "+0130", "-0000", ""):
+        generated_retry_inputs.extend(
+            [
+                f"Thu, 22 Oct 2015 08:49:37 {zone}".strip(),
+                f"Thursday, 22-Oct-15 08:49:37 {zone}".strip(),
+                f"Thu Oct 22 08:49:37 2015 {zone}".strip(),
+                f"22 October 2015 08.49.37 {zone}".strip(),
+                f"22 Oct 2015 08:49 {zone}".strip(),
+            ]
+        )
+    generated_retry_inputs.extend(
+        [
+            "Garbage, 22 Oct 2015 08:49:37 GMT trailing tokens ignored",
+            "Thu, 22 Oct 2015 08:49:37 GMT trailing tokens ignored",
+            "29 Feb 2016 08:49:37 GMT",
+            "29 Feb 2015 08:49:37 GMT",
+            "31 Apr 2015 08:49:37 GMT",
+            "22 Oct 69 08:49:37 GMT",
+            "22 Oct 68 08:49:37 GMT",
+            "22 Oct 2015 24:00:00 GMT",
+            "22 Oct 2015 08:60:00 GMT",
+            "22 Oct 2015 08:49:61 GMT",
+            "22 Foo 2015 08:49:37 GMT",
+        ]
+    )
+    retry_after_inputs.extend(generated_retry_inputs)
+
+    retry_after_cases = [
+        {"input": value, "seconds": retry_after_seconds(value)} for value in retry_after_inputs
+    ]
+    retry_after_ms_inputs = ["125.5", "-0", "0x10", "1e999", ".5", "+2", "1.", "nan"]
+    retry_after_ms_cases = [
+        {"input": value, "seconds": milliseconds_seconds(value)} for value in retry_after_ms_inputs
+    ]
+
+    return {
+        "taxonomy": taxonomy,
+        "status_cases": status_cases,
+        "provider_cases": provider_cases,
+        "retry_after_cases": retry_after_cases,
+        "retry_after_ms_cases": retry_after_ms_cases,
+    }
 
 
 def main():
@@ -157,7 +286,7 @@ def main():
         print(
             f"ok: DSPy 3.5.0 error taxonomy oracle matched "
             f"({len(data['taxonomy'])} classes, {len(data['status_cases'])} HTTP statuses, "
-            f"{len(data['provider_cases'])} provider envelopes)"
+            f"{len(data['provider_cases'])} provider envelopes, {len(data['retry_after_cases'])} retry hints)"
         )
     finally:
         path.unlink(missing_ok=True)

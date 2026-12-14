@@ -54,9 +54,12 @@ pub fn main(init: std.process.Init) !void {
     // 2. LiteLLM logging
     {
         const litellm_row = try reqField(root, "litellm_logging");
-        const supported = (try reqField(litellm_row, "supported")).bool;
-        const native_supported = if (dszig.enableLitellmLogging()) true else |_| false;
-        try expectBool("litellm_logging.supported", supported, native_supported);
+        const enable_supported = (try reqField(litellm_row, "enable_supported")).bool;
+        const disable_supported = (try reqField(litellm_row, "disable_supported")).bool;
+        const native_enable_supported = if (dszig.enableLitellmLogging()) true else |_| false;
+        const native_disable_supported = if (dszig.disableLitellmLogging()) true else |_| false;
+        try expectBool("litellm_logging.enable_supported", enable_supported, native_enable_supported);
+        try expectBool("litellm_logging.disable_supported", disable_supported, native_disable_supported);
     }
 
     // 3. FinalOutput
@@ -87,12 +90,60 @@ pub fn main(init: std.process.Init) !void {
         try expectBool("provider.openai_finetunable", (try reqField(prov_row, "openai_finetunable")).bool, openai_p.finetunable);
         try expectBool("provider.openai_reinforceable", (try reqField(prov_row, "openai_reinforceable")).bool, openai_p.reinforceable);
         try expectBool("provider.openai_matches_openai", (try reqField(prov_row, "openai_matches_openai")).bool, openai_p.isProviderModel("openai/gpt-4o-mini"));
+        try expectBool("provider.openai_matches_ft", (try reqField(prov_row, "openai_matches_ft")).bool, openai_p.isProviderModel("ft:gpt-4o-mini:org:custom:id"));
         try expectBool("provider.openai_matches_anthropic", (try reqField(prov_row, "openai_matches_anthropic")).bool, openai_p.isProviderModel("anthropic/claude-3-5-sonnet"));
+        var dummy_lm: dszig.lm.OpenAI = .{ .client = undefined, .model = "gpt-4o-mini", .base_url = "" };
+        const base_launch_passes = if (base.launch(&dummy_lm)) true else |_| false;
+        const base_kill_passes = if (base.kill(&dummy_lm)) true else |_| false;
+        try expectBool("provider.base_launch_passes", (try reqField(prov_row, "base_launch_passes")).bool, base_launch_passes);
+        try expectBool("provider.base_kill_passes", (try reqField(prov_row, "base_kill_passes")).bool, base_kill_passes);
 
         var dummy_job: dszig.TrainingJob = undefined;
-        var dummy_lm: dszig.lm.OpenAI = .{ .client = undefined, .model = "gpt-4o-mini", .base_url = "" };
         const base_unsupported = if (base.finetune(&dummy_job, &dummy_lm, .{ .data = &.{}, .format = null })) false else |err| err == error.UnsupportedFeature;
         try expectBool("provider.base_finetune_unsupported", (try reqField(prov_row, "base_finetune_unsupported")).bool, base_unsupported);
+    }
+
+    // 4b. Legacy field objects
+    {
+        const row = try reqField(root, "old_fields");
+        var unfinalized: dszig.OldInputField = .init(.{});
+        var finalized: dszig.OldInputField = .init(.{});
+        try finalized.finalize(arena, "answer", "Answer");
+        var out: std.Io.Writer.Allocating = .init(arena);
+        try unfinalized.writeRepr(&out.writer);
+        try expectStr("old_fields.unfinalized_repr", (try reqField(row, "unfinalized_repr")).string, out.written());
+        out.clearRetainingCapacity();
+        try finalized.writeRepr(&out.writer);
+        try expectStr("old_fields.finalized_repr", (try reqField(row, "finalized_repr")).string, out.written());
+        try expectStr("old_fields.prefix", (try reqField(row, "prefix")).string, finalized.prefix.?);
+        try expectStr("old_fields.desc", (try reqField(row, "desc")).string, finalized.desc.?);
+        const same: dszig.OldInputField = .init(.{ .prefix = "Answer:", .desc = "${answer}" });
+        try expectBool("old_fields.eq_same", (try reqField(row, "eq_same")).bool, finalized.eql(&same));
+        const formatted: dszig.OldInputField = .init(.{ .prefix = "Answer:", .desc = "${answer}", .format = "json" });
+        try expectBool("old_fields.eq_format_difference", (try reqField(row, "eq_format_difference")).bool, finalized.eql(&formatted));
+        const output: dszig.OldOutputField = .init(.{});
+        out.clearRetainingCapacity();
+        try output.writeRepr(&out.writer);
+        try expectStr("old_fields.output_repr", (try reqField(row, "output_repr")).string, out.written());
+    }
+
+    // 4c. OpenAI reasoning-model recognition and constructor-time configuration validation
+    {
+        const row = try reqField(root, "reasoning_configuration");
+        for ((try reqField(row, "models")).array.items) |model_row| {
+            const model = (try reqField(model_row, "model")).string;
+            try expectBool(model, (try reqField(model_row, "reasoning")).bool, dszig.lm.OpenAI.isOpenAIReasoningModel(model));
+        }
+        for ((try reqField(row, "validation")).array.items) |validation| {
+            const model = (try reqField(validation, "model")).string;
+            const temperature_value = try reqField(validation, "temperature");
+            const tokens_value = try reqField(validation, "max_tokens");
+            const config: dszig.sdk_response.Config = .{
+                .temperature = if (temperature_value == .float) temperature_value.float else null,
+                .max_tokens = if (tokens_value == .integer) .{ .integer = tokens_value.integer } else .null,
+            };
+            try expectBool("reasoning configuration validity", (try reqField(validation, "invalid")).bool, dszig.lm.OpenAI.invalidReasoningConfiguration(model, &config));
+        }
     }
 
     // 5. ReActV2 alias identity

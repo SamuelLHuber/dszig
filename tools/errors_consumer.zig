@@ -26,6 +26,28 @@ fn expectBool(label: []const u8, expected: bool, actual: bool) !void {
     }
 }
 
+fn expectOptionalSeconds(label: []const u8, expected: Value, actual: ?f64) !void {
+    switch (expected) {
+        .null => if (actual != null) {
+            std.debug.print("{s}: expected null got {d}\n", .{ label, actual.? });
+            return error.OracleMismatch;
+        },
+        .integer => |n| {
+            if (actual == null or actual.? != @as(f64, @floatFromInt(n))) {
+                std.debug.print("{s}: expected {d} got {?d}\n", .{ label, n, actual });
+                return error.OracleMismatch;
+            }
+        },
+        .float => |n| {
+            if (actual == null or actual.? != n) {
+                std.debug.print("{s}: expected {d} got {?d}\n", .{ label, n, actual });
+                return error.OracleMismatch;
+            }
+        },
+        else => return error.InvalidOracle,
+    }
+}
+
 pub fn main(init: std.process.Init) !void {
     var arena_state: std.heap.ArenaAllocator = .init(init.gpa);
     defer arena_state.deinit();
@@ -79,6 +101,20 @@ pub fn main(init: std.process.Init) !void {
         }
     }
 
+    // Fixed point after every HTTP-date below; numeric parsing is independent
+    // of this value, while all date cases are in the past and canonically zero.
+    const fixed_now: i64 = 1_445_500_000;
+    const retry_after_cases = try reqField(root, "retry_after_cases");
+    for (retry_after_cases.array.items) |row| {
+        const input = (try reqField(row, "input")).string;
+        try expectOptionalSeconds(input, try reqField(row, "seconds"), errors.parseRetryAfterSecondsAt(input, fixed_now));
+    }
+    const retry_after_ms_cases = try reqField(root, "retry_after_ms_cases");
+    for (retry_after_ms_cases.array.items) |row| {
+        const input = (try reqField(row, "input")).string;
+        try expectOptionalSeconds(input, try reqField(row, "seconds"), errors.parseRetryAfterMilliseconds(input));
+    }
+
     const provider_cases = try reqField(root, "provider_cases");
     for (provider_cases.array.items) |row| {
         const prov_name = (try reqField(row, "provider")).string;
@@ -86,7 +122,7 @@ pub fn main(init: std.process.Init) !void {
         const status: u16 = @intCast((try reqField(row, "status")).integer);
         const body = (try reqField(row, "body")).string;
         const expected = try kindFromName((try reqField(row, "kind")).string);
-        const actual = errors.classifyProviderHttpError(prov, status, body);
+        const actual = try errors.classifyProviderHttpError(arena, prov, status, body);
         if (expected != actual) {
             std.debug.print(
                 "provider {s} status {d} body={s}: expected {s} got {s}\n",

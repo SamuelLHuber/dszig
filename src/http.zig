@@ -5,6 +5,7 @@ const std = @import("std");
 const Allocator = std.mem.Allocator;
 const TimedIo = @import("timed_io.zig");
 const unicode = @import("unicode.zig");
+const errors = @import("errors.zig");
 
 /// Request-arena-owned headers are refreshed before each retry attempt.
 pub const HeaderProvider = struct {
@@ -45,6 +46,8 @@ pub const Response = struct {
     request_id: ?[]const u8 = null,
     /// Request-arena-owned Content-Type, populated only when requested.
     content_type: ?[]const u8 = null,
+    /// Numeric HTTP Retry-After delta seconds when the response supplied one.
+    retry_after: ?f64 = null,
 };
 
 pub const FailureDecision = union(enum) {
@@ -123,7 +126,7 @@ pub const Transport = struct {
     client: *std.http.Client,
     max_response_bytes: usize = 4 * 1024 * 1024,
     max_retries: u8 = 0,
-    retry_base_ms: u32 = 500,
+    retry_base_ms: u32 = 1000,
     timeout_ns: ?u64 = null,
     connect_timeout_ns: ?u64 = null,
     header_provider: ?HeaderProvider = null,
@@ -148,6 +151,18 @@ pub const Transport = struct {
     };
 
     const WireResponse = struct { response: Response, location: ?[]const u8 };
+
+    fn retryDelayMilliseconds(attempt: u8, retry_after: ?f64, retry_base_ms: u32) i64 {
+        // DSPy caps only its exponential fallback at 60 seconds. An explicit
+        // provider `Retry-After` hint is authoritative even when longer.
+        if (retry_after) |seconds| {
+            const milliseconds = seconds * 1000.0;
+            if (milliseconds >= @as(f64, @floatFromInt(std.math.maxInt(i64)))) return std.math.maxInt(i64);
+            return @max(1, @as(i64, @intFromFloat(@ceil(milliseconds))));
+        }
+        const exponent = @as(u6, @intCast(@min(attempt, 6)));
+        return @min(@as(i64, retry_base_ms) << exponent, 60_000);
+    }
 
     pub fn send(self: *const Transport, arena: Allocator, input: Request) anyerror!Response {
         if (self.timeout_ns == null and self.connect_timeout_ns == null)
@@ -189,13 +204,18 @@ pub const Transport = struct {
                         else
                             failure;
                     }
-                    last_error = cause orelse self.failure_error;
+                    last_error = if (cause != null and cause.? == error.RequestTimedOut)
+                        cause.?
+                    else
+                        self.failure_error;
                     break :failed null;
                 },
             };
             var should_retry = true; // Transport failures reaching this point are retryable.
+            var retry_after: ?f64 = null;
             if (response) |r| {
                 if (self.success.accepts(r.status)) return r;
+                retry_after = r.retry_after;
                 defer self.client.allocator.free(r.body);
                 should_retry = retryable(r.status);
                 if (prepared.classify_failure) |classify| {
@@ -210,7 +230,7 @@ pub const Transport = struct {
                 }
             }
             if (!should_retry or attempt >= self.max_retries) return last_error;
-            const delay_ms = @as(i64, self.retry_base_ms) << @as(u6, @intCast(@min(attempt, 31)));
+            const delay_ms = retryDelayMilliseconds(attempt, retry_after, self.retry_base_ms);
             try std.Io.sleep(self.client.io, .fromMilliseconds(delay_ms), .awake);
         }
     }
@@ -323,12 +343,32 @@ pub const Transport = struct {
         const status = response.head.status;
         // Head bytes are invalidated once the body is read, so copy now.
         var request_id: ?[]const u8 = null;
+        // lm15 takes only the first occurrence of each advice header. Even an
+        // invalid first `Retry-After` blocks later duplicates; fallback then
+        // proceeds to the first millisecond header of each supported name.
+        var retry_after_header: ?[]const u8 = null;
+        var retry_after_ms_header: ?[]const u8 = null;
+        var x_ms_retry_after_header: ?[]const u8 = null;
+        const now_unix = @divTrunc(std.Io.Clock.real.now(self.client.io).nanoseconds, std.time.ns_per_s);
         var response_headers = response.head.iterateHeaders();
         while (response_headers.next()) |header| {
-            if (header.value.len == 0) continue;
-            if (!std.ascii.eqlIgnoreCase(header.name, "x-typesafe-request-id")) continue;
-            request_id = try arena.dupe(u8, header.value);
-            break;
+            if (std.ascii.eqlIgnoreCase(header.name, "x-typesafe-request-id")) {
+                if (request_id == null and header.value.len != 0) request_id = try arena.dupe(u8, header.value);
+            } else if (std.ascii.eqlIgnoreCase(header.name, "retry-after")) {
+                if (retry_after_header == null) retry_after_header = header.value;
+            } else if (std.ascii.eqlIgnoreCase(header.name, "retry-after-ms")) {
+                if (retry_after_ms_header == null) retry_after_ms_header = header.value;
+            } else if (std.ascii.eqlIgnoreCase(header.name, "x-ms-retry-after-ms")) {
+                if (x_ms_retry_after_header == null) x_ms_retry_after_header = header.value;
+            }
+        }
+        var retry_after: ?f64 = null;
+        if (retry_after_header) |value| retry_after = errors.parseRetryAfterSecondsAt(value, @intCast(now_unix));
+        if (retry_after == null) {
+            if (retry_after_ms_header) |value| retry_after = errors.parseRetryAfterMilliseconds(value);
+        }
+        if (retry_after == null) {
+            if (x_ms_retry_after_header) |value| retry_after = errors.parseRetryAfterMilliseconds(value);
         }
         const location = if (self.max_redirects > 0 and isRedirect(status))
             if (response.head.location) |text| if (text.len > 0) try arena.dupe(u8, text) else null else null
@@ -362,6 +402,7 @@ pub const Transport = struct {
                         .body = &.{},
                         .request_id = request_id,
                         .content_type = content_type,
+                        .retry_after = retry_after,
                     },
                     .location = null,
                 };
@@ -374,6 +415,7 @@ pub const Transport = struct {
                 .body = try reader.allocRemaining(self.client.allocator, .limited(self.max_response_bytes)),
                 .request_id = request_id,
                 .content_type = content_type,
+                .retry_after = retry_after,
             },
             .location = location,
         };
@@ -573,4 +615,66 @@ test "HTTP retry classification preserves terminal client errors" {
     try std.testing.expect(retryable(.service_unavailable));
     try std.testing.expect(!retryable(.unauthorized));
     try std.testing.expect(!retryable(.bad_request));
+}
+
+test "transport honors numeric Retry-After instead of exponential fallback" {
+    const Io = std.Io;
+    const Fixture = struct {
+        fn serve(io: Io, listener: *Io.net.Server) !void {
+            for (0..2) |attempt| {
+                const stream = try listener.accept(io);
+                defer stream.close(io);
+                var read_buffer: [1024]u8 = undefined;
+                var write_buffer: [512]u8 = undefined;
+                var input = stream.reader(io, &read_buffer);
+                var output = stream.writer(io, &write_buffer);
+                var server = std.http.Server.init(&input.interface, &output.interface);
+                var request = try server.receiveHead();
+                try std.testing.expectEqual(.GET, request.head.method);
+                if (attempt == 0) {
+                    try request.respond("rate limited", .{
+                        .status = .too_many_requests,
+                        .keep_alive = false,
+                        .extra_headers = &.{.{ .name = "retry-after", .value = "0.025" }},
+                    });
+                } else {
+                    try request.respond("ok", .{ .status = .ok, .keep_alive = false });
+                }
+            }
+        }
+    };
+
+    const io = std.testing.io;
+    var listener = try (try Io.net.IpAddress.parse("127.0.0.1", 0)).listen(io, .{});
+    defer listener.deinit(io);
+    var serving = try io.concurrent(Fixture.serve, .{ io, &listener });
+    defer serving.cancel(io) catch {};
+    var client: std.http.Client = .{ .allocator = std.testing.allocator, .io = io };
+    defer client.deinit();
+    var scratch: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer scratch.deinit();
+    const transport: Transport = .{
+        .client = &client,
+        .success = .ok,
+        .max_retries = 1,
+        .retry_base_ms = 400,
+        .failure_error = error.TestTransportFailure,
+    };
+    const url = try std.fmt.allocPrint(scratch.allocator(), "http://127.0.0.1:{d}/", .{listener.socket.address.getPort()});
+    const started = std.Io.Clock.awake.now(io);
+    const response = try transport.send(scratch.allocator(), .{ .url = url });
+    defer client.allocator.free(response.body);
+    const elapsed_ns = std.Io.Clock.awake.now(io).nanoseconds - started.nanoseconds;
+    try std.testing.expectEqual(.ok, response.status);
+    try std.testing.expectEqualStrings("ok", response.body);
+    try std.testing.expect(elapsed_ns < 300 * std.time.ns_per_ms);
+    try serving.await(io);
+}
+
+test "transport retry delay matches DSPy hint and fallback caps" {
+    try std.testing.expectEqual(@as(i64, 25), Transport.retryDelayMilliseconds(0, 0.025, 1000));
+    try std.testing.expectEqual(@as(i64, 120_000), Transport.retryDelayMilliseconds(0, 120.0, 1000));
+    try std.testing.expectEqual(@as(i64, 1_000), Transport.retryDelayMilliseconds(0, null, 1000));
+    try std.testing.expectEqual(@as(i64, 60_000), Transport.retryDelayMilliseconds(6, null, 1000));
+    try std.testing.expectEqual(@as(i64, 60_000), Transport.retryDelayMilliseconds(7, null, 1000));
 }

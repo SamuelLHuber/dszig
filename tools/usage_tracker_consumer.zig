@@ -9,9 +9,9 @@ fn reqField(obj: Value, key: []const u8) !Value {
 }
 
 fn valuesEqual(a: Value, b: Value) bool {
-    if (a == .float and b == .float) return @abs(a.float - b.float) < 1e-12;
-    if (a == .integer and b == .float) return @abs(@as(f64, @floatFromInt(a.integer)) - b.float) < 1e-12;
-    if (a == .float and b == .integer) return @abs(a.float - @as(f64, @floatFromInt(b.integer))) < 1e-12;
+    // JSON preserves whether Python produced an int or float. IEEE addition is
+    // deterministic, so equality must be exact rather than tolerance-based.
+    if (a == .float and b == .float) return a.float == b.float or (std.math.isNan(a.float) and std.math.isNan(b.float));
     if (std.meta.activeTag(a) != std.meta.activeTag(b)) return false;
     return switch (a) {
         .null => true,
