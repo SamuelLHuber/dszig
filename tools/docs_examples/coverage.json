@@ -241,14 +241,6 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_async_streaming.py"
   },
-  "tutorials/deployment/index.md#md-9": {
-   "example": "examples/self_improving.zig",
-   "note": "It demonstrates immutable versioned program artifacts, callbacks, structured logging, trace capture and OTLP export in one deployable loop.",
-   "reason": "The deployed-program logging and artifact pattern is represented by the native self-improving service rather than by embedding the Python MLflow model flavor.",
-   "sha256": "e5f1d5c543999b7fa861706e09aa4fa922912265eb89a5d9e0cd9b47c5def06a",
-   "status": "represented",
-   "test": "tools/docs_examples/check_self_improving.py"
-  },
   "tutorials/observability/index.md#md-11": {
    "example": "examples/self_improving.zig",
    "note": "CallbackStats receives module, LM, evaluation and compile events; the checker validates every counter.",

@@ -22,7 +22,7 @@ DEFAULT_DOCS = pathlib.Path("/home/ubuntu/repos/dspy-upstream/docs/docs")
 COVERAGE = ROOT / "tools/docs_examples/coverage.json"
 OUT = ROOT / "site/data/docs-examples.json"
 
-FENCE = re.compile(r"^```([^`\s]*)\s*$")
+FENCE = re.compile(r"^\s*```([^`\s]*)(?:\s|$)")
 API = re.compile(r"\bdspy(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 IMPORT_API = re.compile(r"^\s*from\s+dspy(?:\.[A-Za-z_][A-Za-z0-9_]*)*\s+import\s+(.+)$", re.M)
 
@@ -59,7 +59,7 @@ def markdown_rows(path: pathlib.Path, rel: str) -> list[dict[str, Any]]:
         start = index + 1
         index += 1
         body = []
-        while index < len(lines) and not lines[index].startswith("```"):
+        while index < len(lines) and not lines[index].lstrip().startswith("```"):
             body.append(lines[index])
             index += 1
         block_index += 1
