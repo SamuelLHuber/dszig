@@ -3,9 +3,9 @@
     "100000"
   ],
   "reps": 2,
-  "generated_at": "2026-12-14T22:14:14.983039+00:00",
+  "generated_at": "2026-12-15T11:53:08.570011+00:00",
   "machine": {
-    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.43",
     "machine": "x86_64",
     "logical_cpus": 4
   },
@@ -21,17 +21,17 @@
           "calls": 200000,
           "media_bytes_per_call": 394294.64342,
           "total_seconds": [
-            580.476046533,
-            580.463623976
+            414.239865636,
+            412.78110047
           ],
           "heap_peak_bytes": [
-            13008419,
-            13008419
+            13008337,
+            13007906
           ],
-          "median_seconds": 580.4698352545,
-          "median_heap_peak_bytes": 13008419.0,
-          "calls_per_second": 172.27424049719346,
-          "media_mib_per_second": 64.78005430916997
+          "median_seconds": 413.51048305300003,
+          "median_heap_peak_bytes": 13008121.5,
+          "calls_per_second": 241.8318376397314,
+          "media_mib_per_second": 90.93570536590693
         }
       ],
       "server_request_count": 200032,
