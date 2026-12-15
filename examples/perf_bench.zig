@@ -220,6 +220,51 @@ fn field(comptime name: []const u8, kind: dszig.signature.Kind, type_name: []con
     };
 }
 
+const JsonCase = struct {
+    text: []const u8,
+    response: []const u8,
+};
+
+fn runJsonSerialize(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
+    const case: *JsonCase = @ptrCast(@alignCast(context));
+    const output = try arena.alloc(u8, case.text.len + 2);
+    const start = std.Io.Clock.awake.now(measurement.io);
+    var writer: std.Io.Writer = .fixed(output);
+    try dszig.pyjson.writeJson(&writer, .{ .string = case.text }, .compact);
+    measurement.finish(start);
+    try std.testing.expectEqual(output.len, writer.end);
+    return hashTextWithLength(output);
+}
+
+fn runJsonParse(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
+    const case: *JsonCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
+    const completions = try dszig.lm.OpenAI.parseCompletions(arena, case.response);
+    measurement.finish(start);
+    try std.testing.expectEqual(@as(usize, 1), completions.len);
+    return hashTextWithLength(completions[0].text orelse "");
+}
+
+fn makeJsonCase(arena: Allocator, size: usize) !JsonCase {
+    const text = try repeatedText(arena, size);
+    const prefix =
+        \\{"id":"chatcmpl-perf","object":"chat.completion","created":0,"model":"json-bench","choices":[{"index":0,"message":{"role":"assistant","content":"
+    ;
+    const suffix =
+        \\"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":2,"total_tokens":3}}
+    ;
+    const response = try std.fmt.allocPrint(arena, "{s}{s}{s}", .{ prefix, text, suffix });
+    return .{ .text = text, .response = response };
+}
+
+fn jsonBenchmark(arena: Allocator, gpa: Allocator, io: std.Io, reps: usize, out: anytype) !void {
+    var results: std.ArrayList(CaseResult) = .empty;
+    var case = try makeJsonCase(arena, 1024 * 1024);
+    try results.append(arena, try measure(arena, gpa, io, "json_serialize_1048576B", reps, &case, runJsonSerialize));
+    try results.append(arena, try measure(arena, gpa, io, "json_parse_chat_out_1048576B", reps, &case, runJsonParse));
+    try writeResults(out, "json", results.items);
+}
+
 const AdapterCase = struct {
     adapter: dszig.Adapter,
     view: View,
@@ -327,6 +372,11 @@ const HitCase = struct {
     request: Request,
 };
 
+const HitSweepCase = struct {
+    cache: *dszig.cache.CachedLM,
+    requests: []const Request,
+};
+
 fn hashTextWithLength(text: []const u8) [32]u8 {
     var digest: [32]u8 = undefined;
     var hasher: std.crypto.hash.sha2.Sha256 = .init(.{});
@@ -343,6 +393,22 @@ fn runCacheHit(context: *anyopaque, arena: Allocator, measurement: *Measurement)
     measurement.finish(start);
     try std.testing.expectEqual(@as(usize, 1), completions.len);
     return hashTextWithLength(completions[0].text orelse "");
+}
+
+fn runCacheHitSweep(context: *anyopaque, arena: Allocator, measurement: *Measurement) anyerror![32]u8 {
+    const case: *HitSweepCase = @ptrCast(@alignCast(context));
+    const start = std.Io.Clock.awake.now(measurement.io);
+    const initial_hits = case.cache.hits;
+    const initial_misses = case.cache.misses;
+    var bytes: usize = 0;
+    for (case.requests) |request| {
+        const completions = try case.cache.lm().completeResponses(arena, request);
+        try std.testing.expectEqual(@as(usize, 1), completions.len);
+        const text = completions[0].text orelse "";
+        bytes += text.len;
+    }
+    measurement.finish(start);
+    return hashStoreResult(case.cache.entries.count(), case.cache.hits - initial_hits, case.cache.misses - initial_misses, bytes);
 }
 
 const StoreCase = struct {
@@ -662,6 +728,22 @@ fn cacheBenchmark(arena: Allocator, gpa: Allocator, io: std.Io, reps: usize, out
     var hit_case: HitCase = .{ .cache = hit_cache, .request = hit_request };
     try results.append(arena, try measure(arena, gpa, io, "cache_hit", reps, &hit_case, runCacheHit));
 
+    const sweep_size = 4096;
+    const sweep_hits = 256;
+    var sweep_store = try makeStoreCase(arena, sweep_size, sweep_size);
+    const sweep_scripted = try arena.create(dszig.lm.ScriptedLM);
+    sweep_scripted.* = .{ .responses = sweep_store.responses };
+    const sweep_cache = try arena.create(dszig.cache.CachedLM);
+    sweep_cache.* = .{ .gpa = gpa, .inner = sweep_scripted.lm(), .max_entries = sweep_size };
+    defer sweep_cache.deinit();
+    var sweep_setup: std.heap.ArenaAllocator = .init(gpa);
+    for (sweep_store.requests) |request| {
+        _ = try sweep_cache.lm().completeResponses(sweep_setup.allocator(), request);
+    }
+    sweep_setup.deinit();
+    var sweep_case: HitSweepCase = .{ .cache = sweep_cache, .requests = sweep_store.requests[0..sweep_hits] };
+    try results.append(arena, try measure(arena, gpa, io, "cache_hit_sweep_4096x256", reps, &sweep_case, runCacheHitSweep));
+
     var evict_case = try makeStoreCase(arena, 128, 64);
     try results.append(arena, try measure(arena, gpa, io, "cache_eviction_128_to_64", reps, &evict_case, runCacheEvict));
     var dump_case = try makeStoreCase(arena, 32, 64);
@@ -694,7 +776,7 @@ pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
     if (args.len < 3) {
-        std.log.err("usage: perf_bench adapter|cache|parallel|persistence <reps> | perf_bench wire <base-url> <reps>", .{});
+        std.log.err("usage: perf_bench adapter|cache|json|parallel|persistence <reps> | perf_bench wire <base-url> <reps>", .{});
         return error.InvalidArguments;
     }
     const reps_index: usize = if (std.mem.eql(u8, args[1], "wire")) 3 else 2;
@@ -707,6 +789,8 @@ pub fn main(init: std.process.Init) !void {
         try adapterBenchmark(arena, init.gpa, io, reps, out);
     } else if (std.mem.eql(u8, args[1], "cache")) {
         try cacheBenchmark(arena, init.gpa, io, reps, out);
+    } else if (std.mem.eql(u8, args[1], "json")) {
+        try jsonBenchmark(arena, init.gpa, io, reps, out);
     } else if (std.mem.eql(u8, args[1], "parallel")) {
         try parallelBenchmark(arena, init.gpa, io, reps, out);
     } else if (std.mem.eql(u8, args[1], "persistence")) {
