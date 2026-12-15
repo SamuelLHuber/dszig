@@ -39,7 +39,8 @@ pub const ResponseConsumer = struct {
 
 pub const Response = struct {
     status: std.http.Status,
-    /// Owned by the underlying HTTP client's allocator.
+    /// Owned by the request arena; it lives until the arena does so that
+    /// parsers can borrow unescaped bytes instead of copying them.
     body: []u8,
     /// First nonempty `x-typesafe-request-id` response header, owned by the
     /// request arena; null when the server sent none.
@@ -216,7 +217,6 @@ pub const Transport = struct {
             if (response) |r| {
                 if (self.success.accepts(r.status)) return r;
                 retry_after = r.retry_after;
-                defer self.client.allocator.free(r.body);
                 should_retry = retryable(r.status);
                 if (prepared.classify_failure) |classify| {
                     if (classify(self.client.allocator, r.status, r.body)) |decision| switch (decision) {
@@ -242,8 +242,6 @@ pub const Transport = struct {
         while (true) {
             const wire = try self.fetchOnce(arena, current);
             const location = wire.location orelse return wire.response;
-            // The body has been consumed before opening another request.
-            defer self.client.allocator.free(wire.response.body);
             if (redirects >= self.max_redirects) return error.TooManyHttpRedirects;
             const base = try std.Uri.parse(current.url);
             const target = if (self.normalize_url) try requoteUri(arena, location) else location;
@@ -412,8 +410,8 @@ pub const Transport = struct {
         const body = if (response.head.content_encoding == .identity and response.head.content_length != null) body: {
             const length = response.head.content_length.?;
             if (length > self.max_response_bytes) return error.StreamTooLong;
-            break :body try reader.readAllocAll(self.client.allocator, @intCast(length));
-        } else try reader.allocRemaining(self.client.allocator, .limited(self.max_response_bytes));
+            break :body try reader.readAllocAll(arena, @intCast(length));
+        } else try reader.allocRemaining(arena, .limited(self.max_response_bytes));
         return .{
             .response = .{
                 .status = status,
@@ -668,7 +666,6 @@ test "transport honors numeric Retry-After instead of exponential fallback" {
     const url = try std.fmt.allocPrint(scratch.allocator(), "http://127.0.0.1:{d}/", .{listener.socket.address.getPort()});
     const started = std.Io.Clock.awake.now(io);
     const response = try transport.send(scratch.allocator(), .{ .url = url });
-    defer client.allocator.free(response.body);
     const elapsed_ns = std.Io.Clock.awake.now(io).nanoseconds - started.nanoseconds;
     try std.testing.expectEqual(.ok, response.status);
     try std.testing.expectEqualStrings("ok", response.body);

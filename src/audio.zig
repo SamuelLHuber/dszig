@@ -194,7 +194,6 @@ pub const Audio = struct {
         var scratch_buffer: [64 * 1024]u8 = undefined;
         var scratch: std.heap.FixedBufferAllocator = .init(&scratch_buffer);
         const response = try media_download.download(scratch.allocator(), client, url, options);
-        defer client.allocator.free(response.body);
         const format_name = try formatFromMime(response.content_type orelse "audio/wav");
         const owned_format = try allocator.dupe(u8, format_name);
         errdefer allocator.free(owned_format);

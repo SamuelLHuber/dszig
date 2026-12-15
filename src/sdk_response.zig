@@ -471,11 +471,24 @@ pub const Response = struct {
     references: std.atomic.Value(u32) = .init(1),
 
     pub fn fromFields(allocator: Allocator, input: *const ResponseFields) Error!*const Response {
+        return fromFieldsImpl(allocator, input, false);
+    }
+
+    /// Borrow immutable input strings instead of copying them. Only valid when
+    /// every input string already belongs to the same arena lifetime as the
+    /// constructed object — releasing the object never reclaims their memory
+    /// early, because the arena outlives every reference either way.
+    pub fn fromFieldsBorrowedStrings(allocator: Allocator, input: *const ResponseFields) Error!*const Response {
+        return fromFieldsImpl(allocator, input, true);
+    }
+
+    fn fromFieldsImpl(allocator: Allocator, input: *const ResponseFields, comptime borrow_strings: bool) Error!*const Response {
         var context: CopyContext = .{
             .allocator = allocator,
             .runtime_cloner = .init(allocator),
             .json_cloner = .{ .allocator = allocator },
             .share_owned_json = true,
+            .borrow_strings = borrow_strings,
         };
         defer context.deinit();
         var owned = try copyWithContext(ResponseFields, &context, input.*);
@@ -965,6 +978,10 @@ const CopyContext = struct {
     runtime_cloner: runtime.CloneContext,
     json_cloner: json.CloneContext,
     share_owned_json: bool = false,
+    /// Borrow immutable strings instead of copying them. Only valid when every
+    /// input string outlives the constructed object — for example when both
+    /// already belong to the same arena.
+    borrow_strings: bool = false,
 
     fn deinit(self: *CopyContext) void {
         self.json_cloner.deinit();
@@ -998,7 +1015,7 @@ fn copyWithContext(comptime T: type, context: *CopyContext, input: T) Allocator.
         .bool, .float, .@"enum" => return input,
         .optional => |info| return if (input) |item| try copyWithContext(info.child, context, item) else null,
         .pointer => |info| {
-            if (info.child == u8) return allocator.dupe(u8, input);
+            if (info.child == u8) return if (context.borrow_strings) input else allocator.dupe(u8, input);
             const out = try allocator.alloc(info.child, input.len);
             var initialized: usize = 0;
             errdefer {

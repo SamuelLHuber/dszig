@@ -252,7 +252,6 @@ pub const Job = struct {
         if (id.len == 0) return .not_started;
         const path = try std.fmt.allocPrint(arena, "/fine_tuning/jobs/{s}", .{id.get()});
         const response = try send(self.io, &source, arena, self.limits, deadline(self.io, self.limits.request_timeout_ns), .GET, path, null, null);
-        defer source.client.allocator.free(response.body);
         const parsed = try std.json.parseFromSlice(std.json.Value, arena, response.body, .{});
         defer parsed.deinit();
         return parseStatus(try stringField(parsed.value, "status"));
@@ -325,7 +324,6 @@ pub const Job = struct {
         try writer.writeAll("\r\n--" ++ boundary ++ "--\r\n");
         var scratch = std.heap.FixedBufferAllocator.init(self.buffers.scratch);
         const response = try send(self.io, &self.source, scratch.allocator(), self.limits, end, .POST, "/files", writer.buffered(), "multipart/form-data; boundary=" ++ boundary);
-        defer self.source.client.allocator.free(response.body);
         const parsed = try std.json.parseFromSlice(std.json.Value, scratch.allocator(), response.body, .{});
         defer parsed.deinit();
         var id: Text = .{};
@@ -352,7 +350,6 @@ pub const Job = struct {
         try pyjson.writeJsonProjection(&writer, options, .minified, 0);
         try writer.writeByte('}');
         const response = try send(self.io, &self.source, scratch.allocator(), self.limits, end, .POST, "/fine_tuning/jobs", writer.buffered(), "application/json");
-        defer self.source.client.allocator.free(response.body);
         const parsed = try std.json.parseFromSlice(std.json.Value, scratch.allocator(), response.body, .{});
         defer parsed.deinit();
         var id: Text = .{};
@@ -369,7 +366,6 @@ pub const Job = struct {
         const arena = scratch.allocator();
         const path = try std.fmt.allocPrint(arena, "/fine_tuning/jobs/{s}", .{self.job_id.get()});
         const response = try send(self.io, &self.source, arena, self.limits, end, .GET, path, null, null);
-        defer self.source.client.allocator.free(response.body);
         const parsed = try std.json.parseFromSlice(std.json.Value, arena, response.body, .{});
         defer parsed.deinit();
         const state = try parseStatus(try stringField(parsed.value, "status"));
@@ -392,7 +388,6 @@ pub const Job = struct {
         const arena = scratch.allocator();
         const path = try std.fmt.allocPrint(arena, "/fine_tuning/jobs/{s}/events?limit=1", .{self.job_id.get()});
         const response = try send(self.io, &self.source, arena, self.limits, end, .GET, path, null, null);
-        defer self.source.client.allocator.free(response.body);
         const parsed = try std.json.parseFromSlice(std.json.Value, arena, response.body, .{});
         defer parsed.deinit();
         if (parsed.value != .object) return error.InvalidTrainingResponse;
@@ -410,7 +405,6 @@ pub const Job = struct {
     fn cancelRemote(self: *Job, arena: Allocator, end: u64) !void {
         const path = try std.fmt.allocPrint(arena, "/fine_tuning/jobs/{s}", .{self.job_id.get()});
         const response = try sendRaw(self.io, &self.source, arena, self.limits, end, .GET, path, null, null);
-        defer self.source.client.allocator.free(response.body);
         // Only confirmed absence permits cleanup to proceed without a status.
         if (response.status != .not_found) {
             if (!successfulStatus(response.status)) return error.TrainingHttpFailure;
@@ -436,7 +430,6 @@ pub const Job = struct {
         if (self.file_id.len != 0) {
             const path = try std.fmt.allocPrint(arena, "/files/{s}", .{self.file_id.get()});
             const response = try sendRaw(self.io, &self.source, arena, self.limits, end, .DELETE, path, null, null);
-            defer self.source.client.allocator.free(response.body);
             // A prior DELETE can commit even if its reply was lost. Only a
             // successful deletion or a confirmed absence releases the file ID.
             if (!successfulStatus(response.status) and response.status != .not_found)
@@ -697,7 +690,6 @@ fn successfulStatus(status: std.http.Status) bool {
 
 fn send(io: Io, source: *const lm.OpenAI, arena: Allocator, limits: Limits, end: u64, method: std.http.Method, path: []const u8, body: ?[]const u8, content_type: ?[]const u8) !http.Response {
     const response = try sendRaw(io, source, arena, limits, end, method, path, body, content_type);
-    errdefer source.client.allocator.free(response.body);
     if (!successfulStatus(response.status)) return error.TrainingHttpFailure;
     return response;
 }
@@ -725,9 +717,7 @@ fn sendRaw(io: Io, source: *const lm.OpenAI, arena: Allocator, limits: Limits, e
     var select = Io.Select(Result).init(io, &results);
     defer while (select.cancel()) |result| {
         switch (result) {
-            .response => |value| if (value) |response| {
-                source.client.allocator.free(response.body);
-            } else |_| {},
+            .response => |value| if (value) |_| {} else |_| {},
             .timer => {},
         }
     };

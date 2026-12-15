@@ -254,7 +254,6 @@ pub const TypeSafe = struct {
             error.LMCollectionLimit => error.LMCollectionLimit,
             else => error.LMFailure,
         };
-        defer self.client.allocator.free(response.body);
         // Authentication/transport callbacks can mutate opaque SDK payloads.
         // Source reads this same request again at the response boundary.
         var completion = try parseResponse(arena, try responseSchema(arena, request), response.body);
