@@ -75,6 +75,8 @@ fi
 uv run --locked image_oracle.py "$tmp/image_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/audio_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/audio_consumer")
 uv run --locked audio_oracle.py "$tmp/audio_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/bootstrap_trace_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/bootstrap_trace_consumer")
+uv run --locked bootstrap_trace_oracle.py "$tmp/bootstrap_trace_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/usage_tracker_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/usage_tracker_consumer")
 uv run --locked usage_tracker_oracle.py "$tmp/usage_tracker_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/streamify_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/streamify_consumer")
