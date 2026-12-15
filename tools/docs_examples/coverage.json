@@ -209,6 +209,38 @@
    "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
+  "tutorials/async/index.md#md-1": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Runs two overlapping Predict invocations and verifies both typed answers.",
+   "reason": "Python acall/asyncio.run maps to explicit std.Io concurrency with a fixed-capacity typed AsyncRunner; outputs are the same typed predictions without a hidden worker pool.",
+   "sha256": "fb53f1868707f70b6cb76e3d614820cc8e3cf71ce2ab788c6a7d71b1f22bcf9a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/async/index.md#md-2": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Runs double_the_number through a native concurrent job and verifies x=5 -> 10.",
+   "reason": "Python async tool functions are unnecessary in Zig because functions are not async-colored; tools can run inside explicit concurrent jobs without conversion machinery.",
+   "sha256": "8c9e6419712809b1d189bedd2c11cdc2c9c4b701f69d5a345f020c57f436e666",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/async/index.md#md-3": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Calls the same tool synchronously and verifies result 10.",
+   "reason": "allow_tool_async_sync_conversion is Python-event-loop adaptation; the native Zig equivalent is direct synchronous invocation because there is no async coloring.",
+   "sha256": "bb8e71739d0d36d684415e09bcab9ecefae1df6deec528a1a565a4ed757f023d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/async/index.md#md-4": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Runs a two-predictor ChainProgram and verifies the simplified answer.",
+   "reason": "Custom aforward chains map to ordinary Zig forward composition driven through dszig.syncify/std.Io concurrency; behavior is equivalent with typed inputs/outputs.",
+   "sha256": "41e74667f67929094d1bbc77d874b3477f957651dad3795c95e8ed11e13f5ddc",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
   "tutorials/deployment/index.md#md-9": {
    "example": "examples/self_improving.zig",
    "note": "It demonstrates immutable versioned program artifacts, callbacks, structured logging, trace capture and OTLP export in one deployable loop.",
@@ -256,6 +288,78 @@
    "sha256": "da6fe163490439d7cb57776579cda5b221082303e2b1aa6bbd7fb9d292238c8a",
    "status": "mapped",
    "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/streaming/index.md#md-1": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Streams the answer field in exact chunks and verifies the final prediction.",
+   "reason": "streamify plus StreamListener maps to stream.Session listeners consumed through AsyncProgram.next(); Python async iteration becomes explicit pull-based typed events.",
+   "sha256": "1e3eab19674cc28c522dbaf3a394b5f0353edd2dafdefdd55b69cc4785fedc3d",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-11": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Streams custom tool and LM status messages, answer chunks, and final prediction.",
+   "reason": "StatusMessageProvider subclass hooks map to a typed native status provider callback over module/LM/tool start/end events.",
+   "sha256": "e9c88ff3b37fcae5627ba8d93c70ac553115bd44dd6408b72a32f1e96f8d2be2",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-12": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Streams custom tool and LM status messages, answer chunks, and final prediction.",
+   "reason": "StatusMessageProvider subclass hooks map to a typed native status provider callback over module/LM/tool start/end events.",
+   "sha256": "977050f3c52494b52ffb77a145d19791ffc490bf0dbc95119f8bf2be9fd2edd4",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-14": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Runs the same stream synchronously and verifies identical chunks/final prediction.",
+   "reason": "async_streaming=False/apply_sync_streaming maps directly to the same pull-based AsyncProgram.next() consumer; no Python background thread or unbounded queue is needed.",
+   "sha256": "2e6a89a4b759d9b18468ed0f3f3704fa6d8895833cc53d179e2e9e9a286daf28",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-2": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Streams the answer field in exact chunks and verifies the final prediction.",
+   "reason": "streamify plus StreamListener maps to stream.Session listeners consumed through AsyncProgram.next(); Python async iteration becomes explicit pull-based typed events.",
+   "sha256": "a11ce3aaa89abad247eae75484c718473121c6720dbe77f2965e19af604a2fd6",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-4": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Consumes both event kinds and verifies token count plus final answer.",
+   "reason": "StreamResponse vs Prediction isinstance branching maps to a type-safe Zig union with .field and .prediction arms.",
+   "sha256": "b9184969a0e229be01ba6b339351f4fb180c2305c116cde4a35ec9203121e8e1",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-6": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Runs a two-predictor module, streams answer and simplified_answer independently, and verifies final output.",
+   "reason": "Multiple StreamListener objects map to multiple typed native listener bindings with caller-owned fixed buffers.",
+   "sha256": "a220b5c2bc3afca2ace654169584a227b19e7623f7aa3231f53cb152da4492b5",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-8": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Runs a three-step ReAct episode with two tools, streams next_thought in every iteration through allow_reuse, and verifies the final answer.",
+   "reason": "ReAct repeated-field streaming maps to a native listener with explicit allow_reuse=true and fixed parser storage.",
+   "sha256": "38de7342ddc0b61a7e30b009c0abca0fa2110b468d938bf415635b3b1490f33a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/streaming/index.md#md-9": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Runs duplicate answer listeners bound explicitly to predict1 and predict2 and verifies separate chunk counts plus final score.",
+   "reason": "Duplicate output-field streaming maps to predictor-qualified native listeners. One deliberate Zig API difference: the second input is named candidate_answer because DSZig currently forbids one typed signature from declaring answer as both input and output; the streaming disambiguation behavior itself is proven.",
+   "sha256": "8fb0690f07d1a58d9202915a739692fc4fdfa6a2bdd913aae4be080f3881cc67",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
   }
  }
 }
