@@ -2771,12 +2771,40 @@ pub const OpenAI = struct {
         return canonicalPredictionRequest(arena, request, self.model, self.max_tokens, self);
     }
 
+    fn predictionRequestExecution(self: *const OpenAI, arena: Allocator, request: Request) Error!*const sdk.Request {
+        return canonicalPredictionRequestBorrowed(arena, request, self.model, self.max_tokens, self);
+    }
+
     pub fn canonicalPredictionRequest(
         arena: Allocator,
         request: Request,
         model: []const u8,
         max_tokens: ?u32,
         openai: ?*const OpenAI,
+    ) Error!*const sdk.Request {
+        return canonicalPredictionRequestImpl(arena, request, model, max_tokens, openai, false);
+    }
+
+    /// Execution-scoped variant: immutable strings are borrowed from the
+    /// caller's request instead of copied, valid because the canonical object
+    /// is released before the synchronous execute call returns.
+    fn canonicalPredictionRequestBorrowed(
+        arena: Allocator,
+        request: Request,
+        model: []const u8,
+        max_tokens: ?u32,
+        openai: ?*const OpenAI,
+    ) Error!*const sdk.Request {
+        return canonicalPredictionRequestImpl(arena, request, model, max_tokens, openai, true);
+    }
+
+    fn canonicalPredictionRequestImpl(
+        arena: Allocator,
+        request: Request,
+        model: []const u8,
+        max_tokens: ?u32,
+        openai: ?*const OpenAI,
+        comptime borrow_strings: bool,
     ) Error!*const sdk.Request {
         if (request.decision != null or request.options.n != 1) return error.LMFailure;
         const runtime = @import("runtime_value.zig");
@@ -2881,7 +2909,10 @@ pub const OpenAI = struct {
             try config.getPtr("extensions").?.object.put(arena, "prediction", hint);
         }
         try fields.put(arena, "config", .{ .object = config });
-        return sdk.Request.fromValue(arena, .{ .object = fields }) catch |err| return sdkCodecError(err);
+        return (if (borrow_strings)
+            sdk.Request.fromValueBorrowedStrings(arena, .{ .object = fields })
+        else
+            sdk.Request.fromValue(arena, .{ .object = fields })) catch |err| return sdkCodecError(err);
     }
 
     const AttachmentKind = enum {
@@ -3189,8 +3220,10 @@ pub const OpenAI = struct {
 
     fn complete(ptr: *anyopaque, arena: Allocator, request: Request) Error![]const Completion {
         const self: *OpenAI = @ptrCast(@alignCast(ptr));
-        const canonical = try self.predictionRequest(arena, request);
-        defer canonical.release();
+        // No canonical.release(): execution-scoped canonicalization borrows
+        // immutable strings, so individual frees are impossible; the arena
+        // reclaims the whole object graph when the scope dies either way.
+        const canonical = try self.predictionRequestExecution(arena, request);
         const out = try arena.alloc(Completion, 1);
         out[0] = try completeCanonical(ptr, arena, canonical);
         return out;
@@ -3203,8 +3236,8 @@ pub const OpenAI = struct {
         sink: StreamSink,
     ) Error!Completion {
         const self: *OpenAI = @ptrCast(@alignCast(ptr));
-        const canonical = try self.predictionRequest(arena, request);
-        defer canonical.release();
+        // No canonical.release(): see complete().
+        const canonical = try self.predictionRequestExecution(arena, request);
         const stream = try self.runStream(arena, canonical, sink, true);
         if (stream.outcome == .stopped) return error.StreamStopped;
         var completion = stream.completion orelse return error.LMFailure;
