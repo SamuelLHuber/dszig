@@ -9,7 +9,7 @@ const std = @import("std");
 const predict = @import("predict.zig");
 const Io = std.Io;
 
-pub const Error = error{ AsyncCallBusy, AsyncCallNotStarted, AsyncCapacityExhausted } || Io.ConcurrentError;
+pub const Error = error{ AsyncCallBusy, AsyncCallNotStarted, AsyncCapacityExhausted, StaleAsyncJob } || Io.ConcurrentError;
 
 fn ResultOf(comptime Program: type) type {
     const Input = Program.Input;
@@ -74,25 +74,42 @@ pub fn Runner(comptime Program: type, comptime capacity: usize) type {
     return struct {
         const Self = @This();
 
-        pub const Job = struct {
+        const Slot = struct {
             io: Io = undefined,
             future: Io.Future(anyerror!Result) = undefined,
             active: bool = false,
+            generation: usize = 0,
+        };
 
-            pub fn wait(job: *Job) anyerror!Result {
-                if (!job.active) return error.AsyncCallNotStarted;
-                defer job.active = false;
-                return job.future.await(job.io);
+        /// A value handle for one invocation generation. If a slot is
+        /// reused, this handle becomes stale instead of referring to the new
+        /// invocation that happens to occupy the same memory.
+        pub const Job = struct {
+            slot: *Slot,
+            generation: usize,
+
+            pub fn wait(handle: Job) anyerror!Result {
+                if (handle.slot.generation != handle.generation) return error.StaleAsyncJob;
+                if (!handle.slot.active) return error.AsyncCallNotStarted;
+                defer {
+                    handle.slot.active = false;
+                    handle.slot.generation +%= 1;
+                }
+                return handle.slot.future.await(handle.slot.io);
             }
 
-            pub fn cancel(job: *Job) void {
-                if (!job.active) return;
-                defer job.active = false;
-                _ = job.future.cancel(job.io) catch {};
+            pub fn cancel(handle: Job) Error!void {
+                if (handle.slot.generation != handle.generation) return error.StaleAsyncJob;
+                if (!handle.slot.active) return error.AsyncCallNotStarted;
+                defer {
+                    handle.slot.active = false;
+                    handle.slot.generation +%= 1;
+                }
+                _ = handle.slot.future.cancel(handle.slot.io) catch {};
             }
         };
 
-        jobs: [capacity]Job = undefined,
+        jobs: [capacity]Slot = undefined,
         initialized: bool = false,
 
         fn initialize(self: *Self) void {
@@ -101,14 +118,14 @@ pub fn Runner(comptime Program: type, comptime capacity: usize) type {
             self.initialized = true;
         }
 
-        pub fn start(self: *Self, io: Io, program: *Program, ctx: predict.Context, input: Input) Error!*Job {
+        pub fn start(self: *Self, io: Io, program: *Program, ctx: predict.Context, input: Input) Error!Job {
             self.initialize();
             for (&self.jobs) |*job| {
                 if (job.active) continue;
                 job.io = io;
                 job.future = io.concurrent(run, .{ program, ctx, input }) catch |err| return err;
                 job.active = true;
-                return job;
+                return .{ .slot = job, .generation = job.generation };
             }
             return error.AsyncCapacityExhausted;
         }
@@ -225,4 +242,32 @@ test "fixed capacity async runner overlaps independent calls and reports exhaust
     try std.testing.expectEqual(@as(u64, 6), (try first.wait()).fields().value);
     try std.testing.expectEqual(@as(u64, 9), (try second.wait()).fields().value);
     try std.testing.expectEqual(@as(u8, 2), max_active.load(.acquire));
+}
+
+test "reused async runner slots reject stale job handles" {
+    const Probe = struct {
+        pub const Input = u64;
+        pub const Output = struct { value: u64 };
+        io: Io,
+
+        pub fn forward(self: *const @This(), _: predict.Context, input: Input) !Output {
+            try std.Io.sleep(self.io, .fromMilliseconds(5), .awake);
+            return .{ .value = input };
+        }
+    };
+
+    const io = std.testing.io;
+    var probe: Probe = .{ .io = io };
+    var runner: Runner(Probe, 1) = .{};
+    var first_buffer: [1024]u8 = undefined;
+    var second_buffer: [1024]u8 = undefined;
+    var first_fixed: std.heap.FixedBufferAllocator = .init(&first_buffer);
+    var second_fixed: std.heap.FixedBufferAllocator = .init(&second_buffer);
+
+    const stale = try runner.start(io, &probe, .{ .arena = first_fixed.allocator() }, 2);
+    try std.testing.expectEqual(@as(u64, 2), (try stale.wait()).fields().value);
+    const replacement = try runner.start(io, &probe, .{ .arena = second_fixed.allocator() }, 3);
+    try std.testing.expectError(error.StaleAsyncJob, stale.wait());
+    try std.testing.expectError(error.StaleAsyncJob, stale.cancel());
+    try replacement.cancel();
 }
