@@ -281,6 +281,17 @@ pub const Request = struct {
         return adopt(allocator, fields);
     }
 
+    /// Import borrowing immutable strings from the input graph instead of
+    /// copying them. Only valid when the graph's strings outlive the object —
+    /// for example an execution-scoped canonicalization whose inputs are
+    /// caller-borrowed for the duration of the call either way.
+    pub fn fromValueBorrowedStrings(allocator: Allocator, input: Value) Error!*const Request {
+        const fields = try readBorrowed(RequestFields, allocator, input, false);
+        // No errdefer deep-free: imported strings are input-owned borrows;
+        // the arena reclaims containers when the scope dies either way.
+        return adopt(allocator, fields);
+    }
+
     /// Own typed headers while retaining opaque graph payloads from an owning
     /// canonical record. Explicitly borrowed input is snapshotted once first.
     pub fn fromPayload(allocator: Allocator, input: PayloadValue) Error!*const Request {
@@ -471,11 +482,24 @@ pub const Response = struct {
     references: std.atomic.Value(u32) = .init(1),
 
     pub fn fromFields(allocator: Allocator, input: *const ResponseFields) Error!*const Response {
+        return fromFieldsImpl(allocator, input, false);
+    }
+
+    /// Borrow immutable input strings instead of copying them. Only valid when
+    /// every input string already belongs to the same arena lifetime as the
+    /// constructed object — releasing the object never reclaims their memory
+    /// early, because the arena outlives every reference either way.
+    pub fn fromFieldsBorrowedStrings(allocator: Allocator, input: *const ResponseFields) Error!*const Response {
+        return fromFieldsImpl(allocator, input, true);
+    }
+
+    fn fromFieldsImpl(allocator: Allocator, input: *const ResponseFields, comptime borrow_strings: bool) Error!*const Response {
         var context: CopyContext = .{
             .allocator = allocator,
             .runtime_cloner = .init(allocator),
             .json_cloner = .{ .allocator = allocator },
             .share_owned_json = true,
+            .borrow_strings = borrow_strings,
         };
         defer context.deinit();
         var owned = try copyWithContext(ResponseFields, &context, input.*);
@@ -768,18 +792,24 @@ fn readPayload(comptime T: type, allocator: Allocator, input: PayloadValue) Erro
     defer context.deinit();
     const owned = if (input.storage != null) input.retain() else try context.clone(input);
     defer owned.free();
-    return readAs(.graph, T, allocator, owned.root, false, owned.storage);
+    return readAs(.graph, T, allocator, owned.root, false, owned.storage, false);
 }
 
 fn read(comptime T: type, allocator: Allocator, input: Value, native: bool) Error!T {
-    return readAs(.runtime, T, allocator, input, native, null);
+    return readAs(.runtime, T, allocator, input, native, null, false);
 }
 
-fn readAs(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, owner: ?*Payload) Error!T {
-    if (T == Reasoning and !native) return readReasoning(projection, allocator, input, owner);
+/// Runtime-import variant that borrows immutable strings instead of copying.
+/// Only valid when the input graph outlives the constructed object.
+fn readBorrowed(comptime T: type, allocator: Allocator, input: Value, native: bool) Error!T {
+    return readAs(.runtime, T, allocator, input, native, null, true);
+}
+
+fn readAs(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, owner: ?*Payload, comptime borrow_strings: bool) Error!T {
+    if (T == Reasoning and !native) return readReasoning(projection, allocator, input, owner, borrow_strings);
     if (T == SystemContent) return switch (input) {
-        .string => .{ .text = try allocator.dupe(u8, input.string) },
-        .array => .{ .parts = try readAs(projection, []const ContentPart, allocator, input, native, owner) },
+        .string => .{ .text = if (borrow_strings) input.string else try allocator.dupe(u8, input.string) },
+        .array => .{ .parts = try readAs(projection, []const ContentPart, allocator, input, native, owner, borrow_strings) },
         else => error.InvalidResponse,
     };
     if (T == JsonValue) {
@@ -827,22 +857,22 @@ fn readAs(comptime projection: Projection, comptime T: type, allocator: Allocato
             std.meta.stringToEnum(T, input.string) orelse error.InvalidResponse
         else
             error.InvalidResponse,
-        .optional => |info| if (input == .null) null else try readAs(projection, info.child, allocator, input, native, owner),
+        .optional => |info| if (input == .null) null else try readAs(projection, info.child, allocator, input, native, owner, borrow_strings),
         .pointer => |info| if (info.child == u8) blk: {
-            if (input == .string) break :blk try allocator.dupe(u8, input.string);
+            if (input == .string) break :blk if (borrow_strings) input.string else try allocator.dupe(u8, input.string);
             if (projection == .runtime and input == .custom and data_uri.EncodedBytes.is(input.custom))
                 break :blk try data_uri.EncodedBytes.materialize(allocator, input.custom);
             break :blk error.InvalidResponse;
-        } else readSlice(projection, T, allocator, input, native, owner),
-        .@"struct" => readRecord(projection, T, allocator, input, native, false, owner),
-        .@"union" => readPart(projection, T, allocator, input, native, owner),
+        } else readSlice(projection, T, allocator, input, native, owner, borrow_strings),
+        .@"struct" => readRecord(projection, T, allocator, input, native, false, owner, borrow_strings),
+        .@"union" => readPart(projection, T, allocator, input, native, owner, borrow_strings),
         else => @compileError("unsupported SDK field: " ++ @typeName(T)),
     };
 }
 
 // Record import deliberately differs from the genuine typed constructor:
 // legacy off discards budgets/summary; a missing effort defaults to medium.
-fn readReasoning(comptime projection: Projection, allocator: Allocator, input: Projected(projection), owner: ?*Payload) Error!Reasoning {
+fn readReasoning(comptime projection: Projection, allocator: Allocator, input: Projected(projection), owner: ?*Payload, comptime borrow_strings: bool) Error!Reasoning {
     if (input != .object) return error.InvalidResponse;
     const enabled = input.object.get("enabled") orelse Projected(projection).null;
     var effort = input.object.get("effort") orelse Projected(projection){
@@ -852,23 +882,23 @@ fn readReasoning(comptime projection: Projection, allocator: Allocator, input: P
         if (std.mem.eql(u8, effort.string, "off")) return .{ .effort = .off };
         if (std.mem.eql(u8, effort.string, "adaptive")) effort = .{ .string = "medium" };
     }
-    var result: Reasoning = .{ .effort = try readAs(projection, ?ReasoningEffort, allocator, effort, false, owner) };
-    errdefer release(Reasoning, allocator, result);
+    var result: Reasoning = .{ .effort = try readAs(projection, ?ReasoningEffort, allocator, effort, false, owner, borrow_strings) };
+    errdefer if (!borrow_strings) release(Reasoning, allocator, result);
     const budget = input.object.get("thinking_budget") orelse input.object.get("budget") orelse Projected(projection).null;
-    result.thinking_budget = try readAs(projection, Value, allocator, budget, false, owner);
+    result.thinking_budget = try readAs(projection, Value, allocator, budget, false, owner, borrow_strings);
     const summary = input.object.get("summary") orelse Projected(projection).null;
-    result.summary = try readAs(projection, ?ReasoningSummary, allocator, summary, false, owner);
+    result.summary = try readAs(projection, ?ReasoningSummary, allocator, summary, false, owner, borrow_strings);
     try validateReasoning(allocator, &result);
     std.debug.assert(result.effort != null);
     std.debug.assert(result.effort != .off);
     return result;
 }
 
-fn readSlice(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, owner: ?*Payload) Error!T {
+fn readSlice(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, owner: ?*Payload, comptime borrow_strings: bool) Error!T {
     if (T == []const []const u8 and input == .string) {
         const out = try allocator.alloc([]const u8, 1);
         errdefer allocator.free(out);
-        out[0] = try allocator.dupe(u8, input.string);
+        out[0] = if (borrow_strings) input.string else try allocator.dupe(u8, input.string);
         return out;
     }
     if (input != .array) return error.InvalidResponse;
@@ -876,7 +906,9 @@ fn readSlice(comptime projection: Projection, comptime T: type, allocator: Alloc
     const out = try allocator.alloc(Child, input.array.items.len);
     var initialized: usize = 0;
     errdefer {
-        for (out[0..initialized]) |item| release(Child, allocator, item);
+        // Borrowed strings are input-owned, so only the container may be
+        // freed; the arena reclaims the rest when the scope dies.
+        if (!borrow_strings) for (out[0..initialized]) |item| release(Child, allocator, item);
         allocator.free(out);
     }
     for (input.array.items, out) |item, *target| {
@@ -886,7 +918,7 @@ fn readSlice(comptime projection: Projection, comptime T: type, allocator: Alloc
             defer scratch.deinit();
             const value = graph.toValue(scratch.allocator(), item) catch |err| return graphError(err);
             break :block try messagePartText(allocator, value);
-        } else try readAs(projection, Child, allocator, item, native, owner);
+        } else try readAs(projection, Child, allocator, item, native, owner, borrow_strings);
         initialized += 1;
     }
     return out;
@@ -902,12 +934,12 @@ fn messagePartText(allocator: Allocator, input: Value) Error!Part {
     return .{ .text = .{ .text = try text.toOwnedSlice() } };
 }
 
-fn readRecord(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, comptime ignore_detail: bool, owner: ?*Payload) Error!T {
+fn readRecord(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, comptime ignore_detail: bool, owner: ?*Payload, comptime borrow_strings: bool) Error!T {
     if (input != .object) return error.InvalidResponse;
     const info = @typeInfo(T).@"struct";
     var out: T = undefined;
     var initialized: usize = 0;
-    errdefer inline for (info.field_names, info.field_types, 0..) |name, FT, index| {
+    errdefer if (!borrow_strings) inline for (info.field_names, info.field_types, 0..) |name, FT, index| {
         if (index < initialized) release(FT, allocator, @field(out, name));
     };
     inline for (info.field_names, info.field_types, 0..) |name, FT, index| {
@@ -922,7 +954,7 @@ fn readRecord(comptime projection: Projection, comptime T: type, allocator: Allo
             if (comptime T == @FieldType(RequestTool, "function") and std.mem.eql(u8, name, "parameters"))
                 if (field == .null) return error.InvalidResponse;
             if (comptime T == Config and std.mem.eql(u8, name, "stop")) {
-                @field(out, name) = if (field == .null) &.{} else try readAs(projection, FT, allocator, field, native, owner);
+                @field(out, name) = if (field == .null) &.{} else try readAs(projection, FT, allocator, field, native, owner, borrow_strings);
             } else if (comptime T == Adaptation and
                 (std.mem.eql(u8, name, "asked") or std.mem.eql(u8, name, "applied")))
             {
@@ -930,7 +962,7 @@ fn readRecord(comptime projection: Projection, comptime T: type, allocator: Allo
                     try PayloadValue.fromPythonValue(allocator, field)
                 else
                     (PayloadValue{ .root = field, .storage = owner }).retain();
-            } else @field(out, name) = try readAs(projection, FT, allocator, field, native, owner);
+            } else @field(out, name) = try readAs(projection, FT, allocator, field, native, owner, borrow_strings);
         } else if (comptime T == Continuation and std.mem.eql(u8, name, "data")) {
             @field(out, name) = try JsonValue.fromValue(allocator, .{ .object = .empty });
         } else if (comptime info.field_attrs[index].default_value_ptr != null) {
@@ -943,7 +975,7 @@ fn readRecord(comptime projection: Projection, comptime T: type, allocator: Allo
     return out;
 }
 
-fn readPart(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, owner: ?*Payload) Error!T {
+fn readPart(comptime projection: Projection, comptime T: type, allocator: Allocator, input: Projected(projection), native: bool, owner: ?*Payload, comptime borrow_strings: bool) Error!T {
     if (input != .object) return error.InvalidResponse;
     const kind = input.object.get("type") orelse return error.InvalidResponse;
     if (kind != .string) return error.InvalidResponse;
@@ -954,7 +986,7 @@ fn readPart(comptime projection: Projection, comptime T: type, allocator: Alloca
             const name = @tagName(known);
             const Fields = @FieldType(T, name);
             const ignore_detail = Fields == MediaPart and known != .image;
-            const record = try readRecord(projection, Fields, allocator, input, native, ignore_detail, owner);
+            const record = try readRecord(projection, Fields, allocator, input, native, ignore_detail, owner, borrow_strings);
             return @unionInit(T, name, record);
         },
     }
@@ -965,6 +997,10 @@ const CopyContext = struct {
     runtime_cloner: runtime.CloneContext,
     json_cloner: json.CloneContext,
     share_owned_json: bool = false,
+    /// Borrow immutable strings instead of copying them. Only valid when every
+    /// input string outlives the constructed object — for example when both
+    /// already belong to the same arena.
+    borrow_strings: bool = false,
 
     fn deinit(self: *CopyContext) void {
         self.json_cloner.deinit();
@@ -998,7 +1034,7 @@ fn copyWithContext(comptime T: type, context: *CopyContext, input: T) Allocator.
         .bool, .float, .@"enum" => return input,
         .optional => |info| return if (input) |item| try copyWithContext(info.child, context, item) else null,
         .pointer => |info| {
-            if (info.child == u8) return allocator.dupe(u8, input);
+            if (info.child == u8) return if (context.borrow_strings) input else allocator.dupe(u8, input);
             const out = try allocator.alloc(info.child, input.len);
             var initialized: usize = 0;
             errdefer {

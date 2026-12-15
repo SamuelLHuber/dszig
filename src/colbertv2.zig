@@ -216,7 +216,6 @@ pub const ColBERTv2 = struct {
             .body = body,
             .content_type = if (self.post_requests) "application/json; charset=utf-8" else null,
         });
-        defer self.client.allocator.free(response.body);
         const status = @backingInt(response.status);
         // requests.raise_for_status rejects only the 4xx and 5xx classes.
         if (status >= 400 and status < 600) return error.HttpFailure;

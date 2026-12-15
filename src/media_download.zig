@@ -33,7 +33,6 @@ pub fn download(
     };
     // Feed the original URL to Transport; it also quotes redirect locations.
     const response = try transport.send(scratch, .{ .url = url, .capture_content_type = true });
-    errdefer client.allocator.free(response.body);
     const status = @backingInt(response.status);
     if (status < 200 or status >= 400) return error.HttpFailure;
     return response;

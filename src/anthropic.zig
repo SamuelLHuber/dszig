@@ -287,8 +287,7 @@ pub const Anthropic = struct {
             .context = &stream,
             .consume = MessageStream.consume,
         };
-        const response = try self.send(arena, request, body, &consumer);
-        defer self.client.allocator.free(response.body);
+        _ = try self.send(arena, request, body, &consumer);
         return stream.outcome;
     }
 
@@ -297,7 +296,6 @@ pub const Anthropic = struct {
         var records: std.ArrayList(sdk.Adaptation) = .empty;
         const body = try self.requestBody(arena, request, &records, false);
         const response = try self.send(arena, request, body, null);
-        defer self.client.allocator.free(response.body);
         const input = @import("json_repair.zig").parseJson(arena, response.body) catch |err|
             return codecError(err);
         const model = request.fields.model;

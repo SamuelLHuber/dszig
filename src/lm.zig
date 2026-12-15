@@ -460,7 +460,7 @@ pub fn publishResponse(
     allocator: Allocator,
     completion: *Completion,
     model: []const u8,
-    ownership: enum { borrowed, owned },
+    ownership: enum { borrowed, owned, arena },
 ) Error!void {
     assert(completion.response == null);
     const message = completion.message orelse return;
@@ -476,7 +476,13 @@ pub fn publishResponse(
         .provider_data = completion.provider_data,
         .adaptations = completion.adaptations,
     };
-    const object = sdk.Response.fromFields(allocator, &fields) catch |err| return switch (err) {
+    // `.arena` means every completion field already belongs to this arena, so
+    // the canonical object can borrow immutable strings rather than copy them
+    // a second time; both die together when the arena does.
+    const object = (if (ownership == .arena)
+        sdk.Response.fromFieldsBorrowedStrings(allocator, &fields)
+    else
+        sdk.Response.fromFields(allocator, &fields)) catch |err| return switch (err) {
         error.OutOfMemory => error.OutOfMemory,
         else => error.LMFailure,
     };
@@ -2737,7 +2743,7 @@ pub const OpenAI = struct {
         const path = if (dialect == .responses) "responses" else "chat/completions";
         const url = try std.fmt.allocPrint(arena, "{s}/{s}", .{ std.mem.trimEnd(u8, self.base_url, "/"), path });
         const auth = if (self.api_key) |key| try std.fmt.allocPrint(arena, "Bearer {s}", .{key}) else null;
-        const response = self.sendRequest(arena, .{
+        _ = self.sendRequest(arena, .{
             .url = url,
             .method = .POST,
             .body_provider = .{ .context = &wire, .prepare = wire_module.Prepared.prepareBody, .content_length = wire_module.Prepared.bodyLength, .write = wire_module.Prepared.writeBody },
@@ -2746,7 +2752,6 @@ pub const OpenAI = struct {
             .content_type = "application/json",
             .authorization = auth,
         }) catch |err| return sdkCodecError(err);
-        defer self.client.allocator.free(response.body);
         return .{
             .outcome = stream.outcome,
             .completion = stream.result,
@@ -2766,12 +2771,40 @@ pub const OpenAI = struct {
         return canonicalPredictionRequest(arena, request, self.model, self.max_tokens, self);
     }
 
+    fn predictionRequestExecution(self: *const OpenAI, arena: Allocator, request: Request) Error!*const sdk.Request {
+        return canonicalPredictionRequestBorrowed(arena, request, self.model, self.max_tokens, self);
+    }
+
     pub fn canonicalPredictionRequest(
         arena: Allocator,
         request: Request,
         model: []const u8,
         max_tokens: ?u32,
         openai: ?*const OpenAI,
+    ) Error!*const sdk.Request {
+        return canonicalPredictionRequestImpl(arena, request, model, max_tokens, openai, false);
+    }
+
+    /// Execution-scoped variant: immutable strings are borrowed from the
+    /// caller's request instead of copied, valid because the canonical object
+    /// is released before the synchronous execute call returns.
+    fn canonicalPredictionRequestBorrowed(
+        arena: Allocator,
+        request: Request,
+        model: []const u8,
+        max_tokens: ?u32,
+        openai: ?*const OpenAI,
+    ) Error!*const sdk.Request {
+        return canonicalPredictionRequestImpl(arena, request, model, max_tokens, openai, true);
+    }
+
+    fn canonicalPredictionRequestImpl(
+        arena: Allocator,
+        request: Request,
+        model: []const u8,
+        max_tokens: ?u32,
+        openai: ?*const OpenAI,
+        comptime borrow_strings: bool,
     ) Error!*const sdk.Request {
         if (request.decision != null or request.options.n != 1) return error.LMFailure;
         const runtime = @import("runtime_value.zig");
@@ -2876,7 +2909,10 @@ pub const OpenAI = struct {
             try config.getPtr("extensions").?.object.put(arena, "prediction", hint);
         }
         try fields.put(arena, "config", .{ .object = config });
-        return sdk.Request.fromValue(arena, .{ .object = fields }) catch |err| return sdkCodecError(err);
+        return (if (borrow_strings)
+            sdk.Request.fromValueBorrowedStrings(arena, .{ .object = fields })
+        else
+            sdk.Request.fromValue(arena, .{ .object = fields })) catch |err| return sdkCodecError(err);
     }
 
     const AttachmentKind = enum {
@@ -3179,14 +3215,15 @@ pub const OpenAI = struct {
             error.JsonTooDeep, error.ParseValue => error.LMFailure,
         };
         const response = try self.fetchWithRetries(arena, url, auth, encoded.written(), headers);
-        defer self.client.allocator.free(response.body);
         return parseJson(arena, response.body);
     }
 
     fn complete(ptr: *anyopaque, arena: Allocator, request: Request) Error![]const Completion {
         const self: *OpenAI = @ptrCast(@alignCast(ptr));
-        const canonical = try self.predictionRequest(arena, request);
-        defer canonical.release();
+        // No canonical.release(): execution-scoped canonicalization borrows
+        // immutable strings, so individual frees are impossible; the arena
+        // reclaims the whole object graph when the scope dies either way.
+        const canonical = try self.predictionRequestExecution(arena, request);
         const out = try arena.alloc(Completion, 1);
         out[0] = try completeCanonical(ptr, arena, canonical);
         return out;
@@ -3199,8 +3236,8 @@ pub const OpenAI = struct {
         sink: StreamSink,
     ) Error!Completion {
         const self: *OpenAI = @ptrCast(@alignCast(ptr));
-        const canonical = try self.predictionRequest(arena, request);
-        defer canonical.release();
+        // No canonical.release(): see complete().
+        const canonical = try self.predictionRequestExecution(arena, request);
         const stream = try self.runStream(arena, canonical, sink, true);
         if (stream.outcome == .stopped) return error.StreamStopped;
         var completion = stream.completion orelse return error.LMFailure;
@@ -3261,13 +3298,12 @@ pub const OpenAI = struct {
             input.response_consumer = &consumer;
         }
         const response = self.sendRequest(arena, input) catch |err| return sdkCodecError(err);
-        defer self.client.allocator.free(response.body);
         var completion = if (streaming)
             stream.result orelse return error.LMStreamAssembly
         else if (self.api == .responses)
-            try parseResponsesResponse(arena, response.body)
+            try parseResponsesResponseBorrowed(arena, response.body)
         else
-            try parseCanonicalChat(
+            try parseCanonicalChatBorrowed(
                 arena,
                 response.body,
                 (try self.chatCompatibility(request.fields.model)).reasoning_usage,
@@ -3277,7 +3313,7 @@ pub const OpenAI = struct {
         if (completion.metadata.model == null) completion.metadata.model = try arena.dupe(u8, model);
         try foldJudgments(arena, &completion, request);
         if (self.adaptations != .silent) completion.adaptations = wire.adaptations;
-        try publishResponse(arena, &completion, model, .borrowed);
+        try publishResponse(arena, &completion, model, .arena);
         return completion;
     }
 
@@ -3456,7 +3492,6 @@ pub const OpenAI = struct {
 
     fn readScoringPost(self: *OpenAI, arena: Allocator, prepared: http.Request) Error!@import("runtime_value.zig").Value {
         const reply = self.sendWithHeaders(arena, prepared, null, .ok) catch |err| return sdkCodecError(err);
-        defer self.client.allocator.free(reply.body);
         return parseJson(arena, reply.body);
     }
 
@@ -3483,7 +3518,6 @@ pub const OpenAI = struct {
             .content_type = "application/json",
             .authorization = auth,
         }) catch |err| return sdkCodecError(err);
-        defer self.client.allocator.free(reply.body);
         const parsed = try parseJson(arena, reply.body);
         const choices = try chatChoices(parsed, true);
         if (choices.len != 1 or choices[0] != .object or
@@ -3608,9 +3642,18 @@ pub const OpenAI = struct {
         return transport.send(arena, input);
     }
 
+    /// Strict parse borrowing unescaped ASCII strings from `body`; only for
+    /// arena-owned response bodies that outlive the parsed completions.
+    fn parseJsonBorrowed(arena: Allocator, body: []const u8) Error!@import("runtime_value.zig").Value {
+        return @import("json_repair.zig").parseJsonBorrowed(arena, body) catch |err| return switch (err) {
+            error.OutOfMemory => error.OutOfMemory,
+            else => error.LMFailure,
+        };
+    }
+
     fn parseJson(arena: Allocator, body: []const u8) Error!@import("runtime_value.zig").Value {
-        // The HTTP body is freed after parsing. Escaped and unescaped strings
-        // must both belong to the caller's arena, not to the transport buffer.
+        // Copying parse for inputs of unknown lifetime; escaped and unescaped
+        // strings both belong to the caller arena.
         return @import("json_repair.zig").parseJson(arena, body) catch |err| switch (err) {
             error.OutOfMemory => error.OutOfMemory,
             else => error.LMFailure,
@@ -3627,7 +3670,17 @@ pub const OpenAI = struct {
     }
 
     fn parseCanonicalChat(arena: Allocator, body: []const u8, reasoning_usage: @FieldType(OpenAI, "chat_reasoning_usage")) Error!Completion {
-        const parsed = try parseJson(arena, body);
+        return parseCanonicalChatImpl(arena, body, reasoning_usage, false);
+    }
+
+    /// Borrowed-input variant: only for arena-owned response bodies that
+    /// outlive the completion, so unescaped ASCII strings need no copy.
+    fn parseCanonicalChatBorrowed(arena: Allocator, body: []const u8, reasoning_usage: @FieldType(OpenAI, "chat_reasoning_usage")) Error!Completion {
+        return parseCanonicalChatImpl(arena, body, reasoning_usage, true);
+    }
+
+    fn parseCanonicalChatImpl(arena: Allocator, body: []const u8, reasoning_usage: @FieldType(OpenAI, "chat_reasoning_usage"), comptime borrowed: bool) Error!Completion {
+        const parsed = if (borrowed) try parseJsonBorrowed(arena, body) else try parseJson(arena, body);
         const choices = try chatChoices(parsed, true);
         var out: [1]Completion = undefined;
         try parseChatChoices(arena, parsed, choices, &out, true, reasoning_usage);
@@ -3777,7 +3830,16 @@ pub const OpenAI = struct {
     /// lm15 ignores root/item statuses and roles here; refusal, reasoning and
     /// tool-only outputs have null text rather than a fabricated empty answer.
     pub fn parseResponsesResponse(arena: Allocator, body: []const u8) Error!Completion {
-        const parsed = try parseJson(arena, body);
+        return parseResponsesResponseImpl(arena, body, false);
+    }
+
+    /// Borrowed-input variant: only for arena-owned response bodies.
+    fn parseResponsesResponseBorrowed(arena: Allocator, body: []const u8) Error!Completion {
+        return parseResponsesResponseImpl(arena, body, true);
+    }
+
+    fn parseResponsesResponseImpl(arena: Allocator, body: []const u8, comptime borrowed: bool) Error!Completion {
+        const parsed = if (borrowed) try parseJsonBorrowed(arena, body) else try parseJson(arena, body);
         if (parsed != .object) return error.LMFailure;
         if (!finiteJson(parsed)) return error.LMFailure;
         if (parsed.object.get("error")) |failure| {

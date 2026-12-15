@@ -57,6 +57,14 @@ pub fn parseJson(arena: Allocator, input: []const u8) Error!Value {
     return parser.wholeStrict();
 }
 
+/// Strict parse that borrows unescaped ASCII string bytes directly from
+/// `input` instead of copying them into the arena. Only valid when `input`
+/// outlives the returned value — for example an arena-owned response body.
+pub fn parseJsonBorrowed(arena: Allocator, input: []const u8) Error!Value {
+    var parser: Parser = .{ .arena = arena, .text = try Text.init(arena, input), .borrow_strings = true };
+    return parser.wholeStrict();
+}
+
 /// Ordered lexical values from the same strict decoder. Object delimiters and
 /// duplicate keys survive, numeric spellings remain exact, and strings retain
 /// the decoder's existing lone-surrogate behavior.
@@ -199,6 +207,17 @@ const Text = union(enum) {
         return switch (self) {
             .ascii => |s| try arena.dupe(u8, s[@intCast(lo)..@intCast(hi)]),
             .points => |s| try encode(arena, s[@intCast(lo)..@intCast(hi)]),
+        };
+    }
+
+    /// ASCII bytes are already valid UTF-8, so a borrowed string can point
+    /// into the original input; decoded code points must still be re-encoded.
+    fn borrowString(self: Text, arena: Allocator, first: isize, last: isize) Allocator.Error![]const u8 {
+        const lo = std.math.clamp(first, 0, self.len());
+        const hi = std.math.clamp(last, lo, self.len());
+        return switch (self) {
+            .ascii => |s| s[@intCast(lo)..@intCast(hi)],
+            .points => |p| try encode(arena, p[@intCast(lo)..@intCast(hi)]),
         };
     }
 
@@ -451,6 +470,7 @@ const Literal = union(enum) { none, value: Value };
 const Parser = struct {
     arena: Allocator,
     text: Text,
+    borrow_strings: bool = false,
     index: isize = 0,
     context: [max_depth]Context = undefined,
     contexts: usize = 0,
@@ -665,7 +685,8 @@ const Parser = struct {
             const special = position + offset;
             switch (bytes[special]) {
                 '"' => {
-                    const result = try self.arena.dupe(u8, bytes[position..special]);
+                    const slice = bytes[position..special];
+                    const result = if (self.borrow_strings) slice else try self.arena.dupe(u8, slice);
                     self.index = @intCast(special + 1);
                     return result;
                 },
@@ -675,7 +696,7 @@ const Parser = struct {
         }
         while (self.char(0)) |c| {
             if (c == '"') {
-                const result = try self.text.string(self.arena, start, self.index);
+                const result = if (self.borrow_strings) try self.text.borrowString(self.arena, start, self.index) else try self.text.string(self.arena, start, self.index);
                 self.index += 1;
                 return result;
             }

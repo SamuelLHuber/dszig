@@ -115,7 +115,6 @@ pub const Image = struct {
         var scratch_buffer: [64 * 1024]u8 = undefined;
         var scratch: std.heap.FixedBufferAllocator = .init(&scratch_buffer);
         const response = try media_download.download(scratch.allocator(), client, url, options);
-        defer client.allocator.free(response.body);
         const mime = response.content_type orelse "";
         const media_type = if (mime.len != 0) mime else try guessMime(scratch.allocator(), url) orelse return error.UnknownImageMimeType;
         const file = try File.fromBytes(arena, response.body, .{ .mime_type = media_type });

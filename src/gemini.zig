@@ -246,7 +246,6 @@ pub const Gemini = struct {
         var records: std.ArrayList(sdk.Adaptation) = .empty;
         const body = try requestBody(arena, self.client.io, fields, model, mode, self.adaptations, &records);
         const reply = try self.send(arena, model, body, null);
-        defer self.client.allocator.free(reply.body);
         const raw = @import("json_repair.zig").parseJson(arena, reply.body) catch |err|
             return codecError(err);
         var result = try parseResponse(arena, model, raw, records.items);
@@ -307,8 +306,7 @@ pub const Gemini = struct {
             .consume = GenerateStream.consume,
             .on_head = GenerateStream.readHead,
         };
-        const reply = try self.send(arena, model, body, &consumer);
-        defer self.client.allocator.free(reply.body);
+        _ = try self.send(arena, model, body, &consumer);
         return state.outcome;
     }
 
