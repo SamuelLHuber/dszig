@@ -94,8 +94,9 @@ pub fn Serializer(
                     return false;
                 },
                 .delta => |delta| {
-                    if (delta.predictor_id) |id| self.predictor_id = id;
                     if (delta.data == .continuation) return false;
+                    try self.validateDelta(delta);
+                    if (delta.predictor_id) |id| self.predictor_id = id;
                     try writer.writeAll("data: {\"chunk\":\"");
                     var escaped: JsonEscapedWriter = .{ .sink = writer };
                     try self.writeDeltaChunk(scratch, &escaped.writer, delta);
@@ -116,10 +117,12 @@ pub fn Serializer(
 
         fn setMetadata(self: *Self, id: ?[]const u8, model: []const u8) Error!void {
             if (id) |bytes| {
+                try validatePythonStringBytes(bytes);
                 if (bytes.len > self.id_bytes.len) return error.StreamIdTooLong;
                 @memcpy(self.id_bytes[0..bytes.len], bytes);
                 self.id_len = bytes.len;
             } else self.id_len = null;
+            try validatePythonStringBytes(model);
             if (model.len > self.model_bytes.len) return error.StreamModelTooLong;
             @memcpy(self.model_bytes[0..model.len], model);
             self.model_len = model.len;
@@ -235,6 +238,45 @@ pub fn Serializer(
             try self.writeChunkSuffix(writer, end.finish_reason);
         }
 
+        fn validateDelta(self: *const Self, delta: anytype) Error!void {
+            switch (delta.data) {
+                .text => |part| try validatePythonStringBytes(part.text),
+                .thinking => |text| try validatePythonStringBytes(text),
+                .tool_call => |tool| {
+                    try self.checkToolIndex(delta.part_index);
+                    try validatePythonStringBytes(tool.input);
+                    if (tool.name) |name| try validatePythonStringBytes(name);
+                    if (tool.id) |id| try validatePythonStringBytes(id);
+                },
+                .citation => |part| {
+                    if (part.text) |text| try validatePythonStringBytes(text);
+                    if (part.title) |title| try validatePythonStringBytes(title);
+                    if (part.url) |url| try validatePythonStringBytes(url);
+                },
+                .image, .audio => {
+                    const media = switch (delta.data) {
+                        .image => |part| part,
+                        .audio => |part| part,
+                        else => unreachable,
+                    };
+                    if (media.data) |data| try validatePythonStringBytes(data);
+                    if (media.url) |url| try validatePythonStringBytes(url);
+                    if (media.file_id) |file_id| try validatePythonStringBytes(file_id);
+                    if (media.media_type) |media_type| try validatePythonStringBytes(media_type);
+                },
+                .continuation => unreachable,
+            }
+        }
+
+        fn checkToolIndex(self: *const Self, part_index: ?[]const u8) Error!void {
+            const key = part_index orelse "";
+            for (self.tools[0..self.tool_count]) |*entry| {
+                if (std.mem.eql(u8, entry.key(), key)) return;
+            }
+            if (key.len > max_tool_index_bytes) return error.StreamToolIndexTooLong;
+            if (self.tool_count == max_tools) return error.TooManyStreamTools;
+        }
+
         fn toolIndex(self: *Self, part_index: ?[]const u8) !usize {
             const key = part_index orelse "";
             for (self.tools[0..self.tool_count], 0..) |*entry, index| {
@@ -301,6 +343,29 @@ fn writeJsonEscaped(writer: *std.Io.Writer, text: []const u8) std.Io.Writer.Erro
 fn writeOptionalPythonString(scratch: std.mem.Allocator, writer: *std.Io.Writer, text: ?[]const u8) !void {
     _ = scratch;
     if (text) |bytes| try writePythonString(writer, bytes) else try writer.writeAll("null");
+}
+
+fn validatePythonStringBytes(text: []const u8) Error!void {
+    var index: usize = 0;
+    while (index < text.len) {
+        const byte = text[index];
+        if (byte < 0x80) {
+            index += 1;
+            continue;
+        }
+        if (byte == 0xed and index + 2 < text.len) {
+            const high = text[index + 1];
+            const low = text[index + 2];
+            if (high >= 0xa0 and high <= 0xbf and low >= 0x80 and low <= 0xbf) {
+                index += 3;
+                continue;
+            }
+        }
+        const len = std.unicode.utf8ByteSequenceLength(byte) catch return error.InvalidUtf8;
+        if (index + len > text.len) return error.InvalidUtf8;
+        _ = std.unicode.utf8Decode(text[index .. index + len]) catch return error.InvalidUtf8;
+        index += len;
+    }
 }
 
 fn writePythonString(writer: *std.Io.Writer, text: []const u8) !void {
@@ -394,6 +459,45 @@ test "streaming response matches DSPy nested chunk and prediction SSE bytes" {
             "data: [DONE]\n\n",
         out.written(),
     );
+}
+
+test "rejected chunks do not leave partial SSE frames" {
+    const Probe = struct {
+        pub const Input = void;
+        pub const Output = struct { answer: []const u8 };
+        pub fn forward(_: *const @This(), _: predict.Context, _: Input) !Output {
+            return .{ .answer = "yes" };
+        }
+    };
+    var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var serializer: Serializer(Probe, 1, 64, 256, 256) = .{};
+    var out: std.Io.Writer.Allocating = .init(arena);
+    const writer = &out.writer;
+
+    try std.testing.expectEqual(false, try serializer.writeEvent(arena, writer, .{ .raw = .{ .start = .{
+        .id = "id1",
+        .model = "mock/x",
+        .adaptations = &.{},
+    } } }));
+    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .raw = .{ .delta = .{
+        .part_index = "first-tool",
+        .data = .{ .tool_call = .{ .input = "{}", .id = "call1", .name = "lookup" } },
+    } } }));
+    const complete_len = out.written().len;
+
+    try std.testing.expectError(error.TooManyStreamTools, serializer.writeEvent(arena, writer, .{ .raw = .{ .delta = .{
+        .part_index = "second-tool",
+        .data = .{ .tool_call = .{ .input = "{}", .id = "call2", .name = "lookup" } },
+    } } }));
+    try std.testing.expectEqual(complete_len, out.written().len);
+
+    try std.testing.expectError(error.InvalidUtf8, serializer.writeEvent(arena, writer, .{ .raw = .{ .delta = .{
+        .part_index = null,
+        .data = .{ .text = .{ .text = "\xff" } },
+    } } }));
+    try std.testing.expectEqual(complete_len, out.written().len);
 }
 
 test "serializer owns stream metadata, resets tool indices, and does not retain scratch" {
