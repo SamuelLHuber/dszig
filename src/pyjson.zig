@@ -234,18 +234,40 @@ fn checkIntegerRepr(text: []const u8) error{ParseValue}!void {
         return error.ParseValue;
 }
 
+fn firstAsciiJsonEscapeIndex(s: []const u8) ?usize {
+    if (@inComptime()) {
+        for (s, 0..) |byte, index| {
+            if (byte < 0x20 or byte >= 0x7f or byte == '"' or byte == '\\') return index;
+        }
+        return null;
+    }
+    const vector_len = std.simd.suggestVectorLength(u8) orelse 16;
+    const Block = @Vector(vector_len, u8);
+    const control_limit: Block = @splat(0x20);
+    const ascii_limit: Block = @splat(0x7f);
+    const quote: Block = @splat('"');
+    const backslash: Block = @splat('\\');
+    var index: usize = 0;
+    while (index + vector_len <= s.len) : (index += vector_len) {
+        const block: Block = s[index..][0..vector_len].*;
+        const escaped = (block < control_limit) | (block >= ascii_limit) | (block == quote) | (block == backslash);
+        if (std.simd.firstTrue(escaped)) |offset| return index + offset;
+    }
+    for (s[index..], index..) |byte, offset| {
+        if (byte < 0x20 or byte >= 0x7f or byte == '"' or byte == '\\') return offset;
+    }
+    return null;
+}
+
 /// CPython permits lone surrogate code points in strings. Keep their WTF-8
 /// representation lossless instead of std.json's invalid-UTF8 byte-array path.
 fn writeJsonAsciiString(w: *Writer, s: []const u8) Error!void {
     try w.writeByte('"');
     var start: usize = 0;
-    var index: usize = 0;
-    while (index < s.len) {
+    var scan: usize = 0;
+    while (firstAsciiJsonEscapeIndex(s[scan..])) |relative| {
+        const index = scan + relative;
         const byte = s[index];
-        if (byte >= 0x20 and byte < 0x7f and byte != '"' and byte != '\\') {
-            index += 1;
-            continue;
-        }
         try w.writeAll(s[start..index]);
         const escaped: ?[]const u8 = switch (byte) {
             '"' => "\\\"",
@@ -259,7 +281,7 @@ fn writeJsonAsciiString(w: *Writer, s: []const u8) Error!void {
         };
         if (escaped) |text| {
             try w.writeAll(text);
-            index += 1;
+            scan = index + 1;
         } else {
             const count = std.unicode.utf8ByteSequenceLength(byte) catch return error.ParseValue;
             if (count > s.len - index) return error.ParseValue;
@@ -271,9 +293,9 @@ fn writeJsonAsciiString(w: *Writer, s: []const u8) Error!void {
                 try writeAsciiCodeUnit(w, @intCast(0xd800 | (pair >> 10)));
                 try writeAsciiCodeUnit(w, @intCast(0xdc00 | (pair & 0x3ff)));
             }
-            index += count;
+            scan = index + count;
         }
-        start = index;
+        start = scan;
     }
     try w.writeAll(s[start..]);
     try w.writeByte('"');
@@ -314,9 +336,36 @@ pub fn writeJsonString(w: *Writer, s: []const u8) Writer.Error!void {
     try w.writeByte('"');
 }
 
+fn firstJsonEscapeIndex(s: []const u8) ?usize {
+    if (@inComptime()) {
+        for (s, 0..) |byte, index| {
+            if (byte < 0x20 or byte == '"' or byte == '\\') return index;
+        }
+        return null;
+    }
+    const vector_len = std.simd.suggestVectorLength(u8) orelse 16;
+    const Block = @Vector(vector_len, u8);
+    const control_limit: Block = @splat(0x20);
+    const quote: Block = @splat('"');
+    const backslash: Block = @splat('\\');
+    var index: usize = 0;
+    while (index + vector_len <= s.len) : (index += vector_len) {
+        const block: Block = s[index..][0..vector_len].*;
+        const escaped = (block < control_limit) | (block == quote) | (block == backslash);
+        if (std.simd.firstTrue(escaped)) |offset| return index + offset;
+    }
+    for (s[index..], index..) |byte, offset| {
+        if (byte < 0x20 or byte == '"' or byte == '\\') return offset;
+    }
+    return null;
+}
+
 fn writeJsonStringContents(w: *Writer, s: []const u8) Writer.Error!void {
     var start: usize = 0;
-    for (s, 0..) |c, i| {
+    var scan: usize = 0;
+    while (firstJsonEscapeIndex(s[scan..])) |relative| {
+        const i = scan + relative;
+        const c = s[i];
         const escape: ?[]const u8 = switch (c) {
             '"' => "\\\"",
             '\\' => "\\\\",
@@ -327,14 +376,14 @@ fn writeJsonStringContents(w: *Writer, s: []const u8) Writer.Error!void {
             0x0c => "\\f",
             else => null,
         };
-        if (escape == null and c >= 0x20) continue;
         try w.writeAll(s[start..i]);
         if (escape) |e| {
             try w.writeAll(e);
         } else {
             try w.print("\\u{x:0>4}", .{c});
         }
-        start = i + 1;
+        scan = i + 1;
+        start = scan;
     }
     try w.writeAll(s[start..]);
 }
