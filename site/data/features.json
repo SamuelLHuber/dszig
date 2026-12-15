@@ -2,8 +2,8 @@
  "format": "dszig-feature-map-v1",
  "dspy": "3.5.0",
  "counts": {
-  "native": 82,
-  "partial": 41,
+  "native": 83,
+  "partial": 40,
   "missing": 11,
   "improved": 28
  },
@@ -104,13 +104,10 @@
   },
   {
    "name": "BetterTogether",
-   "status": "partial",
+   "status": "native",
    "category": "Optimizers",
-   "dszig": [
-    "better_together.zig",
-    "better_together_optimizers.zig"
-   ],
-   "checks": "native unit tests in better_together.zig, tests/behavior.zig; no committed DSPy oracle",
+   "dszig": "yes — multi-step optimizer composition matches DSPy 3.5.0 through a 4-scenario differential oracle: no-validation latest-wins, validation selecting the optimized or baseline candidate by exact score, two-step strategy prefixes, exact candidate ordering, and exact shuffled/sampled demo sequences through the seeded RNG (validating pyrandom parity end-to-end). ScriptedLM gained clone support so program copies can evaluate independently, resuming at the source response index like Python shared-object consumption.",
+   "checks": "tools/dspy_reference/better_together_oracle.py + tools/better_together_consumer.zig: exact equality of candidate strategies/scores/demo sequences and winner selection across 4 scripted-compile scenarios, with negative control",
    "warning": "Implemented optimizers can be composed for compatible typed native programs and teachers. There is no direct DSPy differential oracle; arbitrary Python callables, dynamic teacher objects, callback training facades, unimplemented providers and optimizer combinations are outside the supported surface.",
    "upstream": "teleprompt/bettertogether.py"
   },

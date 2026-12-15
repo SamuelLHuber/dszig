@@ -105,13 +105,10 @@
     },
     {
       "name": "BetterTogether",
-      "status": "partial",
+      "status": "native",
       "category": "Optimizers",
-      "dszig": [
-        "better_together.zig",
-        "better_together_optimizers.zig"
-      ],
-      "checks": "native unit tests in better_together.zig, tests/behavior.zig; no committed DSPy oracle",
+      "dszig": "yes \u2014 multi-step optimizer composition matches DSPy 3.5.0 through a 4-scenario differential oracle: no-validation latest-wins, validation selecting the optimized or baseline candidate by exact score, two-step strategy prefixes, exact candidate ordering, and exact shuffled/sampled demo sequences through the seeded RNG (validating pyrandom parity end-to-end). ScriptedLM gained clone support so program copies can evaluate independently, resuming at the source response index like Python shared-object consumption.",
+      "checks": "tools/dspy_reference/better_together_oracle.py + tools/better_together_consumer.zig: exact equality of candidate strategies/scores/demo sequences and winner selection across 4 scripted-compile scenarios, with negative control",
       "bench": [],
       "upstream": "teleprompt/bettertogether.py",
       "sha256": "984fd3c19e4f7a5a984fba7cb12a176104b4a5792b80f974f56b02eb48d5fb3a",
