@@ -31,7 +31,7 @@ class State:
 
 
 STATE = State()
-WIRE_MODEL = re.compile(r"^wire-in-(\d+)-out-(\d+)$")
+WIRE_MODEL = re.compile(r"^wire-in-(\d+)-out-(\d+?)(?:-warm)?$")
 
 
 class Handler(BaseHTTPRequestHandler):
