@@ -86,16 +86,18 @@ pub fn Serializer(comptime Program: type, comptime max_tools: usize, comptime ma
                 .delta => |delta| {
                     if (delta.predictor_id) |id| self.predictor_id = id;
                     if (delta.data == .continuation) return false;
-                    var inner: std.Io.Writer.Allocating = .init(scratch);
-                    try self.writeDeltaChunk(scratch, &inner.writer, delta);
-                    try writeOuterChunk(writer, inner.written());
+                    try writer.writeAll("data: {\"chunk\":\"");
+                    var escaped: JsonEscapedWriter = .{ .sink = writer };
+                    try self.writeDeltaChunk(scratch, &escaped.writer, delta);
+                    try writer.writeAll("\"}\n\n");
                     return true;
                 },
                 .end => |end| {
                     if (end.predictor_id) |id| self.predictor_id = id;
-                    var inner: std.Io.Writer.Allocating = .init(scratch);
-                    try self.writeEndChunk(scratch, &inner.writer, end);
-                    try writeOuterChunk(writer, inner.written());
+                    try writer.writeAll("data: {\"chunk\":\"");
+                    var escaped: JsonEscapedWriter = .{ .sink = writer };
+                    try self.writeEndChunk(scratch, &escaped.writer, end);
+                    try writer.writeAll("\"}\n\n");
                     return true;
                 },
                 .provider_error => return error.UnknownStreamEvent,
@@ -231,10 +233,40 @@ fn writePrediction(scratch: std.mem.Allocator, writer: *std.Io.Writer, comptime 
     try writer.writeAll("}\n\n");
 }
 
-fn writeOuterChunk(writer: *std.Io.Writer, inner: []const u8) std.Io.Writer.Error!void {
-    try writer.writeAll("data: {\"chunk\":");
-    try writeJsonString(writer, inner);
-    try writer.writeAll("}\n\n");
+const JsonEscapedWriter = struct {
+    sink: *std.Io.Writer,
+    writer: std.Io.Writer = .{ .vtable = &.{ .drain = drain }, .buffer = &.{} },
+
+    fn drain(w: *std.Io.Writer, data: []const []const u8, splat: usize) std.Io.Writer.Error!usize {
+        const self: *JsonEscapedWriter = @fieldParentPtr("writer", w);
+        std.debug.assert(w.end == 0);
+        std.debug.assert(data.len > 0);
+        var written: usize = 0;
+        for (data[0 .. data.len - 1]) |bytes| {
+            try writeJsonEscaped(self.sink, bytes);
+            written += bytes.len;
+        }
+        const last = data[data.len - 1];
+        for (0..splat) |_| try writeJsonEscaped(self.sink, last);
+        written += last.len * splat;
+        return written;
+    }
+};
+
+fn writeJsonEscaped(writer: *std.Io.Writer, text: []const u8) std.Io.Writer.Error!void {
+    for (text) |byte| {
+        switch (byte) {
+            '"' => try writer.writeAll("\\\""),
+            '\\' => try writer.writeAll("\\\\"),
+            '\n' => try writer.writeAll("\\n"),
+            '\r' => try writer.writeAll("\\r"),
+            '\t' => try writer.writeAll("\\t"),
+            0x08 => try writer.writeAll("\\b"),
+            0x0c => try writer.writeAll("\\f"),
+            0x00...0x07, 0x0b, 0x0e...0x1f => try writer.print("\\u{x:0>4}", .{byte}),
+            else => try writer.writeByte(byte),
+        }
+    }
 }
 
 fn writeOptionalPythonString(scratch: std.mem.Allocator, writer: *std.Io.Writer, text: ?[]const u8) !void {
@@ -271,24 +303,6 @@ fn writePythonString(writer: *std.Io.Writer, text: []const u8) !void {
             },
         }
         index += 1;
-    }
-    try writer.writeByte('"');
-}
-
-fn writeJsonString(writer: *std.Io.Writer, text: []const u8) std.Io.Writer.Error!void {
-    try writer.writeByte('"');
-    for (text) |byte| {
-        switch (byte) {
-            '"' => try writer.writeAll("\\\""),
-            '\\' => try writer.writeAll("\\\\"),
-            '\n' => try writer.writeAll("\\n"),
-            '\r' => try writer.writeAll("\\r"),
-            '\t' => try writer.writeAll("\\t"),
-            0x08 => try writer.writeAll("\\b"),
-            0x0c => try writer.writeAll("\\f"),
-            0x00...0x07, 0x0b, 0x0e...0x1f => try writer.print("\\u{x:0>4}", .{byte}),
-            else => try writer.writeByte(byte),
-        }
     }
     try writer.writeByte('"');
 }
