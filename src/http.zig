@@ -409,10 +409,15 @@ pub const Transport = struct {
             }
         }
         const reader = response.readerDecompressing(&transfer_buffer, &decompress, decompress_buffer);
+        const body = if (response.head.content_encoding == .identity and response.head.content_length != null) body: {
+            const length = response.head.content_length.?;
+            if (length > self.max_response_bytes) return error.StreamTooLong;
+            break :body try reader.readAllocAll(self.client.allocator, @intCast(length));
+        } else try reader.allocRemaining(self.client.allocator, .limited(self.max_response_bytes));
         return .{
             .response = .{
                 .status = status,
-                .body = try reader.allocRemaining(self.client.allocator, .limited(self.max_response_bytes)),
+                .body = body,
                 .request_id = request_id,
                 .content_type = content_type,
                 .retry_after = retry_after,
