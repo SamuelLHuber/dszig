@@ -1362,12 +1362,10 @@
     },
     {
       "name": "bootstrap_trace_data",
-      "status": "partial",
+      "status": "native",
       "category": "Optimizers",
-      "dszig": [
-        "bootstrap_trace.zig"
-      ],
-      "checks": "trace-bootstrap tests in tests/behavior.zig; no committed DSPy oracle",
+      "dszig": "yes \u2014 end-to-end trace bootstrapping matches DSPy 3.5.0 through a 7-scenario differential oracle covering correct/incorrect metric scores, absent metric (no score key), float metric propagation, partial-parse FailedPrediction rows with format rewards, capture+raise interaction, uncaptured parse failures, and two-predictor trace ordering, with exact completion-consumption counts. The legacy capture_failed_parses flag is a no-op in both implementations.",
+      "checks": "tools/dspy_reference/bootstrap_trace_oracle.py + tools/bootstrap_trace_consumer.zig: exact equality of row projections (inputs, prediction fields or completion text, trace steps, scores, completion counts) across 7 scripted-LM scenarios, with negative control",
       "bench": [],
       "upstream": "teleprompt/bootstrap_trace.py",
       "sha256": "2c5bf2aeeef2c0b8516bb80474f9105ea5d48d1b0b1c9e1665f96b60ce9cc39a",
