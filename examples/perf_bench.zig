@@ -146,6 +146,43 @@ fn digestUsize(hasher: *std.crypto.hash.sha2.Sha256, value: usize) void {
     hasher.update(&bytes);
 }
 
+/// Same workload with the arena reused across repetitions via
+/// reset(.retain_capacity): pages stay warm, so this measures the steady-state
+/// cost a long-running server actually pays rather than first-touch faults.
+fn measureWarm(parent: Allocator, gpa: Allocator, io: std.Io, name: []const u8, reps: usize, context: *anyopaque, run: RunFn) !CaseResult {
+    var meter: Meter = .{};
+    var counting: Counting = .{ .child = gpa, .meter = &meter };
+    const seconds = try parent.alloc(f64, reps);
+    const peaks = try parent.alloc(usize, reps);
+    const counts = try parent.alloc(usize, reps);
+    const bytes = try parent.alloc(usize, reps);
+    var arena_state: std.heap.ArenaAllocator = .init(counting.allocator());
+    defer arena_state.deinit();
+    var measurement = Measurement.init(io, &meter);
+    const expected = try run(context, arena_state.allocator(), &measurement);
+    _ = arena_state.reset(.retain_capacity);
+    for (0..reps) |index| {
+        meter.peak = meter.live;
+        measurement = Measurement.init(io, &meter);
+        const digest = try run(context, arena_state.allocator(), &measurement);
+        std.debug.assert(measurement.finished);
+        seconds[index] = measurement.seconds;
+        peaks[index] = measurement.heap_peak_bytes;
+        counts[index] = measurement.allocation_count;
+        bytes[index] = measurement.allocation_bytes;
+        _ = arena_state.reset(.retain_capacity);
+        if (!std.mem.eql(u8, &expected, &digest)) return error.NonReproducibleDigest;
+    }
+    return .{
+        .name = name,
+        .digest_hex = try hexDigest(parent, expected),
+        .seconds = seconds,
+        .heap_peak_bytes = peaks,
+        .allocation_counts = counts,
+        .allocation_bytes = bytes,
+    };
+}
+
 fn measure(parent: Allocator, gpa: Allocator, io: std.Io, name: []const u8, reps: usize, context: *anyopaque, run: RunFn) !CaseResult {
     var meter: Meter = .{};
     var counting: Counting = .{ .child = gpa, .meter = &meter };
@@ -262,6 +299,11 @@ fn jsonBenchmark(arena: Allocator, gpa: Allocator, io: std.Io, reps: usize, out:
     var case = try makeJsonCase(arena, 1024 * 1024);
     try results.append(arena, try measure(arena, gpa, io, "json_serialize_1048576B", reps, &case, runJsonSerialize));
     try results.append(arena, try measure(arena, gpa, io, "json_parse_chat_out_1048576B", reps, &case, runJsonParse));
+    // Warm-arena variants prove what reuse is worth: same workload, memory
+    // recycled instead of returned to the OS, so first-touch page faults
+    // disappear the way they do in a long-running server.
+    try results.append(arena, try measureWarm(arena, gpa, io, "json_serialize_1048576B_warm", reps, &case, runJsonSerialize));
+    try results.append(arena, try measureWarm(arena, gpa, io, "json_parse_chat_out_1048576B_warm", reps, &case, runJsonParse));
     try writeResults(out, "json", results.items);
 }
 
