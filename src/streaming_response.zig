@@ -90,6 +90,7 @@ pub fn Serializer(
                 .start => |start| {
                     try self.setMetadata(start.id, start.model);
                     self.predictor_id = start.predictor_id;
+                    self.tool_count = 0;
                     return false;
                 },
                 .delta => |delta| {
@@ -333,6 +334,62 @@ fn writePythonString(writer: *std.Io.Writer, text: []const u8) !void {
         index += 1;
     }
     try writer.writeByte('"');
+}
+
+test "serializer owns stream metadata, resets tool indices, and does not retain scratch" {
+    const Probe = struct {
+        pub const Input = void;
+        pub const Output = struct { answer: []const u8 };
+        pub fn forward(_: *const @This(), _: predict.Context, _: Input) !Output {
+            return .{ .answer = "yes" };
+        }
+    };
+    var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var serializer: Serializer(Probe, 32, 64, 256, 256) = .{};
+    var out: std.Io.Writer.Allocating = .init(arena);
+    const writer = &out.writer;
+
+    var id_bytes = "id-live".*;
+    var model_bytes = "model-live".*;
+    try std.testing.expectEqual(false, try serializer.writeEvent(arena, writer, .{ .raw = .{ .start = .{
+        .id = &id_bytes,
+        .model = &model_bytes,
+        .adaptations = &.{},
+    } } }));
+    @memset(&id_bytes, 'x');
+    @memset(&model_bytes, 'x');
+    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .raw = .{ .delta = .{
+        .part_index = "first-tool",
+        .data = .{ .tool_call = .{ .input = "{}", .id = "call1", .name = "lookup" } },
+    } } }));
+    const tool_index_zero = [_]u8{ 't', 'o', 'o', 'l', '_', 'c', 'a', 'l', 'l', 's', '\\', '"', ':', ' ', '[', '{', '\\', '"', 'i', 'n', 'd', 'e', 'x', '\\', '"', ':', ' ', '0' };
+    try std.testing.expect(std.mem.indexOf(u8, out.written(), "id-live") != null);
+    try std.testing.expect(std.mem.indexOf(u8, out.written(), "model-live") != null);
+    try std.testing.expectEqual(@as(usize, 1), std.mem.count(u8, out.written(), &tool_index_zero));
+
+    try std.testing.expectEqual(false, try serializer.writeEvent(arena, writer, .{ .raw = .{ .start = .{
+        .id = null,
+        .model = "second-model",
+        .adaptations = &.{},
+    } } }));
+    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .raw = .{ .delta = .{
+        .part_index = "second-tool",
+        .data = .{ .tool_call = .{ .input = "{}", .id = "call2", .name = "lookup" } },
+    } } }));
+    try std.testing.expectEqual(@as(usize, 2), std.mem.count(u8, out.written(), &tool_index_zero));
+
+    var tiny_backing: [1]u8 = undefined;
+    var tiny_fixed: std.heap.FixedBufferAllocator = .init(&tiny_backing);
+    var discard_buffer: [0]u8 = .{};
+    var discarding: std.Io.Writer.Discarding = .init(&discard_buffer);
+    for (0..100) |_| {
+        try std.testing.expectEqual(true, try serializer.writeEvent(tiny_fixed.allocator(), &discarding.writer, .{ .raw = .{ .delta = .{
+            .part_index = null,
+            .data = .{ .text = .{ .text = "streamed without scratch retention" } },
+        } } }));
+    }
 }
 
 test "streaming response matches DSPy nested chunk and prediction SSE bytes" {
