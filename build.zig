@@ -66,7 +66,7 @@ pub fn build(b: *std.Build) void {
     addCompileFailTests(b, test_step);
 
     const examples_step = b.step("examples", "Build and run the examples");
-    for ([_][]const u8{ "rag", "bootstrap", "parallel", "self_improving", "docs_getting_started", "docs_installation", "docs_async_streaming" }) |name| {
+    for ([_][]const u8{ "rag", "bootstrap", "parallel", "self_improving", "docs_getting_started", "docs_installation", "docs_async_streaming", "docs_signatures" }) |name| {
         const exe = b.addExecutable(.{ .name = name, .use_llvm = use_llvm, .root_module = b.createModule(.{
             .root_source_file = b.path(b.fmt("examples/{s}.zig", .{name})),
             .target = target,

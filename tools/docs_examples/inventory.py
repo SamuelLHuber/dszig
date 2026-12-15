@@ -14,6 +14,7 @@ import json
 import pathlib
 import re
 import sys
+import textwrap
 from collections import Counter
 from typing import Any
 
@@ -124,7 +125,7 @@ def apis(code: str) -> list[str]:
 
 def parseable_python(code: str) -> bool:
     try:
-        ast.parse(code)
+        ast.parse(textwrap.dedent(code))
         return True
     except SyntaxError:
         return False
@@ -140,7 +141,7 @@ def base_status(row: dict[str, Any]) -> tuple[str, str]:
             return "deferred", "Python-interpreter-dependent RLM/Flex/example execution is deliberately deferred until the core compatibility basics are closed."
         if not code:
             return "not-applicable", "Empty notebook cell."
-        if not parseable_python(code):
+        if not parseable_python(row["code"]):
             return "fragment", "Pedagogical Python fragment or notebook shell magic; inspect the surrounding complete example before mapping."
         return "uncovered", "Python example logic has no verified DSZig docs-example mapping yet."
     if language in NOT_RELEVANT_LANGS:

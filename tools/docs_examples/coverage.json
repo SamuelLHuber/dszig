@@ -209,6 +209,94 @@
    "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
+  "learn/programming/signatures.md#md-1": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs the inline toxicity signature with instructions and verifies toxic=false for the docs comment.",
+   "reason": "Runs the inline toxicity signature with instructions and verifies toxic=false for the docs comment.",
+   "sha256": "913d16e2709982da69cc47a229ddfa7290f8a9616f4ff64eb5b077d8b3434f24",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-11": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs citation faithfulness with context/text inputs, boolean output, nested evidence, and ChainOfThought reasoning; verifies faithfulness=false with evidence.",
+   "reason": "Runs citation faithfulness with context/text inputs, boolean output, nested evidence, and ChainOfThought reasoning; verifies faithfulness=false with evidence.",
+   "sha256": "4f71734cd528a6f5340427c9bfd43fec7611ac35f7dfb3934160ba60029866bf",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-13": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs the dog-image signature with a dszig.Image URL input and verifies Labrador Retriever without network media access.",
+   "reason": "Runs the dog-image signature with a dszig.Image URL input and verifies Labrador Retriever without network media access.",
+   "sha256": "d9650962fac87c713d72511091963dfb5f810b2404272e095da04f27c69a6a01",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-15": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs both custom output model and container-nested input/output model examples using typed Zig structs.",
+   "reason": "Runs both custom output model and container-nested input/output model examples using typed Zig structs.",
+   "sha256": "cdef9821a7cb70cb7cc719d10eac46a44aca4ed48fd94a6ef5a31a94cf12e99c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-16": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Represents the type-mismatch warning more strongly: Zig rejects incompatible input types at compile time, so a string cannot be passed to number: i64 at all. The valid integer call executes and the compile-time difference is printed explicitly.",
+   "reason": "Represents the type-mismatch warning more strongly: Zig rejects incompatible input types at compile time, so a string cannot be passed to number: i64 at all. The valid integer call executes and the compile-time difference is printed explicitly.",
+   "sha256": "6d51d027302fc0798eb21dab2da85ef4c98fb479be601bc898b0d8f02d9dcaf7",
+   "status": "represented",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-17": {
+   "example": "examples/docs_signatures.zig",
+   "note": "The Python warning-disable setting has no runtime counterpart because Zig input type safety is compile-time and cannot be accidentally disabled; the example prints this difference explicitly.",
+   "reason": "The Python warning-disable setting has no runtime counterpart because Zig input type safety is compile-time and cannot be accidentally disabled; the example prints this difference explicitly.",
+   "sha256": "70e8080b11235f5a4af878d41b52d025964ccaaa906b58ea2b90ca480ec8238b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-18": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs required/optional output extraction and verifies default note, empty default tags, and null subtitle when the completion omits optional fields.",
+   "reason": "Runs required/optional output extraction and verifies default note, empty default tags, and null subtitle when the completion omits optional fields.",
+   "sha256": "bc4cf1343c1376a63b11bf735bcc442b043870cb35b04f13952655b881c0814e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-3": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs sentiment classification for the SST-2 sentence and verifies sentiment=true.",
+   "reason": "Runs sentiment classification for the SST-2 sentence and verifies sentiment=true.",
+   "sha256": "288c3f253fc4a3edf8e38e4804cdd5c543c68d88b28601bef4636eaefac35076",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-5": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs ChainOfThought summarization for the same XSum document and verifies the deterministic summary.",
+   "reason": "Runs ChainOfThought summarization for the same XSum document and verifies the deterministic summary.",
+   "sha256": "5bbd9e71931063eb4560422510b82ae4efbe5d649afcf2722b68102410091ce4",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-7": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Prints the reasoning produced by the same summarization call; the one-line docs fragment is covered by the surrounding executable row.",
+   "reason": "Prints the reasoning produced by the same summarization call; the one-line docs fragment is covered by the surrounding executable row.",
+   "sha256": "03f1c018415bbab9ef9d452ce035ccea189b6d87312a689ff0bf6f64b36aa4a9",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/signatures.md#md-9": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Runs class-based emotion classification with the documented Literal vocabulary mapped to an exhaustive Zig enum and verifies fear.",
+   "reason": "Runs class-based emotion classification with the documented Literal vocabulary mapped to an exhaustive Zig enum and verifies fear.",
+   "sha256": "17b2a03c043a1a3775587078cb1935081ac8e8609eb8be9cf390676913b9efa3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
   "tutorials/async/index.md#md-1": {
    "example": "examples/docs_async_streaming.zig",
    "note": "Runs two overlapping Predict invocations and verifies both typed answers.",
