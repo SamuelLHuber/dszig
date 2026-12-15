@@ -1900,7 +1900,7 @@
    "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
    "warning": "The typed serializer accepts raw canonical chunks and final typed Predictions. Routed StreamResponse/status events fail explicitly, matching DSPy's unknown-chunk rejection rather than inventing a wire shape. Python `predict_id` object ids and Zig predictor addresses are both process-specific and are not stable API values.",
    "improvement": {
-    "api": "Use `streaming_response.Serializer(Program, max_tools, max_tool_index_bytes)` and write events into a caller-provided writer; capacity is comptime-visible instead of depending on hidden dynamic dictionaries.",
+    "api": "Use `streaming_response.Serializer(Program, max_tools, max_tool_index_bytes, max_response_id_bytes, max_model_bytes)` and write events into a caller-provided writer; capacity is comptime-visible instead of depending on hidden dynamic dictionaries.",
     "benefit": "SSE emission is bounded and allocation-explicit while preserving DSPy's exact nested EngineChunk JSON string format, Python-style ASCII escaping, compact prediction JSON and `[DONE]` terminator.",
     "evidence": "streaming_response_oracle.py cross-runtime SSE comparison with negative control plus streaming_response.zig exact-byte unit test"
    }

@@ -17,6 +17,8 @@ pub const Error = error{
     UnknownStreamEvent,
     StreamToolIndexTooLong,
     TooManyStreamTools,
+    StreamIdTooLong,
+    StreamModelTooLong,
     InvalidUtf8,
     UnsupportedPrediction,
 };
@@ -33,7 +35,13 @@ fn ResultOf(comptime Program: type) type {
 /// Stateful serializer for one `AsyncProgram(Program)` stream. The state is
 /// small and inline: DSPy's bridge assigns dense indices to tool-call part
 /// indices, so at most `max_tools` distinct indices are retained.
-pub fn Serializer(comptime Program: type, comptime max_tools: usize, comptime max_tool_index_bytes: usize) type {
+pub fn Serializer(
+    comptime Program: type,
+    comptime max_tools: usize,
+    comptime max_tool_index_bytes: usize,
+    comptime max_response_id_bytes: usize,
+    comptime max_model_bytes: usize,
+) type {
     const Result = ResultOf(Program);
     if (!prediction_mod.isPrediction(Result)) {
         @compileError("dszig: streaming_response requires a program whose call result is a Prediction");
@@ -42,8 +50,10 @@ pub fn Serializer(comptime Program: type, comptime max_tools: usize, comptime ma
         const Self = @This();
         pub const Event = async_stream.AsyncProgram(Program).Event;
 
-        id: ?[]const u8 = null,
-        model: ?[]const u8 = null,
+        id_len: ?usize = null,
+        id_bytes: [max_response_id_bytes]u8 = undefined,
+        model_len: ?usize = null,
+        model_bytes: [max_model_bytes]u8 = undefined,
         predictor_id: ?usize = null,
         tools: [max_tools]ToolIndex = undefined,
         tool_count: usize = 0,
@@ -78,8 +88,7 @@ pub fn Serializer(comptime Program: type, comptime max_tools: usize, comptime ma
         fn writeRaw(self: *Self, scratch: std.mem.Allocator, writer: *std.Io.Writer, event: openai.Event) (Error || std.mem.Allocator.Error || std.Io.Writer.Error)!bool {
             switch (event) {
                 .start => |start| {
-                    self.id = start.id;
-                    self.model = start.model;
+                    try self.setMetadata(start.id, start.model);
                     self.predictor_id = start.predictor_id;
                     return false;
                 },
@@ -104,11 +113,30 @@ pub fn Serializer(comptime Program: type, comptime max_tools: usize, comptime ma
             }
         }
 
+        fn setMetadata(self: *Self, id: ?[]const u8, model: []const u8) Error!void {
+            if (id) |bytes| {
+                if (bytes.len > self.id_bytes.len) return error.StreamIdTooLong;
+                @memcpy(self.id_bytes[0..bytes.len], bytes);
+                self.id_len = bytes.len;
+            } else self.id_len = null;
+            if (model.len > self.model_bytes.len) return error.StreamModelTooLong;
+            @memcpy(self.model_bytes[0..model.len], model);
+            self.model_len = model.len;
+        }
+
+        fn storedId(self: *const Self) ?[]const u8 {
+            return if (self.id_len) |len| self.id_bytes[0..len] else null;
+        }
+
+        fn storedModel(self: *const Self) ?[]const u8 {
+            return if (self.model_len) |len| self.model_bytes[0..len] else null;
+        }
+
         fn writeChunkPrefix(self: *const Self, scratch: std.mem.Allocator, writer: *std.Io.Writer) !void {
             try writer.writeAll("{\"id\": ");
-            try writeOptionalPythonString(scratch, writer, self.id);
+            try writeOptionalPythonString(scratch, writer, self.storedId());
             try writer.writeAll(", \"model\": ");
-            try writeOptionalPythonString(scratch, writer, self.model);
+            try writeOptionalPythonString(scratch, writer, self.storedModel());
             try writer.writeAll(", \"predict_id\": ");
             if (self.predictor_id) |id| try writer.print("{d}", .{id}) else try writer.writeAll("null");
             try writer.writeAll(", \"choices\": [{\"index\": 0, \"delta\": {");
@@ -318,7 +346,7 @@ test "streaming response matches DSPy nested chunk and prediction SSE bytes" {
     var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer memory.deinit();
     const arena = memory.allocator();
-    var serializer: Serializer(Probe, 32, 64) = .{};
+    var serializer: Serializer(Probe, 32, 64, 256, 256) = .{};
     var out: std.Io.Writer.Allocating = .init(arena);
     const writer = &out.writer;
 
@@ -341,7 +369,7 @@ test "streaming response matches DSPy nested chunk and prediction SSE bytes" {
     } } }));
     const final = try prediction_mod.Prediction(Probe.Output).init(arena, .{ .answer = "yes" });
     try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .prediction = &final }));
-    try Serializer(Probe, 32, 64).writeDone(writer);
+    try Serializer(Probe, 32, 64, 256, 256).writeDone(writer);
 
     try std.testing.expectEqualStrings(
         "data: {\"chunk\":\"{\\\"id\\\": \\\"id1\\\", \\\"model\\\": \\\"mock/x\\\", \\\"predict_id\\\": 123, \\\"choices\\\": [{\\\"index\\\": 0, \\\"delta\\\": {\\\"content\\\": \\\"he\\\\n\\\\u96ea\\\"}, \\\"finish_reason\\\": null}]}\"}\n\n" ++

@@ -150,7 +150,7 @@ pub fn main(init: std.process.Init) !void {
             .adapter = .chat,
         }, .{ .question = "q" }, .{});
 
-        var serializer: dszig.streaming_response.Serializer(Program, 32, 64) = .{};
+        var serializer: dszig.streaming_response.Serializer(Program, 32, 64, 256, 256) = .{};
         var sse: std.Io.Writer.Allocating = .init(consumer_arena);
         var final_answer: ?[]const u8 = null;
         while (true) {
@@ -165,7 +165,7 @@ pub fn main(init: std.process.Init) !void {
             };
             if (wrote and event == .prediction) final_answer = event.prediction.fields().answer;
         }
-        try dszig.streaming_response.Serializer(Program, 32, 64).writeDone(&sse.writer);
+        try dszig.streaming_response.Serializer(Program, 32, 64, 256, 256).writeDone(&sse.writer);
         var emitted = sse.written();
         if (negative and emitted.len > 16) emitted[14] = if (emitted[14] == 'x') 'y' else 'x';
 
