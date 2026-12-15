@@ -2678,6 +2678,8 @@ pub const OpenAI = struct {
     }
 
     pub const StreamEvent = @import("openai_stream.zig").Event;
+    pub const StreamDeltaData = @import("openai_stream.zig").DeltaData;
+    pub const StreamMedia = @import("openai_stream.zig").Media;
     pub const StreamSink = @import("openai_stream.zig").Sink;
     pub const StreamOutcome = @import("openai_stream.zig").Outcome;
 
