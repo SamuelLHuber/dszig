@@ -25,7 +25,9 @@
 #      exact judge prompts, adapter fallback, numeric/boolean outcomes and
 #      retrieved-context formatting, with an outcome negative control. The
 #      streamify oracle executes DSPy's actual nested-module streaming path and
-#      compares exact event metadata; stream/status negative controls must
+#      compares exact event metadata; the streaming-response oracle executes
+#      the async raw-chunk path and compares exact SSE bytes modulo object ids;
+#      stream/status negative controls must
 #      reject mutated bytes. The stream status oracle compares default/custom
 #      tool, module and LM messages. The production example harness validates
 #      the offline self-improving loop, versioned artifacts, callbacks and OTLP
@@ -76,6 +78,9 @@ uv run --locked usage_tracker_oracle.py "$tmp/usage_tracker_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/streamify_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/streamify_consumer")
 uv run --locked streamify_oracle.py "$tmp/streamify_consumer"
 uv run --locked streamify_oracle.py "$tmp/streamify_consumer" --negative
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/streaming_response_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/streaming_response_consumer")
+uv run --locked streaming_response_oracle.py "$tmp/streaming_response_consumer"
+uv run --locked streaming_response_oracle.py "$tmp/streaming_response_consumer" --negative
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/stream_status_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/stream_status_consumer")
 uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer"
 uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer" --negative

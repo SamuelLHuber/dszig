@@ -1347,13 +1347,21 @@
   },
   {
    "name": "asyncify",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "asyncify.zig"
+   ],
+   "checks": "native unit tests in asyncify.zig (independent invocations overlap, typed outputs survive, fixed-capacity exhaustion is explicit, cancellation joins); streaming_response_oracle.py executes AsyncProgram end-to-end through the native streaming path",
    "bench": [],
    "upstream": "utils/asyncify.py",
-   "sha256": "52d30c8407425185d63889c27df637a7e55c923cddc0bfb701970ae8c825853e"
+   "sha256": "52d30c8407425185d63889c27df637a7e55c923cddc0bfb701970ae8c825853e",
+   "warning": "Zig has no Python coroutine objects or hidden global worker limit. `Asyncified` is one explicit reusable invocation slot and `AsyncRunner` has comptime capacity; exhaustion is an immediate error. Contexts are copied explicitly, so concurrent invocations need disjoint or externally synchronized arenas, sinks and mutable program state.",
+   "improvement": {
+    "api": "Use `dszig.Asyncified(Program)` for one invocation slot or `dszig.AsyncRunner(Program, capacity)` for a fixed pool, then `start` and `wait`/`cancel`. There is no Python `async def` boundary or hidden global `async_max_workers` setting.",
+    "benefit": "Concurrency is explicit Zig `std.Io` work with typed results, static capacity and deterministic cancellation joins. This avoids DSPy's hidden Python thread/coroutine bridging while preserving the same program outputs.",
+    "evidence": "asyncify.zig overlap, capacity-exhaustion, typed-result and cancellation tests; streaming_response_oracle.py end-to-end native AsyncProgram execution"
+   }
   },
   {
    "name": "bootstrap_trace_data",
@@ -1777,17 +1785,23 @@
    "dszig": [
     "predict_stream.zig",
     "async_stream.zig",
+    "asyncify.zig",
     "openai_stream.zig",
     "chat_stream_listener.zig",
     "json_stream_listener.zig",
     "xml_stream_listener.zig",
     "stream_status.zig"
    ],
-   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries, predictor/field metadata and is_last_chunk; mutated-metadata negative control), native unit tests in predict_stream.zig/async_stream.zig",
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries, predictor/field metadata and is_last_chunk; mutated-metadata negative control), streaming_response_oracle.py raw async-path SSE evidence, native unit tests in predict_stream.zig/async_stream.zig/asyncify.zig",
    "bench": [],
    "upstream": "streaming/streamify.py",
    "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
-   "warning": "Statically reflected module graphs stream typed field fragments, status messages and a final prediction through native sync/async APIs, now oracle-proven through an actual nested-module DSPy streamify execution. This is not a Python async-generator object; custom non-LM objects are not passed through the stream, and Python async user-program execution has no Zig analogue."
+   "warning": "Statically reflected module graphs stream typed field fragments, status messages and a final prediction through native sync/async APIs, oracle-proven through actual nested-module DSPy streamify execution. This is not a Python async-generator object. Arbitrary custom non-LM Python objects are not passed through the stream; use the typed native event union or extend it explicitly.",
+   "improvement": {
+    "api": "Use static listeners plus `callStream` for synchronous routing or `AsyncProgram` for pull-based native concurrency; events are typed and caller-acknowledged rather than arbitrary Python objects on an async generator.",
+    "benefit": "Streaming has bounded backpressure, typed final results and explicit cancellation joins without hiding producer threads or queue growth. Zig `std.Io` concurrency is the native execution mechanism rather than Python thread/coroutine bridging.",
+    "evidence": "streamify_oracle.py exact nested-module events, streaming_response_oracle.py raw async SSE bytes, and async_stream.zig/asyncify.zig cancellation, overlap and capacity tests"
+   }
   },
   {
    "name": "streaming.StatusMessage",
@@ -1853,33 +1867,61 @@
   },
   {
    "name": "streaming.apply_sync_streaming",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "async_stream.zig",
+    "predict_stream.zig"
+   ],
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 listener cases through the synchronous native path), streaming_response_oracle.py (AsyncProgram pull iteration end-to-end), native async_stream.zig cancellation/error-join tests",
    "bench": [],
    "upstream": "streaming/streamify.py",
-   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0"
+   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
+   "warning": "There is no Python generator object to convert. `dszig.applySyncStreaming(Program)` constructs the native stream type whose `.next()` is the synchronous blocking pull iterator over native concurrent production; each event is acknowledged before the producer may reuse its storage.",
+   "improvement": {
+    "api": "Consume `dszig.applySyncStreaming(Program)` with blocking `.next()` calls instead of wrapping an async generator; use `.cancel()` to stop and join early.",
+    "benefit": "Backpressure is bounded to caller-visible events rather than an unbounded Python queue and daemon thread. Cancellation joins the producer before storage is reused.",
+    "evidence": "streamify_oracle.py exact sync-stream events, streaming_response_oracle.py end-to-end SSE bytes, and async_stream.zig error/cancellation join tests"
+   }
   },
   {
    "name": "streaming.streaming_response",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "streaming_response.zig",
+    "async_stream.zig",
+    "openai_stream.zig",
+    "predict.zig"
+   ],
+   "checks": "streaming_response_oracle.py (3 DSPy 3.5.0 raw-stream cases covering text, Unicode escaping, thinking, citation, tool-call, image and audio chunks; exact SSE bytes modulo process-specific predictor ids; corrupted-byte negative control), exact-byte unit test in streaming_response.zig",
    "bench": [],
    "upstream": "streaming/streamify.py",
-   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0"
+   "sha256": "c51b289119337dedd442ed666b2117051b2bc379ff0484471fc21f413cf48ad0",
+   "warning": "The typed serializer accepts raw canonical chunks and final typed Predictions. Routed StreamResponse/status events fail explicitly, matching DSPy's unknown-chunk rejection rather than inventing a wire shape. Python `predict_id` object ids and Zig predictor addresses are both process-specific and are not stable API values.",
+   "improvement": {
+    "api": "Use `streaming_response.Serializer(Program, max_tools, max_tool_index_bytes, max_response_id_bytes, max_model_bytes)` and write events into a caller-provided writer; capacity is comptime-visible instead of depending on hidden dynamic dictionaries.",
+    "benefit": "SSE emission is bounded and allocation-explicit while preserving DSPy's exact nested EngineChunk JSON string format, Python-style ASCII escaping, compact prediction JSON and `[DONE]` terminator.",
+    "evidence": "streaming_response_oracle.py cross-runtime SSE comparison with negative control plus streaming_response.zig exact-byte unit test"
+   }
   },
   {
    "name": "syncify",
-   "status": "missing",
+   "status": "native",
    "category": "Utils",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "asyncify.zig"
+   ],
+   "checks": "native unit tests in asyncify.zig (`syncify` drives the concurrent invocation to completion and returns the same typed result; overlap/capacity tests prove the underlying execution)",
    "bench": [],
    "upstream": "utils/syncify.py",
-   "sha256": "8753bbb28bbc9a341bd6e9d54e98195ff9e5be6378f48da8d094bd9dc8a77803"
+   "sha256": "8753bbb28bbc9a341bd6e9d54e98195ff9e5be6378f48da8d094bd9dc8a77803",
+   "warning": "Zig programs are not async-colored and there is no Python `forward`/`aforward` monkey-patching. `dszig.syncify` is a synchronous fa\u00e7ade over an explicit concurrent Zig invocation; programs that are already synchronous do not need conversion.",
+   "improvement": {
+    "api": "Call `dszig.syncify(io, program, context, input)` when a synchronous caller must wait for native concurrent execution; no wrapper object or in-place method mutation is needed.",
+    "benefit": "The conversion is typechecked at compile time and cannot diverge into separate Python `forward`/`aforward` implementations. Resource lifetimes stay explicit.",
+    "evidence": "asyncify.zig syncify typed-result test plus overlap and capacity tests for the underlying native execution"
+   }
   },
   {
    "name": "track_usage",

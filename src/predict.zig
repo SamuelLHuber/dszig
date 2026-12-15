@@ -962,6 +962,33 @@ fn runSystemOne(ctx: Context, prepared: PreparedCall, demos: []const Record, sna
     return result;
 }
 
+const PredictStreamSink = struct {
+    inner: lm_mod.OpenAI.StreamSink,
+    predictor_id: usize,
+
+    fn sink(self: *PredictStreamSink) lm_mod.OpenAI.StreamSink {
+        return .{ .context = self, .on_event = onEvent };
+    }
+
+    fn onEvent(ptr: *anyopaque, event: lm_mod.OpenAI.StreamEvent) lm_mod.OpenAI.StreamSink.Action {
+        const self: *PredictStreamSink = @ptrCast(@alignCast(ptr));
+        var tagged = event;
+        switch (tagged) {
+            .start => |*start| if (start.predictor_id == null) {
+                start.predictor_id = self.predictor_id;
+            },
+            .delta => |*delta| if (delta.predictor_id == null) {
+                delta.predictor_id = self.predictor_id;
+            },
+            .end => |*end| if (end.predictor_id == null) {
+                end.predictor_id = self.predictor_id;
+            },
+            .provider_error => {},
+        }
+        return self.inner.on_event(self.inner.context, tagged);
+    }
+};
+
 fn adapterCompletions(
     ctx: Context,
     predictor: ?*const PredictState,
@@ -972,9 +999,15 @@ fn adapterCompletions(
     request: lm_mod.Request,
     published: ?*bool,
 ) Error![]const lm_mod.Completion {
-    const session = ctx.stream_session orelse return completeWithStatus(ctx, request);
     const target = predictor orelse return completeWithStatus(ctx, request);
-    if (!session.selects(target)) return completeWithStatus(ctx, request);
+    var tagged: PredictStreamSink = undefined;
+    var routed_request = request;
+    if (routed_request.stream_sink) |inner| {
+        tagged = .{ .inner = inner, .predictor_id = @intFromPtr(target) };
+        routed_request.stream_sink = tagged.sink();
+    }
+    const session = ctx.stream_session orelse return completeWithStatus(ctx, routed_request);
+    if (!session.selects(target)) return completeWithStatus(ctx, routed_request);
     if (session.in_flight.swap(true, .acquire)) return error.StreamSessionBusy;
     defer session.in_flight.store(false, .release);
     var attempt: stream.Attempt = .{ .session = session, .target = target, .published = published };

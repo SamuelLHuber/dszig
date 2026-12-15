@@ -9,9 +9,9 @@ const Value = runtime.Value;
 const Scores = []const lm.TokenLogprob;
 
 pub const Event = union(enum) {
-    start: struct { id: ?[]const u8, model: []const u8, adaptations: []const sdk.Adaptation },
-    delta: struct { part_index: ?[]const u8, data: DeltaData },
-    end: struct { finish_reason: ?lm.FinishReason, usage: ?lm.Usage, provider_data: ?sdk.JsonValue },
+    start: struct { id: ?[]const u8, model: []const u8, adaptations: []const sdk.Adaptation, predictor_id: ?usize = null },
+    delta: struct { part_index: ?[]const u8, data: DeltaData, predictor_id: ?usize = null },
+    end: struct { finish_reason: ?lm.FinishReason, usage: ?lm.Usage, provider_data: ?sdk.JsonValue, predictor_id: ?usize = null },
     provider_error: ErrorDetail,
 };
 

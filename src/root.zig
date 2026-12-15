@@ -87,13 +87,26 @@ pub const callStream = predict.callStream;
 pub const stream = @import("predict_stream.zig");
 pub const StreamListener = stream.Listener;
 pub const StreamResponse = stream.Fragment;
+pub const streaming_response = @import("streaming_response.zig");
 pub const stream_status = @import("stream_status.zig");
 pub const StatusMessage = stream_status.Message;
 pub const Callback = callback.Callback;
 pub const AsyncProgram = @import("async_stream.zig").AsyncProgram;
+
+/// Native type constructor equivalent to `dspy.streaming.apply_sync_streaming`:
+/// the returned program stream is consumed synchronously with `.next()`.
+pub fn applySyncStreaming(comptime Program: type) type {
+    return @import("async_stream.zig").AsyncProgram(Program);
+}
+pub const asyncify = @import("asyncify.zig");
+pub const Asyncified = asyncify.Asyncified;
+pub const AsyncRunner = asyncify.Runner;
+pub const syncify = asyncify.syncify;
 pub const StatusMessageProvider = @import("async_stream.zig").StatusProvider;
 test {
     _ = @import("async_stream.zig");
+    _ = @import("asyncify.zig");
+    _ = @import("streaming_response.zig");
 }
 pub const Context = predict.Context;
 pub const PredictConfig = predict.PredictConfig;
