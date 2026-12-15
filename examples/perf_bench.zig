@@ -809,6 +809,14 @@ fn wireBenchmark(arena: Allocator, gpa: Allocator, io: std.Io, base_url: []const
             .io = io,
         };
         try results.append(arena, try measure(arena, gpa, io, model, reps, &case, runWire));
+        const warm_model = try std.fmt.allocPrint(arena, "{s}-warm", .{model});
+        var warm_case: WireCase = .{
+            .base_url = base_url,
+            .model = warm_model,
+            .request = case.request,
+            .io = io,
+        };
+        try results.append(arena, try measureWarm(arena, gpa, io, warm_model, reps, &warm_case, runWire));
     }
     try writeResults(out, "wire", results.items);
 }
