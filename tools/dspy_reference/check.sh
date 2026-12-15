@@ -27,7 +27,9 @@
 #      streamify oracle executes DSPy's actual nested-module streaming path and
 #      compares exact event metadata; stream/status negative controls must
 #      reject mutated bytes. The stream status oracle compares default/custom
-#      tool, module and LM messages.
+#      tool, module and LM messages. The production example harness validates
+#      the offline self-improving loop, versioned artifacts, callbacks and OTLP
+#      evidence with a feedback-removal negative control.
 #   8. Both runtimes replay the independently recorded 3.5.0 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
@@ -77,6 +79,8 @@ uv run --locked streamify_oracle.py "$tmp/streamify_consumer" --negative
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/stream_status_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/stream_status_consumer")
 uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer"
 uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer" --negative
+(cd "$root" && zig build self_improving >/dev/null)
+python3 "$root/tools/docs_examples/check_self_improving.py"
 uv run --locked auto_evaluation_oracle.py --out "$tmp/auto_evaluation.json"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/auto_evaluation_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/auto_evaluation_consumer")
 "$tmp/auto_evaluation_consumer" "$tmp/auto_evaluation.json"

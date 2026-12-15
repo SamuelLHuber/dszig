@@ -81,12 +81,18 @@ const result = try (dszig.ChainOfThought(QA){}).forward(ctx, .{
 
 [`examples/rag.zig`](examples/rag.zig) and
 [`examples/bootstrap.zig`](examples/bootstrap.zig) are runnable RAG and
-few-shot optimization examples:
+few-shot optimization examples. [`examples/self_improving.zig`](examples/self_improving.zig)
+is the production-shaped self-improving service loop: callbacks and traces are
+captured, the program is evaluated and optimized, immutable DSPy-compatible
+version artifacts are saved and loaded, production feedback is added, and the
+program is re-optimized and rolled forward while OTLP spans are exported:
 
 ```sh
 devenv shell
 zig build rag
 zig build bootstrap -- rag.json
+zig build self_improving
+python3 tools/docs_examples/check_self_improving.py
 ```
 
 The library targets Zig 0.17.0. The repository toolchain and CI installer pin
