@@ -10401,7 +10401,7 @@
    "path": "tutorials/streaming/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Duplicate output-field streaming maps to predictor-qualified native listeners. One deliberate Zig API difference: the second input is named candidate_answer because DSZig currently forbids one typed signature from declaring answer as both input and output; the streaming disambiguation behavior itself is proven.",
+   "reason": "Duplicate output-field streaming maps to predictor-qualified native listeners. DSPy 3.5.0 itself rejects the documented question, answer->answer, score signature because input and output field names must be distinct; DSZig therefore proves the intended disambiguation with candidate_answer as the typed input and answer as the streamed output.",
    "sha256": "8fb0690f07d1a58d9202915a739692fc4fdfa6a2bdd913aae4be080f3881cc67",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/streaming/"
