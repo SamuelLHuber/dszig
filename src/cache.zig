@@ -25,21 +25,143 @@ const results = @import("call_result.zig");
 
 pub const Key = [32]u8;
 
+const Entry = struct {
+    completions: []const Completion,
+    /// Public calls store Source's canonical record before any deep copy.
+    /// Native text-only calls need no public output/metadata projection.
+    record: ?sdk.PayloadValue = null,
+};
+
+const EntryNode = struct {
+    key: Key,
+    entry: Entry,
+    older: ?*EntryNode = null,
+    newer: ?*EntryNode = null,
+};
+
+/// Hash lookup plus an intrusive LRU list. Promotion and eviction are O(1);
+/// ordered removal from an array map made both linear in the entry count.
+const EntryTable = struct {
+    const node_chunk = 64;
+
+    map: std.AutoHashMapUnmanaged(Key, *EntryNode) = .empty,
+    oldest: ?*EntryNode = null,
+    newest: ?*EntryNode = null,
+    free_nodes: ?*EntryNode = null,
+    node_blocks: std.ArrayList([]EntryNode) = .empty,
+
+    pub fn count(self: *const EntryTable) usize {
+        return self.map.count();
+    }
+
+    pub fn capacity(self: *const EntryTable) usize {
+        return self.map.capacity();
+    }
+
+    fn ensureTotalCapacity(self: *EntryTable, gpa: Allocator, new_capacity: usize) Allocator.Error!void {
+        try self.map.ensureTotalCapacity(gpa, std.math.cast(u32, new_capacity) orelse return error.OutOfMemory);
+    }
+
+    fn ensureUnusedCapacity(self: *EntryTable, gpa: Allocator, new_capacity: usize) Allocator.Error!void {
+        try self.map.ensureUnusedCapacity(gpa, std.math.cast(u32, new_capacity) orelse return error.OutOfMemory);
+    }
+
+    fn deinit(self: *EntryTable, gpa: Allocator, free_entry: *const fn (Allocator, Entry) void) void {
+        var values = self.map.valueIterator();
+        while (values.next()) |node| free_entry(gpa, node.*.entry);
+        self.map.deinit(gpa);
+        for (self.node_blocks.items) |block| gpa.free(block);
+        self.node_blocks.deinit(gpa);
+        self.* = .{};
+    }
+
+    fn createNode(self: *EntryTable, gpa: Allocator) Allocator.Error!*EntryNode {
+        if (self.free_nodes) |node| {
+            self.free_nodes = node.newer;
+            node.newer = null;
+            return node;
+        }
+        const block = try gpa.alloc(EntryNode, node_chunk);
+        errdefer gpa.free(block);
+        try self.node_blocks.append(gpa, block);
+        for (block[1..]) |*node| self.destroyNode(node);
+        return &block[0];
+    }
+
+    fn destroyNode(self: *EntryTable, node: *EntryNode) void {
+        node.* = .{ .key = undefined, .entry = undefined, .newer = self.free_nodes };
+        self.free_nodes = node;
+    }
+
+    fn unlink(self: *EntryTable, node: *EntryNode) void {
+        if (node.older) |older| older.newer = node.newer else self.oldest = node.newer;
+        if (node.newer) |newer| newer.older = node.older else self.newest = node.older;
+        node.older = null;
+        node.newer = null;
+    }
+
+    fn appendNewest(self: *EntryTable, node: *EntryNode) void {
+        node.older = self.newest;
+        node.newer = null;
+        if (self.newest) |newest| newest.newer = node else self.oldest = node;
+        self.newest = node;
+    }
+
+    fn lookup(self: *EntryTable, cache_key: Key) ?Entry {
+        const node = self.map.get(cache_key) orelse return null;
+        if (node != self.newest) {
+            self.unlink(node);
+            self.appendNewest(node);
+        }
+        return node.entry;
+    }
+
+    fn insert(
+        self: *EntryTable,
+        gpa: Allocator,
+        cache_key: Key,
+        entry: Entry,
+        max_entries: usize,
+        free_entry: *const fn (Allocator, Entry) void,
+    ) Allocator.Error!void {
+        if (self.map.get(cache_key)) |existing| {
+            free_entry(gpa, existing.entry);
+            existing.entry = entry;
+            if (existing != self.newest) {
+                self.unlink(existing);
+                self.appendNewest(existing);
+            }
+            return;
+        }
+        const node = try self.createNode(gpa);
+        node.* = .{ .key = cache_key, .entry = entry };
+        errdefer self.destroyNode(node);
+        try self.ensureUnusedCapacity(gpa, 1);
+        if (self.count() >= max_entries) {
+            const oldest = self.removeOldest().?;
+            free_entry(gpa, oldest.entry);
+            self.destroyNode(oldest);
+        }
+        self.map.putAssumeCapacity(cache_key, node);
+        self.appendNewest(node);
+    }
+
+    fn removeOldest(self: *EntryTable) ?*EntryNode {
+        const node = self.oldest orelse return null;
+        self.unlink(node);
+        _ = self.map.remove(node.key);
+        return node;
+    }
+};
+
 pub const CachedLM = struct {
     gpa: Allocator,
     inner: LM,
     /// `memory_max_entries`.
     max_entries: usize = 1_000_000,
-    entries: std.AutoArrayHashMapUnmanaged(Key, Entry) = .empty,
+    entries: EntryTable = .{},
     hits: usize = 0,
     misses: usize = 0,
-
-    const Entry = struct {
-        completions: []const Completion,
-        /// Public calls store Source's canonical record before any deep copy.
-        /// Native text-only calls need no public output/metadata projection.
-        record: ?sdk.PayloadValue = null,
-    };
 
     /// Reserve the complete configured entry-table capacity once. Callers that
     /// need startup-only table allocation call this after choosing max_entries;
@@ -50,8 +172,7 @@ pub const CachedLM = struct {
     }
 
     pub fn deinit(self: *CachedLM) void {
-        for (self.entries.values()) |entry| self.freeEntry(entry);
-        self.entries.deinit(self.gpa);
+        self.entries.deinit(self.gpa, freeEntryStatic);
         self.* = undefined;
     }
 
@@ -88,11 +209,9 @@ pub const CachedLM = struct {
             if (!execution.use_cache) return self.inner.completeResponses(arena, request);
         }
         const k = try key(arena, request);
-        if (self.entries.fetchOrderedRemove(k)) |hit| {
-            // Re-insert at the end: most recently used.
-            self.entries.putAssumeCapacity(k, hit.value);
+        if (self.entries.lookup(k)) |hit| {
             self.hits += 1;
-            if (hit.value.record) |record| {
+            if (hit.record) |record| {
                 // Source stores the record itself and deep-copies it on get.
                 // Clone the entire graph once, then reconstruct every SDK
                 // response occurrence separately, retaining shared payloads.
@@ -103,8 +222,8 @@ pub const CachedLM = struct {
                 const loaded = try results.CallResult.load(arena, copied);
                 var transferred = false;
                 defer if (!transferred) loaded.free(arena);
-                if (loaded.responses.len != hit.value.completions.len) return error.InvalidCallResult;
-                const completions = try dupeCompletions(arena, hit.value.completions, loaded.responses);
+                if (loaded.responses.len != hit.completions.len) return error.InvalidCallResult;
+                const completions = try dupeCompletions(arena, hit.completions, loaded.responses);
                 for (completions) |*completion| completion.cache_hit = true;
                 if (request.execution) |execution| if (execution.want_result and execution.result == null) {
                     execution.result = loaded;
@@ -112,7 +231,7 @@ pub const CachedLM = struct {
                 };
                 return completions;
             }
-            const completions = try dupeCompletions(arena, hit.value.completions, null);
+            const completions = try dupeCompletions(arena, hit.completions, null);
             for (completions) |*completion| completion.cache_hit = true;
             return completions;
         }
@@ -135,26 +254,27 @@ pub const CachedLM = struct {
         defer if (loaded) |value| value.free(self.gpa);
         if (loaded) |value| if (value.responses.len != completions.len) return error.InvalidCallResult;
         const owned = try dupeCompletions(self.gpa, completions, if (loaded) |value| value.responses else null);
-        errdefer self.freeCompletions(owned);
-        try self.entries.ensureUnusedCapacity(self.gpa, 1);
-        if (self.entries.count() >= self.max_entries) {
-            self.freeEntry(self.entries.values()[0]);
-            self.entries.orderedRemoveAt(0);
-        }
-        self.entries.putAssumeCapacity(k, .{
+        errdefer freeCompletionsStatic(self.gpa, owned);
+        const retained = if (record) |value| value.retain() else null;
+        errdefer if (retained) |value| value.free();
+        self.entries.insert(self.gpa, k, .{
             .completions = owned,
-            .record = if (record) |value| value.retain() else null,
-        });
+            .record = retained,
+        }, self.max_entries, freeEntryStatic) catch return error.OutOfMemory;
     }
 
     fn freeEntry(self: *CachedLM, entry: Entry) void {
-        self.freeCompletions(entry.completions);
+        freeEntryStatic(self.gpa, entry);
+    }
+
+    fn freeEntryStatic(gpa: Allocator, entry: Entry) void {
+        freeCompletionsStatic(gpa, entry.completions);
         if (entry.record) |record| record.free();
     }
 
-    fn freeCompletions(self: *CachedLM, completions: []const Completion) void {
-        for (completions) |c| lm_mod.freeCompletion(self.gpa, c);
-        self.gpa.free(completions);
+    fn freeCompletionsStatic(gpa: Allocator, completions: []const Completion) void {
+        for (completions) |c| lm_mod.freeCompletion(gpa, c);
+        gpa.free(completions);
     }
 
     /// Native completion carriers and optional canonical records, LRU first.
@@ -162,8 +282,13 @@ pub const CachedLM = struct {
         var scratch: std.heap.ArenaAllocator = .init(self.gpa);
         defer scratch.deinit();
         try w.writeByte('{');
-        for (self.entries.keys(), self.entries.values(), 0..) |k, entry, i| {
+        var node = self.entries.oldest;
+        var i: usize = 0;
+        while (node) |current| : (node = current.newer) {
+            const k = current.key;
+            const entry = current.entry;
             if (i > 0) try w.writeAll(", ");
+            i += 1;
             const hex = std.fmt.bytesToHex(k, .lower);
             try pyjson.writeJsonString(w, &hex);
             try w.writeAll(": {\"completions\": [");
@@ -222,7 +347,7 @@ pub const CachedLM = struct {
             }
             var k: Key = undefined;
             _ = std.fmt.hexToBytes(&k, entry.key_ptr.*) catch return error.InvalidCache;
-            if (self.entries.contains(k)) continue;
+            if (self.entries.map.contains(k)) continue;
             const encoded_record = entry.value_ptr.object.get("record") orelse return error.InvalidCache;
             const record = if (encoded_record != .null) block: {
                 if (encoded_record != .object) return error.InvalidCache;

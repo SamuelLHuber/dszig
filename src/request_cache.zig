@@ -124,6 +124,102 @@ test "shallow payload ownership releases deep dependency chains without recursio
     current.release();
 }
 
+const EntryNode = struct {
+    key: Key,
+    payload: *Payload,
+    older: ?*EntryNode = null,
+    newer: ?*EntryNode = null,
+};
+
+/// Hash lookup plus an intrusive LRU list. Promotion and eviction are O(1);
+/// ordered removal from an array map made both linear in the entry count.
+const EntryTable = struct {
+    const node_chunk = 64;
+
+    map: std.AutoHashMapUnmanaged(Key, *EntryNode) = .empty,
+    oldest: ?*EntryNode = null,
+    newest: ?*EntryNode = null,
+    free_nodes: ?*EntryNode = null,
+    node_blocks: std.ArrayList([]EntryNode) = .empty,
+
+    fn count(self: *const EntryTable) usize {
+        return self.map.count();
+    }
+
+    fn capacity(self: *const EntryTable) usize {
+        return self.map.capacity();
+    }
+
+    fn contains(self: *const EntryTable, key: Key) bool {
+        return self.map.contains(key);
+    }
+
+    fn ensureTotalCapacity(self: *EntryTable, gpa: Allocator, new_capacity: usize) Allocator.Error!void {
+        try self.map.ensureTotalCapacity(gpa, std.math.cast(u32, new_capacity) orelse return error.OutOfMemory);
+    }
+
+    fn ensureUnusedCapacity(self: *EntryTable, gpa: Allocator, new_capacity: usize) Allocator.Error!void {
+        try self.map.ensureUnusedCapacity(gpa, std.math.cast(u32, new_capacity) orelse return error.OutOfMemory);
+    }
+
+    fn deinit(self: *EntryTable, gpa: Allocator) void {
+        var values = self.map.valueIterator();
+        while (values.next()) |node| node.*.payload.release();
+        self.map.deinit(gpa);
+        for (self.node_blocks.items) |block| gpa.free(block);
+        self.node_blocks.deinit(gpa);
+        self.* = .{};
+    }
+
+    fn createNode(self: *EntryTable, gpa: Allocator) Allocator.Error!*EntryNode {
+        if (self.free_nodes) |node| {
+            self.free_nodes = node.newer;
+            node.newer = null;
+            return node;
+        }
+        const block = try gpa.alloc(EntryNode, node_chunk);
+        errdefer gpa.free(block);
+        try self.node_blocks.append(gpa, block);
+        for (block[1..]) |*node| self.destroyNode(node);
+        return &block[0];
+    }
+
+    fn destroyNode(self: *EntryTable, node: *EntryNode) void {
+        node.* = .{ .key = undefined, .payload = undefined, .newer = self.free_nodes };
+        self.free_nodes = node;
+    }
+
+    fn unlink(self: *EntryTable, node: *EntryNode) void {
+        if (node.older) |older| older.newer = node.newer else self.oldest = node.newer;
+        if (node.newer) |newer| newer.older = node.older else self.newest = node.older;
+        node.older = null;
+        node.newer = null;
+    }
+
+    fn appendNewest(self: *EntryTable, node: *EntryNode) void {
+        node.older = self.newest;
+        node.newer = null;
+        if (self.newest) |newest| newest.newer = node else self.oldest = node;
+        self.newest = node;
+    }
+
+    fn lookup(self: *EntryTable, key: Key) ?*Payload {
+        const node = self.map.get(key) orelse return null;
+        if (node != self.newest) {
+            self.unlink(node);
+            self.appendNewest(node);
+        }
+        return node.payload;
+    }
+
+    fn removeOldest(self: *EntryTable) ?*EntryNode {
+        const node = self.oldest orelse return null;
+        self.unlink(node);
+        _ = self.map.remove(node.key);
+        return node;
+    }
+};
+
 pub const Cache = struct {
     gpa: Allocator,
     io: Io,
@@ -132,8 +228,8 @@ pub const Cache = struct {
     /// `memory_max_entries`; must be positive when storing.
     max_entries: usize = 1_000_000,
     mutex: Io.Mutex = .init,
-    /// Least recently used first; each value holds one payload reference.
-    entries: std.AutoArrayHashMapUnmanaged(Key, *Payload) = .empty,
+    /// Least recently used first; each node holds one payload reference.
+    entries: EntryTable = .{},
 
     pub const GetError = Allocator.Error || Io.Cancelable;
     pub const PutError = Allocator.Error || Io.Cancelable || error{InvalidMaxEntries};
@@ -147,7 +243,6 @@ pub const Cache = struct {
 
     /// Releases the cache's references; outstanding payloads stay valid.
     pub fn deinit(self: *Cache) void {
-        for (self.entries.values()) |payload| payload.release();
         self.entries.deinit(self.gpa);
         self.* = undefined;
     }
@@ -160,11 +255,10 @@ pub const Cache = struct {
             try self.mutex.lock(self.io);
             defer self.mutex.unlock(self.io);
             if (!self.enabled) return null;
-            const entry = self.entries.fetchOrderedRemove(key) orelse return null;
-            self.entries.putAssumeCapacity(key, entry.value);
-            if (entry.value.root == .null) return null;
-            entry.value.retain();
-            break :hit entry.value;
+            const entry = self.entries.lookup(key) orelse return null;
+            if (entry.root == .null) return null;
+            entry.retain();
+            break :hit entry;
         };
         defer payload.release();
         return try payload.clone(self.gpa);
@@ -178,19 +272,30 @@ pub const Cache = struct {
         defer self.mutex.unlock(self.io);
         if (!self.enabled) return;
         if (self.max_entries == 0) return error.InvalidMaxEntries;
-        const existing = self.entries.getIndex(key);
-        if (existing == null and self.entries.count() < self.max_entries)
+        if (self.entries.map.get(key)) |node| {
+            payload.retain();
+            node.payload.release();
+            node.payload = payload;
+            if (node != self.entries.newest) {
+                self.entries.unlink(node);
+                self.entries.appendNewest(node);
+            }
+            return;
+        }
+        const node = try self.entries.createNode(self.gpa);
+        errdefer self.entries.destroyNode(node);
+        if (self.entries.count() < self.max_entries)
             try self.entries.ensureUnusedCapacity(self.gpa, 1);
         payload.retain();
-        if (existing) |index| {
-            self.entries.values()[index].release();
-            self.entries.orderedRemoveAt(index);
-        }
+        errdefer payload.release();
         while (self.entries.count() >= self.max_entries) {
-            self.entries.values()[0].release();
-            self.entries.orderedRemoveAt(0);
+            const oldest = self.entries.removeOldest().?;
+            oldest.payload.release();
+            self.entries.destroyNode(oldest);
         }
-        self.entries.putAssumeCapacity(key, payload);
+        node.* = .{ .key = key, .payload = payload };
+        self.entries.map.putAssumeCapacity(key, node);
+        self.entries.appendNewest(node);
     }
 };
 
