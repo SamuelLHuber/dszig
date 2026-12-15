@@ -3,10 +3,10 @@
   "deferred": 20,
   "environment": 16,
   "fragment": 3,
-  "mapped": 42,
-  "not-applicable": 108,
-  "represented": 12,
-  "uncovered": 530
+  "mapped": 51,
+  "not-applicable": 109,
+  "represented": 15,
+  "uncovered": 517
  },
  "dspy": "3.5.0",
  "format": "dszig-docs-examples-v1",
@@ -6715,7 +6715,12 @@
    ],
    "block_index": 1,
    "bytes": 305,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs declare/call/access for Predict sentiment classification and verifies true.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "sentence = \"it's a charming and often affecting journey.\"  # example from the SST-2 dataset.",
    "id": "learn/programming/modules.md#md-1",
@@ -6726,7 +6731,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs declare/call/access for Predict sentiment classification and verifies true.",
    "sha256": "d8d6bd8dd8fca2b2a5991b3e188b21ab5ab33dfde39c55400576fff41ea09483",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -6757,7 +6762,12 @@
    ],
    "block_index": 3,
    "bytes": 306,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs ChainOfThought question answering with a generation configuration equivalent and verifies the answer.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "question = \"What's something great about the ColBERT retrieval model?\"",
    "id": "learn/programming/modules.md#md-3",
@@ -6768,7 +6778,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs ChainOfThought question answering with a generation configuration equivalent and verifies the answer.",
    "sha256": "fd72e021449872ae6571214a4610b3b0c5bfd8d1884394ae48ef9a5681133e70",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -6797,7 +6807,12 @@
    "apis": [],
    "block_index": 5,
    "bytes": 77,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Prints both reasoning and answer from the same ChainOfThought response.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "print(f\"Reasoning: {response.reasoning}\")",
    "id": "learn/programming/modules.md#md-5",
@@ -6808,7 +6823,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Prints both reasoning and answer from the same ChainOfThought response.",
    "sha256": "646ee22daa53c8870d7f6d7ab170c968d867e1baf1b9768ed652b2fb26571bbf",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -6839,7 +6854,12 @@
    ],
    "block_index": 7,
    "bytes": 158,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs the math ChainOfThought probability example and verifies 0.0277776.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "math = dspy.ChainOfThought(\"question -> answer: float\")",
    "id": "learn/programming/modules.md#md-7",
@@ -6850,7 +6870,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs the math ChainOfThought probability example and verifies 0.0277776.",
    "sha256": "a6dcaaa808239364239b9644b353eb9719a9cac992dc3b506558d8664f5042d3",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -6882,7 +6902,12 @@
    ],
    "block_index": 9,
    "bytes": 459,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs the retrieval-augmented ChainOfThought module with deterministic local retrieval of the same Kinnairdy Castle evidence instead of the external ColBERT service, preserving module inputs and output while keeping CI offline.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "def search(query: str) -> list[str]:",
    "id": "learn/programming/modules.md#md-9",
@@ -6893,7 +6918,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs the retrieval-augmented ChainOfThought module with deterministic local retrieval of the same Kinnairdy Castle evidence instead of the external ColBERT service, preserving module inputs and output while keeping CI offline.",
    "sha256": "c617226b650c6176793ccb6a970b55d4db3fb442724cd000d6a2dc3048467665",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -6927,7 +6952,12 @@
    ],
    "block_index": 11,
    "bytes": 464,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs class-based sentiment classification with Literal mapped to an exhaustive Zig enum and verifies positive with confidence 0.75.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "from typing import Literal",
    "id": "learn/programming/modules.md#md-11",
@@ -6938,7 +6968,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs class-based sentiment classification with Literal mapped to an exhaustive Zig enum and verifies positive with confidence 0.75.",
    "sha256": "150a3f6618b9fd3ad836e235997f7b6b0d1a29280938c9eafa2aa6218cfe3c6e",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -6969,7 +6999,12 @@
    ],
    "block_index": 13,
    "bytes": 394,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs the information-extraction module with the same title/headings/entities output. Python list[dict[str, str]] is represented as a typed Zig entity struct slice, an intentional type-safety improvement with the same data.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "represented",
    "external_dependency": false,
    "first_line": "text = \"Apple Inc. announced its latest iPhone 14 today. The CEO, Tim Cook, highlighted its new features in a press release.\"",
    "id": "learn/programming/modules.md#md-13",
@@ -6980,7 +7015,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs the information-extraction module with the same title/headings/entities output. Python list[dict[str, str]] is represented as a typed Zig entity struct slice, an intentional type-safety improvement with the same data.",
    "sha256": "d5997fdfa8b99402f22ea2d550c8f4f9c4cc9ea9fe70d48334e914db7c594a86",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -7057,7 +7092,12 @@
    ],
    "block_index": 17,
    "bytes": 831,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs the custom Hop module composition loop through canonical module calls, four hops, note accumulation, and title deduplication.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "class Hop(dspy.Module):",
    "id": "learn/programming/modules.md#md-17",
@@ -7068,7 +7108,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs the custom Hop module composition loop through canonical module calls, four hops, note accumulation, and title deduplication.",
    "sha256": "52ad8bb6b85518e7b3243dde41cf8e0666c72d3aa47fe42308a10ff683df71e7",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -7099,7 +7139,12 @@
    ],
    "block_index": 19,
    "bytes": 32,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Enables usage tracking through an explicit typed context and verifies usage attached to the returned prediction.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "dspy.configure(track_usage=True)",
    "id": "learn/programming/modules.md#md-19",
@@ -7110,7 +7155,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Enables usage tracking through an explicit typed context and verifies usage attached to the returned prediction.",
    "sha256": "8603ca0088cb14b212fc6ab033576962f9f8b52e3e38060fec9af18c2d951cda",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -7119,7 +7164,12 @@
    "apis": [],
    "block_index": 20,
    "bytes": 42,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Reads getLMUsage from the returned prediction and verifies 200 prompt tokens across the two module LM calls.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": false,
    "first_line": "usage = prediction_instance.get_lm_usage()",
    "id": "learn/programming/modules.md#md-20",
@@ -7130,7 +7180,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Reads getLMUsage from the returned prediction and verifies 200 prompt tokens across the two module LM calls.",
    "sha256": "4c4ce8c7c351c531a33cef261198cb698dc9d3cca063defefa6beb09516e9432",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -7144,7 +7194,12 @@
    ],
    "block_index": 21,
    "bytes": 718,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Runs the multi-call usage-tracking program. DSPy 3.5.0 itself rejects the documented question, answer -> score signature because answer is both input and output, so the typed Zig input is named answer_text while the tracking behavior is proven.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "import dspy",
    "id": "learn/programming/modules.md#md-21",
@@ -7155,7 +7210,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Runs the multi-call usage-tracking program. DSPy 3.5.0 itself rejects the documented question, answer -> score signature because answer is both input and output, so the typed Zig input is named answer_text while the tracking behavior is proven.",
    "sha256": "af216f9816e64eb26cd09417e5b9eb00afb6c3ee9616588b781e117eface706d",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -7164,7 +7219,8 @@
    "apis": [],
    "block_index": 22,
    "bytes": 541,
-   "coverage_status": "uncovered",
+   "coverage": {},
+   "coverage_status": "not-applicable",
    "external_dependency": true,
    "first_line": "{",
    "id": "learn/programming/modules.md#md-22",
@@ -7175,7 +7231,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Illustrative usage JSON output block, not executable DSPy program logic.",
    "sha256": "5370f89abe366b66a61f3fb921d3fb3bb784c72228199402c2d255b781237744",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"
@@ -7187,7 +7243,12 @@
    ],
    "block_index": 23,
    "bytes": 441,
-   "coverage_status": "uncovered",
+   "coverage": {
+    "example": "examples/docs_modules.zig",
+    "note": "Repeats the same cached program call and proves first-call usage prompt_tokens=200, second-call cached usage prompt_tokens=0, and two cache hits.",
+    "test": "tools/docs_examples/check_modules.py"
+   },
+   "coverage_status": "mapped",
    "external_dependency": true,
    "first_line": "# Enable caching",
    "id": "learn/programming/modules.md#md-23",
@@ -7198,7 +7259,7 @@
    "path": "learn/programming/modules.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Python example logic has no verified DSZig docs-example mapping yet.",
+   "reason": "Repeats the same cached program call and proves first-call usage prompt_tokens=200, second-call cached usage prompt_tokens=0, and two cache hits.",
    "sha256": "d8949855bfc737633d5dd30e3c1d0f6f32e89c957b1aa0c2614ff57abecfbb8f",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/modules/"

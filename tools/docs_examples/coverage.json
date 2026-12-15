@@ -209,6 +209,107 @@
    "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
+  "learn/programming/modules.md#md-1": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs declare/call/access for Predict sentiment classification and verifies true.",
+   "reason": "Runs declare/call/access for Predict sentiment classification and verifies true.",
+   "sha256": "d8d6bd8dd8fca2b2a5991b3e188b21ab5ab33dfde39c55400576fff41ea09483",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-11": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs class-based sentiment classification with Literal mapped to an exhaustive Zig enum and verifies positive with confidence 0.75.",
+   "reason": "Runs class-based sentiment classification with Literal mapped to an exhaustive Zig enum and verifies positive with confidence 0.75.",
+   "sha256": "150a3f6618b9fd3ad836e235997f7b6b0d1a29280938c9eafa2aa6218cfe3c6e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-13": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs the information-extraction module with the same title/headings/entities output. Python list[dict[str, str]] is represented as a typed Zig entity struct slice, an intentional type-safety improvement with the same data.",
+   "reason": "Runs the information-extraction module with the same title/headings/entities output. Python list[dict[str, str]] is represented as a typed Zig entity struct slice, an intentional type-safety improvement with the same data.",
+   "sha256": "d5997fdfa8b99402f22ea2d550c8f4f9c4cc9ea9fe70d48334e914db7c594a86",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-17": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs the custom Hop module composition loop through canonical module calls, four hops, note accumulation, and title deduplication.",
+   "reason": "Runs the custom Hop module composition loop through canonical module calls, four hops, note accumulation, and title deduplication.",
+   "sha256": "52ad8bb6b85518e7b3243dde41cf8e0666c72d3aa47fe42308a10ff683df71e7",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-19": {
+   "example": "examples/docs_modules.zig",
+   "note": "Enables usage tracking through an explicit typed context and verifies usage attached to the returned prediction.",
+   "reason": "Enables usage tracking through an explicit typed context and verifies usage attached to the returned prediction.",
+   "sha256": "8603ca0088cb14b212fc6ab033576962f9f8b52e3e38060fec9af18c2d951cda",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-20": {
+   "example": "examples/docs_modules.zig",
+   "note": "Reads getLMUsage from the returned prediction and verifies 200 prompt tokens across the two module LM calls.",
+   "reason": "Reads getLMUsage from the returned prediction and verifies 200 prompt tokens across the two module LM calls.",
+   "sha256": "4c4ce8c7c351c531a33cef261198cb698dc9d3cca063defefa6beb09516e9432",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-21": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs the multi-call usage-tracking program. DSPy 3.5.0 itself rejects the documented question, answer -> score signature because answer is both input and output, so the typed Zig input is named answer_text while the tracking behavior is proven.",
+   "reason": "Runs the multi-call usage-tracking program. DSPy 3.5.0 itself rejects the documented question, answer -> score signature because answer is both input and output, so the typed Zig input is named answer_text while the tracking behavior is proven.",
+   "sha256": "af216f9816e64eb26cd09417e5b9eb00afb6c3ee9616588b781e117eface706d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-22": {
+   "reason": "Illustrative usage JSON output block, not executable DSPy program logic.",
+   "sha256": "5370f89abe366b66a61f3fb921d3fb3bb784c72228199402c2d255b781237744",
+   "status": "not-applicable"
+  },
+  "learn/programming/modules.md#md-23": {
+   "example": "examples/docs_modules.zig",
+   "note": "Repeats the same cached program call and proves first-call usage prompt_tokens=200, second-call cached usage prompt_tokens=0, and two cache hits.",
+   "reason": "Repeats the same cached program call and proves first-call usage prompt_tokens=200, second-call cached usage prompt_tokens=0, and two cache hits.",
+   "sha256": "d8949855bfc737633d5dd30e3c1d0f6f32e89c957b1aa0c2614ff57abecfbb8f",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-3": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs ChainOfThought question answering with a generation configuration equivalent and verifies the answer.",
+   "reason": "Runs ChainOfThought question answering with a generation configuration equivalent and verifies the answer.",
+   "sha256": "fd72e021449872ae6571214a4610b3b0c5bfd8d1884394ae48ef9a5681133e70",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-5": {
+   "example": "examples/docs_modules.zig",
+   "note": "Prints both reasoning and answer from the same ChainOfThought response.",
+   "reason": "Prints both reasoning and answer from the same ChainOfThought response.",
+   "sha256": "646ee22daa53c8870d7f6d7ab170c968d867e1baf1b9768ed652b2fb26571bbf",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-7": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs the math ChainOfThought probability example and verifies 0.0277776.",
+   "reason": "Runs the math ChainOfThought probability example and verifies 0.0277776.",
+   "sha256": "a6dcaaa808239364239b9644b353eb9719a9cac992dc3b506558d8664f5042d3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "learn/programming/modules.md#md-9": {
+   "example": "examples/docs_modules.zig",
+   "note": "Runs the retrieval-augmented ChainOfThought module with deterministic local retrieval of the same Kinnairdy Castle evidence instead of the external ColBERT service, preserving module inputs and output while keeping CI offline.",
+   "reason": "Runs the retrieval-augmented ChainOfThought module with deterministic local retrieval of the same Kinnairdy Castle evidence instead of the external ColBERT service, preserving module inputs and output while keeping CI offline.",
+   "sha256": "c617226b650c6176793ccb6a970b55d4db3fb442724cd000d6a2dc3048467665",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
   "learn/programming/signatures.md#md-1": {
    "example": "examples/docs_signatures.zig",
    "note": "Runs the inline toxicity signature with instructions and verifies toxic=false for the docs comment.",
