@@ -1586,7 +1586,7 @@ pub const ScriptedLM = struct {
     pub fn lm(self: *ScriptedLM) LM {
         return .{
             .ptr = self,
-            .vtable = &.{ .complete = complete, .model_name = modelName },
+            .vtable = &.{ .complete = complete, .model_name = modelName, .clone = clone },
             .supports_reasoning = self.supports_reasoning,
             .supports_response_format = self.supports_response_format,
             .supports_response_schema = self.supports_response_schema,
@@ -1598,6 +1598,17 @@ pub const ScriptedLM = struct {
     fn modelName(ptr: *anyopaque) []const u8 {
         const self: *ScriptedLM = @ptrCast(@alignCast(ptr));
         return self.model;
+    }
+
+    /// Program copies resume at the source's response index and share the
+    /// immutable canned slices. History is not cloned: interleaved concurrent
+    /// recordings would corrupt the transcript, so copies start without one.
+    fn clone(ptr: *anyopaque, arena: Allocator) Allocator.Error!LM {
+        const self: *ScriptedLM = @ptrCast(@alignCast(ptr));
+        const copy = try arena.create(ScriptedLM);
+        copy.* = self.*;
+        copy.history = null;
+        return copy.lm();
     }
 
     /// The next `n` canned responses.
