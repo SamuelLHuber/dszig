@@ -146,8 +146,8 @@ def unicode_thinking_citation():
         "events": [
             {"type": "full_text", "text": "[[ ## answer ## ]]\nhello 雪\n[[ ## completed ## ]]"},
             {"type": "text", "text": "[[ ## answer ## ]]\nhe", "part_index": "0"},
-            {"type": "thinking", "text": "think\n雪", "part_index": "1"},
-            {"type": "citation", "text": "source 雪", "title": "title", "url": "https://example.test", "part_index": "2"},
+            {"type": "thinking", "text": "think\n雪\u007f", "part_index": "1"},
+            {"type": "citation", "text": "source 雪\u007f", "title": "title", "url": "https://example.test", "part_index": "2"},
             {"type": "text", "text": "llo 雪\n[[ ## completed ## ]]", "part_index": "0"},
         ],
     }

@@ -317,8 +317,23 @@ fn writePythonString(writer: *std.Io.Writer, text: []const u8) !void {
             0x08 => try writer.writeAll("\\b"),
             0x0c => try writer.writeAll("\\f"),
             0x00...0x07, 0x0b, 0x0e...0x1f => try writer.print("\\u{x:0>4}", .{byte}),
-            0x20...0x21, 0x23...0x5b, 0x5d...0x7f => try writer.writeByte(byte),
+            0x20...0x21, 0x23...0x5b, 0x5d...0x7e => try writer.writeByte(byte),
             else => {
+                // Python strings may contain a lone surrogate after JSON
+                // decoding. The byte form that reaches this serializer is
+                // WTF-8/CESU-8 (`ED A0..BF 80..BF`), so preserve Python's
+                // ensure_ascii output instead of rejecting the stream.
+                if (byte == 0xed and index + 2 < text.len) {
+                    const high = text[index + 1];
+                    const low = text[index + 2];
+                    if (high >= 0xa0 and high <= 0xbf and low >= 0x80 and low <= 0xbf) {
+                        const point: u21 = 0xd000 + (@as(u21, high & 0x3f) << 6) + (low & 0x3f);
+                        try writer.print("\\u{x:0>4}", .{point});
+                        index += 2;
+                        index += 1;
+                        continue;
+                    }
+                }
                 const len = std.unicode.utf8ByteSequenceLength(byte) catch return error.InvalidUtf8;
                 if (index + len > text.len) return error.InvalidUtf8;
                 const point = std.unicode.utf8Decode(text[index .. index + len]) catch return error.InvalidUtf8;
@@ -334,6 +349,51 @@ fn writePythonString(writer: *std.Io.Writer, text: []const u8) !void {
         index += 1;
     }
     try writer.writeByte('"');
+}
+
+test "streaming response matches DSPy nested chunk and prediction SSE bytes" {
+    const Probe = struct {
+        pub const Input = void;
+        pub const Output = struct { answer: []const u8 };
+        pub fn forward(_: *const @This(), _: predict.Context, _: Input) !Output {
+            return .{ .answer = "yes" };
+        }
+    };
+    var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    var serializer: Serializer(Probe, 32, 64, 256, 256) = .{};
+    var out: std.Io.Writer.Allocating = .init(arena);
+    const writer = &out.writer;
+
+    try std.testing.expectEqual(false, try serializer.writeEvent(arena, writer, .{ .raw = .{ .start = .{
+        .id = "id1",
+        .model = "mock/x",
+        .adaptations = &.{},
+        .predictor_id = 123,
+    } } }));
+    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .raw = .{ .delta = .{
+        .part_index = "0",
+        .data = .{ .text = .{ .text = "he\n雪" } },
+        .predictor_id = 123,
+    } } }));
+    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .raw = .{ .end = .{
+        .finish_reason = .stop,
+        .usage = null,
+        .provider_data = null,
+        .predictor_id = 123,
+    } } }));
+    const final = try prediction_mod.Prediction(Probe.Output).init(arena, .{ .answer = "yes" });
+    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .prediction = &final }));
+    try Serializer(Probe, 32, 64, 256, 256).writeDone(writer);
+
+    try std.testing.expectEqualStrings(
+        "data: {\"chunk\":\"{\\\"id\\\": \\\"id1\\\", \\\"model\\\": \\\"mock/x\\\", \\\"predict_id\\\": 123, \\\"choices\\\": [{\\\"index\\\": 0, \\\"delta\\\": {\\\"content\\\": \\\"he\\\\n\\\\u96ea\\\"}, \\\"finish_reason\\\": null}]}\"}\n\n" ++
+            "data: {\"chunk\":\"{\\\"id\\\": \\\"id1\\\", \\\"model\\\": \\\"mock/x\\\", \\\"predict_id\\\": 123, \\\"choices\\\": [{\\\"index\\\": 0, \\\"delta\\\": {\\\"content\\\": null}, \\\"finish_reason\\\": \\\"stop\\\"}]}\"}\n\n" ++
+            "data: {\"prediction\":{\"answer\":\"yes\"}}\n\n" ++
+            "data: [DONE]\n\n",
+        out.written(),
+    );
 }
 
 test "serializer owns stream metadata, resets tool indices, and does not retain scratch" {
@@ -392,47 +452,10 @@ test "serializer owns stream metadata, resets tool indices, and does not retain 
     }
 }
 
-test "streaming response matches DSPy nested chunk and prediction SSE bytes" {
-    const Probe = struct {
-        pub const Input = void;
-        pub const Output = struct { answer: []const u8 };
-        pub fn forward(_: *const @This(), _: predict.Context, _: Input) !Output {
-            return .{ .answer = "yes" };
-        }
-    };
+test "python string escaping covers DEL and lone surrogate bytes" {
     var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer memory.deinit();
-    const arena = memory.allocator();
-    var serializer: Serializer(Probe, 32, 64, 256, 256) = .{};
-    var out: std.Io.Writer.Allocating = .init(arena);
-    const writer = &out.writer;
-
-    try std.testing.expectEqual(false, try serializer.writeEvent(arena, writer, .{ .raw = .{ .start = .{
-        .id = "id1",
-        .model = "mock/x",
-        .adaptations = &.{},
-        .predictor_id = 123,
-    } } }));
-    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .raw = .{ .delta = .{
-        .part_index = "0",
-        .data = .{ .text = .{ .text = "he\n雪" } },
-        .predictor_id = 123,
-    } } }));
-    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .raw = .{ .end = .{
-        .finish_reason = .stop,
-        .usage = null,
-        .provider_data = null,
-        .predictor_id = 123,
-    } } }));
-    const final = try prediction_mod.Prediction(Probe.Output).init(arena, .{ .answer = "yes" });
-    try std.testing.expectEqual(true, try serializer.writeEvent(arena, writer, .{ .prediction = &final }));
-    try Serializer(Probe, 32, 64, 256, 256).writeDone(writer);
-
-    try std.testing.expectEqualStrings(
-        "data: {\"chunk\":\"{\\\"id\\\": \\\"id1\\\", \\\"model\\\": \\\"mock/x\\\", \\\"predict_id\\\": 123, \\\"choices\\\": [{\\\"index\\\": 0, \\\"delta\\\": {\\\"content\\\": \\\"he\\\\n\\\\u96ea\\\"}, \\\"finish_reason\\\": null}]}\"}\n\n" ++
-            "data: {\"chunk\":\"{\\\"id\\\": \\\"id1\\\", \\\"model\\\": \\\"mock/x\\\", \\\"predict_id\\\": 123, \\\"choices\\\": [{\\\"index\\\": 0, \\\"delta\\\": {\\\"content\\\": null}, \\\"finish_reason\\\": \\\"stop\\\"}]}\"}\n\n" ++
-            "data: {\"prediction\":{\"answer\":\"yes\"}}\n\n" ++
-            "data: [DONE]\n\n",
-        out.written(),
-    );
+    var out: std.Io.Writer.Allocating = .init(memory.allocator());
+    try writePythonString(&out.writer, "\x7f\xed\xa0\x80");
+    try std.testing.expectEqualStrings("\"\\u007f\\ud800\"", out.written());
 }
