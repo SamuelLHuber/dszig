@@ -39,6 +39,10 @@ def quiet():
 def run(rows_lm, program, dataset, metric, **kwargs):
     dspy.configure(lm=rows_lm)
     kwargs.setdefault("raise_on_error", False)
+    # Serial evaluation: the default parallel execution makes scripted completion
+    # assignment a thread race, which flaked CI when Python consumed responses in
+    # non-dataset order while the Zig side always runs serially.
+    kwargs.setdefault("num_threads", 1)
     return dspy.bootstrap_trace_data(program=program, dataset=dataset, metric=metric, **kwargs)
 
 

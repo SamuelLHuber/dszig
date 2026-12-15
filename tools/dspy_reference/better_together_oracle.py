@@ -82,7 +82,9 @@ def main():
         lm = StubLM(responses)
         dspy.configure(lm=lm)
         bt = dspy.BetterTogether(metric, w=dspy.LabeledFewShot())
-        compiled = bt.compile(make_program(lm), trainset=trainset(), seed=0, **compile_kwargs)
+        # Serial candidate evaluation: parallel validation would make scripted
+        # completion assignment a thread race (same flake class as bootstrap_trace).
+        compiled = bt.compile(make_program(lm), trainset=trainset(), seed=0, num_threads=1, **compile_kwargs)
         scenarios.append({
             "name": name,
             "compile": {k: (True if k == "valset" else v) for k, v in compile_kwargs.items()},
