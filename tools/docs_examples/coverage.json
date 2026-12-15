@@ -470,6 +470,70 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_self_improving.py"
   },
+  "tutorials/saving/index.md#md-1": {
+   "example": "examples/docs_saving.zig",
+   "note": "Compiles a ChainOfThought with BootstrapFewShot and one demo exactly as in the tutorial flow, using a deterministic offline example instead of the external GSM8K dataset/provider so CI can verify the save/load behavior.",
+   "reason": "Compiles a ChainOfThought with BootstrapFewShot and one demo exactly as in the tutorial flow, using a deterministic offline example instead of the external GSM8K dataset/provider so CI can verify the save/load behavior.",
+   "sha256": "5bfb3a3e2077b87f5c935765fa1bb39d90907ba47e5d46344e184cfd7606a870",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "tutorials/saving/index.md#md-2": {
+   "example": "examples/docs_saving.zig",
+   "note": "Saves compiled program state as JSON at zig-out/dspy_program/program.json and verifies artifact bytes plus metadata.",
+   "reason": "Saves compiled program state as JSON at zig-out/dspy_program/program.json and verifies artifact bytes plus metadata.",
+   "sha256": "720ed0190fdc7829532b40f04b9d42fcf51903799b922a71ad55970b96543169",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "tutorials/saving/index.md#md-3": {
+   "example": "examples/docs_saving.zig",
+   "note": "Pickle state saving is intentionally unsupported by design: DSZig uses typed JSON artifacts and never executes pickle/cloudpickle code. This is a security improvement with the tradeoff that Python pickle artifacts are not interchangeable.",
+   "reason": "Pickle state saving is intentionally unsupported by design: DSZig uses typed JSON artifacts and never executes pickle/cloudpickle code. This is a security improvement with the tradeoff that Python pickle artifacts are not interchangeable.",
+   "sha256": "01b46be508d56b8d93a2f0b02a1bfc0e5aaf8a7c41889d4b371907edfe1cfcfd",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "tutorials/saving/index.md#md-4": {
+   "example": "examples/docs_saving.zig",
+   "note": "Recreates the same typed ChainOfThought program, loads JSON state, and verifies demo count/signature equality.",
+   "reason": "Recreates the same typed ChainOfThought program, loads JSON state, and verifies demo count/signature equality.",
+   "sha256": "19b837d4b9f80d2aeb4784920f85764d3c5b8945e259422dc9f643c442bec662",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "tutorials/saving/index.md#md-5": {
+   "example": "examples/docs_saving.zig",
+   "note": "Pickle state loading is intentionally unsupported for the same arbitrary-code-execution reason; JSON state load is proven instead.",
+   "reason": "Pickle state loading is intentionally unsupported for the same arbitrary-code-execution reason; JSON state load is proven instead.",
+   "sha256": "350b3d4f2a655a6d41cc19c7ed2747f47b4c483632631c629999b6827280abfb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "tutorials/saving/index.md#md-6": {
+   "example": "examples/docs_saving.zig",
+   "note": "Whole-program saving maps to a versioned immutable typed artifact. Zig architecture is compile-time rather than serialized Python code, so the artifact carries state and dependency metadata but not executable cloudpickle bytecode.",
+   "reason": "Whole-program saving maps to a versioned immutable typed artifact. Zig architecture is compile-time rather than serialized Python code, so the artifact carries state and dependency metadata but not executable cloudpickle bytecode.",
+   "sha256": "81dbd7c421147b05db699b370169e05ca9e292f5b335b50e5239985eb674710f",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "tutorials/saving/index.md#md-7": {
+   "example": "examples/docs_saving.zig",
+   "note": "Whole-program loading recreates the compile-time type and loads the immutable artifact, preserving demos/state without dynamic Python object deserialization.",
+   "reason": "Whole-program loading recreates the compile-time type and loads the immutable artifact, preserving demos/state without dynamic Python object deserialization.",
+   "sha256": "4a0b4d4f418cda3daac763bcf0832288cd33e11dfa60b64319fe664dbea44a3e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "tutorials/saving/index.md#md-8": {
+   "example": "examples/docs_saving.zig",
+   "note": "modules_to_serialize has no Zig counterpart because imports are compile-time dependencies, not pickled Python module references; the example states this explicitly.",
+   "reason": "modules_to_serialize has no Zig counterpart because imports are compile-time dependencies, not pickled Python module references; the example states this explicitly.",
+   "sha256": "f0a9d0ce274363cfd74d9187db573067edc12a706d46a4eef0cfd43e1a3a3684",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
+  },
   "tutorials/streaming/index.md#md-1": {
    "example": "examples/docs_async_streaming.zig",
    "note": "Streams the answer field in exact chunks and verifies the final prediction.",
