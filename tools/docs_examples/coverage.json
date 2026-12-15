@@ -1,0 +1,261 @@
+{
+ "format": "dszig-docs-example-coverage-v1",
+ "mappings": {
+  "getting-started/changing-modules.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs the ChainOfThought haiku example and validates both answer and reasoning.",
+   "reason": "Predict swaps directly to ChainOfThought; the added reasoning field is represented by typed dszig.Reasoning.",
+   "sha256": "5611c7df4a75a8468ab391997af578dd0d980a550bc16d1c370d42d965071532",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/class-based-signatures.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs class-style seasonal haiku prediction with typed enum input and exact output.",
+   "reason": "Python class signatures, field descriptions and Literal inputs map to Zig Signature declarations, descriptions and exhaustive enums.",
+   "sha256": "52babb901bcf543ec7d9418c7c80dc4cff4a63451df417f7f83169e3576d0e26",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/class-based-signatures.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs class-style seasonal haiku prediction with typed enum input and exact output.",
+   "reason": "Python class signatures, field descriptions and Literal inputs map to Zig Signature declarations, descriptions and exhaustive enums.",
+   "sha256": "82a3ef9a658f94ca3434276304db750edb8a9bea6b1f1d608ce1aea9548a6782",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/class-based-signatures.md#md-4": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs class-style seasonal haiku prediction with typed enum input and exact output.",
+   "reason": "Python class signatures, field descriptions and Literal inputs map to Zig Signature declarations, descriptions and exhaustive enums.",
+   "sha256": "c26d9de37501ea59af9aa01e6dfd12466880b95e61114fc6a291dbcc61d94df8",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/composing-modules.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs an ensemble composition that generates candidates and selects one through a nested predictor.",
+   "reason": "Python subclass composition maps to a plain Zig struct with Predict members and explicit typed forward execution.",
+   "sha256": "623f7ec6980b51735129b82b703f012ce06379d13df4a4fa64f5b7d37ea6abee",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/composing-modules.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs an ensemble composition that generates candidates and selects one through a nested predictor.",
+   "reason": "Python subclass composition maps to a plain Zig struct with Predict members and explicit typed forward execution.",
+   "sha256": "0bb68fe1ad349d8f0b57e5a62be724fdfa50d03c288c71d999d2fddde5e38bbc",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/expanding-signatures.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Covers expanded inputs, multiple outputs, bool input typing and exact outputs.",
+   "reason": "Dynamic string signatures map to explicit comptime Zig input/output structs with the same field semantics and typed validation.",
+   "sha256": "5e80fae6bf7fbc983f2f477adce1b896811a72dd43abef151355f38410a93d78",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/expanding-signatures.md#md-3": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Covers expanded inputs, multiple outputs, bool input typing and exact outputs.",
+   "reason": "Dynamic string signatures map to explicit comptime Zig input/output structs with the same field semantics and typed validation.",
+   "sha256": "0203654366729aba59af16ceff05e64098e221afe1a8440f30ffc969701cf4eb",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/expanding-signatures.md#md-7": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Covers expanded inputs, multiple outputs, bool input typing and exact outputs.",
+   "reason": "Dynamic string signatures map to explicit comptime Zig input/output structs with the same field semantics and typed validation.",
+   "sha256": "4db397593046e378ebba333eb4faeba085fa5713ea08f58dd3015c2d22fb3f4f",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/expanding-signatures.md#md-9": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs the three-haiku typed list output example.",
+   "reason": "The list[str] output maps to a Zig slice-of-slices output with XML structured parsing and verified item count/content.",
+   "sha256": "6f46029a60d501f6ee86e9f9d9789c02577053961b3911e3c8d688257e9f2a45",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/first-program.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs the first-program subject -> haiku behavior and validates the exact deterministic haiku.",
+   "reason": "The Python string-signature example maps to a comptime typed Zig Signature plus dspy-style Predict; output is verified offline.",
+   "sha256": "dbe1c4c8ba076a014b90a0d6ba920d615cd64c1b4d6dd1855ab56183ca9c6b53",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/gepa-optimization.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
+   "reason": "The Python GEPA metric/reflection-loop example maps to a typed GEPA feedback metric plus an explicit deterministic instruction proposer; the optimization contract and artifact flow are executable offline.",
+   "sha256": "a7f3676b4bf64fe92489af61c93e15cba8fc955174884548ee075db337dc110e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/gepa-optimization.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
+   "reason": "The Python GEPA metric/reflection-loop example maps to a typed GEPA feedback metric plus an explicit deterministic instruction proposer; the optimization contract and artifact flow are executable offline.",
+   "sha256": "55e4cc9a172c14994b33e4c52fe878fd69e1252e995ac99f5e9d3e56275f51bd",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/gepa-optimization.md#md-3": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
+   "reason": "The Python GEPA metric/reflection-loop example maps to a typed GEPA feedback metric plus an explicit deterministic instruction proposer; the optimization contract and artifact flow are executable offline.",
+   "sha256": "5d10af078f7e3c85f8d20211c35a95df78c3180b0e77a53bdf51726f02e3f7be",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/gepa-optimization.md#md-4": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
+   "reason": "The Python GEPA metric/reflection-loop example maps to a typed GEPA feedback metric plus an explicit deterministic instruction proposer; the optimization contract and artifact flow are executable offline.",
+   "sha256": "34148b6c31ff3b7ba90a55760578d6ee7d5f41736730f5dfa16e57a14947e457",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/installation.md#md-1": {
+   "example": "examples/docs_installation.zig",
+   "note": "No separate import row is applicable to Zig.",
+   "reason": "Importing the package is not executable application behavior in a compiled Zig example; actual LM usage is covered by the following rows.",
+   "sha256": "5ca4612f7ac61f2004efc50854756ff813acbd70b4bd4ba8d33bebe203f86c27",
+   "status": "fragment",
+   "test": "tools/docs_examples/check_installation.py"
+  },
+  "getting-started/installation.md#md-2": {
+   "example": "examples/docs_installation.zig",
+   "note": "Runs the direct capital-of-France LM call offline and verifies one completion.",
+   "reason": "Python constructs a provider LM and invokes it like a function; Zig uses the explicit typed LM handle and completeMany request API with the same prompt/completion behavior.",
+   "sha256": "66198b083e4596d4ef952677ac6d251834f77d7d183a40bd9d0b040128cb55a4",
+   "status": "represented",
+   "test": "tools/docs_examples/check_installation.py"
+  },
+  "getting-started/installation.md#md-4": {
+   "example": "examples/docs_installation.zig",
+   "note": "Runs a Predict call through an explicitly configured context.",
+   "reason": "dspy.configure is process-global mutable state; Zig deliberately uses explicit Context injection. This is an intentional API improvement: no hidden cross-call configuration.",
+   "sha256": "b97b2d17ad9adb145b26704a7a19ce5beda9734ac8ca92a2535f71e8d6a333c0",
+   "status": "represented",
+   "test": "tools/docs_examples/check_installation.py"
+  },
+  "getting-started/installation.md#md-5": {
+   "example": "examples/docs_installation.zig",
+   "note": "Runs typed generation options and verifies temperature=0.0 plus max_tokens=128.",
+   "reason": "Provider constructor kwargs map to typed request generation options; the example verifies temperature and max_tokens explicitly instead of hidden provider defaults.",
+   "sha256": "69886b77b7742ca11f32060b606813ce846c47e5114e454aa18622acec941817",
+   "status": "represented",
+   "test": "tools/docs_examples/check_installation.py"
+  },
+  "getting-started/metrics.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs a two-example devset and validates the 50% baseline score.",
+   "reason": "Python metric functions and dspy.Evaluate map to typed Zig metric functions and optimize.evaluate with exact score reporting.",
+   "sha256": "247f1937f5c48ca0710ec6156c7b107c9a849e45391fd1633157e39948cc669b",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/metrics.md#md-3": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs a two-example devset and validates the 50% baseline score.",
+   "reason": "Python metric functions and dspy.Evaluate map to typed Zig metric functions and optimize.evaluate with exact score reporting.",
+   "sha256": "c9884c9bcdc6d3d7e745df2bd7deb49453570c7ad28486fa1ec09330859a450c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/react-and-tools.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs a two-step ReAct episode, a tool lookup and final submit, with observable structured history.",
+   "reason": "The online Wikipedia package is replaced by a deterministic typed encyclopedia tool so the ReAct/tool/history behavior is executable offline; the control flow and tool call shape match the docs sample.",
+   "sha256": "caed0f7b98980dd672536dd95f450cb1978ab65d0a21dfda171fffe64c1bbf2a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/react-and-tools.md#md-3": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs a two-step ReAct episode, a tool lookup and final submit, with observable structured history.",
+   "reason": "The online Wikipedia package is replaced by a deterministic typed encyclopedia tool so the ReAct/tool/history behavior is executable offline; the control flow and tool call shape match the docs sample.",
+   "sha256": "fb31951d0135591acab04bec785378537898834f4cf2b8064d6a2be21a7e188d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/react-and-tools.md#md-6": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Runs a two-step ReAct episode, a tool lookup and final submit, with observable structured history.",
+   "reason": "The online Wikipedia package is replaced by a deterministic typed encyclopedia tool so the ReAct/tool/history behavior is executable offline; the control flow and tool call shape match the docs sample.",
+   "sha256": "373e01ab2c9e29af1c10d6fc55e8355b06f7826b8295937aa01459ed8bbba871",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/saving-and-loading.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Writes, reloads and validates zig-out/docs_getting_started.json.",
+   "reason": "State-only DSPy JSON artifacts map directly to immutable dszig.state save/load artifacts.",
+   "sha256": "5a5085c8c6da573a93bf489a25112db4f23656c4d5b4ed1472609fffe924b9c2",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/saving-and-loading.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "The example proves the deployment-relevant state round trip rather than Python object pickling.",
+   "reason": "Whole-program Python cloudpickle serialization is intentionally not portable or safe as a Zig artifact; the supported deployment equivalent is immutable typed program state loaded into a fresh statically compiled program.",
+   "sha256": "42f9c1f160a894a6c1c0345b213c26382617806c3bf8f644521c49add10e8e4d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/deployment/index.md#md-9": {
+   "example": "examples/self_improving.zig",
+   "note": "It demonstrates immutable versioned program artifacts, callbacks, structured logging, trace capture and OTLP export in one deployable loop.",
+   "reason": "The deployed-program logging and artifact pattern is represented by the native self-improving service rather than by embedding the Python MLflow model flavor.",
+   "sha256": "e5f1d5c543999b7fa861706e09aa4fa922912265eb89a5d9e0cd9b47c5def06a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/observability/index.md#md-11": {
+   "example": "examples/self_improving.zig",
+   "note": "CallbackStats receives module, LM, evaluation and compile events; the checker validates every counter.",
+   "reason": "The DSPy BaseCallback sample maps to typed dszig.Callback start/end events without Python subclass dispatch.",
+   "sha256": "9bd5bf023ea8aeab6f55bbdf277a17cbe3f5be755a6ca7e67c36d2fa4eaa4ccd",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/observability/index.md#md-8": {
+   "example": "examples/self_improving.zig",
+   "note": "The example enables callbacks, exports OTLP spans to a sink, captures request traces and validates span/frame counts.",
+   "reason": "Production tracing/exporter configuration is implemented natively with explicit OTLP exporter state and deterministic capture rather than MLflow autologging.",
+   "sha256": "09dc2429188bf15ea5ed6db4b3720baf954a0f595bcd61dffccd30e8a110bf31",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/optimizer_tracking/index.md#md-3": {
+   "example": "examples/self_improving.zig",
+   "note": "The optimizer emits parent/child compile events and OTLP evidence is validated without a network collector.",
+   "reason": "Compile tracking is emitted deliberately into OTLP spans instead of DSPy-side MLflow autologging magic.",
+   "sha256": "f0686e0430e162746c0a47f5fda2e3f96320bdf873f8bbf6d90ed26f07eb57fa",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/optimizer_tracking/index.md#md-4": {
+   "example": "examples/self_improving.zig",
+   "note": "Baseline, optimized score, drifted score and re-optimized score are checked as concrete score progression.",
+   "reason": "The compile/evaluate candidate flow maps to BootstrapFewShot with metric scoring, traced calls and compile callbacks.",
+   "sha256": "6bf27aff2d404bf6e3fd38ce51ecf3d93f6dd315f580986aae422b4787452d78",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/optimizer_tracking/index.md#md-5": {
+   "example": "examples/self_improving.zig",
+   "note": "The example saves v1/v2 JSON, loads them into fresh program values, and the checker validates artifact contents.",
+   "reason": "Downloading/loading a tracked best model maps to loading an immutable DSPy-compatible program-state artifact.",
+   "sha256": "da6fe163490439d7cb57776579cda5b221082303e2b1aa6bbd7fb9d292238c8a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_self_improving.py"
+  }
+ }
+}
