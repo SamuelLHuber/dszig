@@ -139,13 +139,19 @@ pub const HostedOptions = struct {
 const HostedModel = struct { azure: bool, name: []const u8 };
 const Backend = union(enum) { custom: Custom, hosted: HostedOptions };
 const CacheEntry = struct { slot: u32, batch: Batch };
+const no_slot = std.math.maxInt(u32);
 const slot_alignment = 16;
 
 pub const Embedder = struct {
     allocator: Allocator,
     backend: Backend,
     options: Options,
-    entries: std.AutoArrayHashMapUnmanaged(Key, CacheEntry) = .empty,
+    entries: std.AutoHashMapUnmanaged(Key, CacheEntry) = .empty,
+    slot_older: []u32 = &.{},
+    slot_newer: []u32 = &.{},
+    slot_keys: []Key = &.{},
+    oldest_slot: u32 = no_slot,
+    newest_slot: u32 = no_slot,
     scratch_memory: []u8 = &.{},
     workspace: Workspace = .init(&.{}),
     slot_memory: []align(slot_alignment) u8 = &.{},
@@ -195,7 +201,15 @@ pub const Embedder = struct {
         errdefer allocator.free(self.slot_memory);
         self.free_slots = try allocator.alloc(u32, slots);
         errdefer allocator.free(self.free_slots);
-        try self.entries.ensureTotalCapacity(allocator, capacity);
+        self.slot_older = try allocator.alloc(u32, slots);
+        errdefer allocator.free(self.slot_older);
+        self.slot_newer = try allocator.alloc(u32, slots);
+        errdefer allocator.free(self.slot_newer);
+        self.slot_keys = try allocator.alloc(Key, slots);
+        errdefer allocator.free(self.slot_keys);
+        @memset(self.slot_older, no_slot);
+        @memset(self.slot_newer, no_slot);
+        try self.entries.ensureTotalCapacity(allocator, @intCast(capacity));
         for (self.free_slots, 0..) |*slot, index| slot.* = @intCast(slots - 1 - index);
         self.free_count = slots;
         return self;
@@ -204,6 +218,9 @@ pub const Embedder = struct {
     pub fn deinit(self: *Embedder) void {
         assert(self.workspace.depth == 0);
         self.entries.deinit(self.allocator);
+        self.allocator.free(self.slot_older);
+        self.allocator.free(self.slot_newer);
+        self.allocator.free(self.slot_keys);
         self.allocator.free(self.scratch_memory);
         self.allocator.free(self.slot_memory);
         self.allocator.free(self.free_slots);
@@ -249,10 +266,10 @@ pub const Embedder = struct {
                 break :blk batchKey(base, texts);
             } else null;
             if (key) |k| {
-                if (self.entries.fetchOrderedRemove(k)) |hit| {
-                    self.entries.putAssumeCapacity(k, hit.value);
+                if (self.entries.getPtr(k)) |hit| {
+                    self.promote(hit.slot);
                     self.hits += 1;
-                    try result.add(arena, hit.value.batch, remaining);
+                    try result.add(arena, hit.batch, remaining);
                     continue;
                 }
                 self.misses += 1;
@@ -344,6 +361,30 @@ pub const Embedder = struct {
         return hash;
     }
 
+    fn unlinkSlot(self: *Embedder, slot: u32) void {
+        const index: usize = slot;
+        const older = self.slot_older[index];
+        const newer = self.slot_newer[index];
+        if (older == no_slot) self.oldest_slot = newer else self.slot_newer[@as(usize, older)] = newer;
+        if (newer == no_slot) self.newest_slot = older else self.slot_older[@as(usize, newer)] = older;
+        self.slot_older[index] = no_slot;
+        self.slot_newer[index] = no_slot;
+    }
+
+    fn appendNewestSlot(self: *Embedder, slot: u32) void {
+        const index: usize = slot;
+        self.slot_older[index] = self.newest_slot;
+        self.slot_newer[index] = no_slot;
+        if (self.newest_slot == no_slot) self.oldest_slot = slot else self.slot_newer[@as(usize, self.newest_slot)] = slot;
+        self.newest_slot = slot;
+    }
+
+    fn promote(self: *Embedder, slot: u32) void {
+        if (slot == self.newest_slot) return;
+        self.unlinkSlot(slot);
+        self.appendNewestSlot(slot);
+    }
+
     /// Clones into the spare slot first, so an oversized batch leaves every
     /// cached entry in place; only a successful insert evicts the oldest.
     fn insert(self: *Embedder, key: Key, batch: Batch) void {
@@ -360,11 +401,17 @@ pub const Embedder = struct {
         };
         self.free_count -= 1;
         if (self.entries.count() == capacity) {
-            self.free_slots[self.free_count] = self.entries.values()[0].slot;
+            const oldest = self.oldest_slot;
+            assert(oldest != no_slot);
+            const evicted_key = self.slot_keys[oldest];
+            _ = self.entries.remove(evicted_key);
+            self.unlinkSlot(oldest);
+            self.free_slots[self.free_count] = oldest;
             self.free_count += 1;
-            self.entries.orderedRemoveAt(0);
         }
         self.entries.putAssumeCapacity(key, .{ .slot = slot, .batch = copy });
+        self.slot_keys[slot] = key;
+        self.appendNewestSlot(slot);
     }
 };
 

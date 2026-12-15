@@ -54,7 +54,9 @@ def ranges(classes, kind):
 
 def emit_ranges(lines, name, rs):
     lines.append(f"pub const {name} = [_]Range{{")
-    lines.extend(f"    .{{ .lo = 0x{lo:x}, .hi = 0x{hi:x} }}," for lo, hi in rs)
+    items = [f".{{ .lo = 0x{lo:x}, .hi = 0x{hi:x} }}," for lo, hi in rs]
+    for index in range(0, len(items), 4):
+        lines.append("    " + " ".join(items[index:index + 4]))
     lines.append("};")
 
 

@@ -242,14 +242,8 @@ test "Decimal JSON float coercion differs from Python float repr without losing 
     defer memory.deinit();
     const a = memory.allocator();
     const cases = [_]struct { json: []const u8, expected: []const u8 }{
-        .{ .json = "0.00", .expected = "0" },
-        .{ .json = "-0.00", .expected = "-0" },
-        .{ .json = "1.00", .expected = "1" },
-        .{ .json = "\"1.00\"", .expected = "1.00" },
-        .{ .json = "1e30", .expected = "1000000000000000000000000000000" },
-        .{ .json = "9223372036854775807.1", .expected = "9223372036854776000" },
-        .{ .json = "5e-324", .expected = "5E-324" },
-        .{ .json = "18446744073709551617", .expected = "18446744073709551617" },
+        .{ .json = "0.00", .expected = "0" },                               .{ .json = "-0.00", .expected = "-0" },                                  .{ .json = "1.00", .expected = "1" },        .{ .json = "\"1.00\"", .expected = "1.00" },
+        .{ .json = "1e30", .expected = "1000000000000000000000000000000" }, .{ .json = "9223372036854775807.1", .expected = "9223372036854776000" }, .{ .json = "5e-324", .expected = "5E-324" }, .{ .json = "18446744073709551617", .expected = "18446744073709551617" },
     };
     for (cases) |case| try expectDecimalText(case.expected, try Decimal.validateJson(a, case.json));
     try expectDecimalText("1.0", try Decimal.validate(a, .{ .float = 1.0 }));
@@ -287,14 +281,8 @@ test "Decimal coercion preserves precision and uses Python float strings" {
     defer arena.deinit();
     const a = arena.allocator();
     const cases = [_]struct { input: Value, expected: []const u8 }{
-        .{ .input = .{ .float = 0.1 }, .expected = "0.1" },
-        .{ .input = .{ .float = -0.0 }, .expected = "-0.0" },
-        .{ .input = .{ .float = std.math.pi }, .expected = "3.141592653589793" },
-        .{ .input = .{ .float = 5e-324 }, .expected = "5E-324" },
-        .{ .input = .{ .float = 1e100 }, .expected = "1E+100" },
-        .{ .input = .{ .integer = std.math.minInt(i64) }, .expected = "-9223372036854775808" },
-        .{ .input = .{ .number_string = "18446744073709551617" }, .expected = "18446744073709551617" },
-        .{ .input = .{ .string = "1.2300" }, .expected = "1.2300" },
+        .{ .input = .{ .float = 0.1 }, .expected = "0.1" },         .{ .input = .{ .float = -0.0 }, .expected = "-0.0" },                                   .{ .input = .{ .float = std.math.pi }, .expected = "3.141592653589793" },                       .{ .input = .{ .float = 5e-324 }, .expected = "5E-324" },
+        .{ .input = .{ .float = 1e100 }, .expected = "1E+100" },    .{ .input = .{ .integer = std.math.minInt(i64) }, .expected = "-9223372036854775808" }, .{ .input = .{ .number_string = "18446744073709551617" }, .expected = "18446744073709551617" }, .{ .input = .{ .string = "1.2300" }, .expected = "1.2300" },
         .{ .input = .{ .string = "1e309" }, .expected = "1E+309" },
         .{
             .input = .{ .string = "9007199254740993.00000000000000000001" },
@@ -361,17 +349,9 @@ test "Decimal lax bool uses float rounding and underflow rather than truthiness"
     defer arena.deinit();
     const a = arena.allocator();
     const cases = [_]struct { text: []const u8, expected: ?bool }{
-        .{ .text = "-0.00", .expected = false },
-        .{ .text = "1.0000", .expected = true },
-        .{ .text = "0.9999999999999999999999999999", .expected = true },
-        .{ .text = "1.0000000000000000000000000001", .expected = true },
-        .{ .text = "1e-1000", .expected = false },
-        .{ .text = "-1e-1000", .expected = false },
-        .{ .text = "-1e-28", .expected = null },
-        .{ .text = "0.5", .expected = null },
-        .{ .text = "NaN", .expected = null },
-        .{ .text = "sNaN", .expected = null },
-        .{ .text = "Infinity", .expected = null },
+        .{ .text = "-0.00", .expected = false },   .{ .text = "1.0000", .expected = true },    .{ .text = "0.9999999999999999999999999999", .expected = true }, .{ .text = "1.0000000000000000000000000001", .expected = true },
+        .{ .text = "1e-1000", .expected = false }, .{ .text = "-1e-1000", .expected = false }, .{ .text = "-1e-28", .expected = null },                         .{ .text = "0.5", .expected = null },
+        .{ .text = "NaN", .expected = null },      .{ .text = "sNaN", .expected = null },      .{ .text = "Infinity", .expected = null },
     };
     for (cases) |case| {
         const input = try python.decimal(a, case.text);
@@ -398,13 +378,8 @@ test "strict Decimal validation preserves genuine identity and refuses coercion 
     try std.testing.expect((try Decimal.validateStrict(a, genuine)).custom.ptr == genuine.custom.ptr);
     try std.testing.expectError(error.ParseValue, Decimal.validateStrict(a, nonfinite));
     for ([_]Value{
-        .{ .string = "1.2300" },
-        .{ .string = "not-a-decimal" },
-        .{ .integer = 1 },
-        .{ .number_string = "9007199254740993" },
-        .{ .float = 1.25 },
-        .{ .bool = true },
-        .null,
+        .{ .string = "1.2300" }, .{ .string = "not-a-decimal" }, .{ .integer = 1 }, .{ .number_string = "9007199254740993" },
+        .{ .float = 1.25 },      .{ .bool = true },              .null,
     }) |input| {
         try std.testing.expectError(error.ParseValue, Decimal.validateStrict(a, input));
     }
@@ -467,10 +442,7 @@ test "Decimal validation accepts genuine constructor tuples but not root lists" 
     defer arena.deinit();
     const a = arena.allocator();
     const coefficient = try python.tuple(a, &.{
-        .{ .integer = 0 },
-        .{ .integer = 0 },
-        .{ .integer = 1 },
-        .{ .integer = 2 },
+        .{ .integer = 0 }, .{ .integer = 0 }, .{ .integer = 1 }, .{ .integer = 2 },
         .{ .integer = 0 },
     });
     const input = try python.tuple(a, &.{
@@ -490,14 +462,10 @@ test "Decimal validation accepts genuine constructor tuples but not root lists" 
 
     var digits: runtime.Array = .init(a);
     try digits.appendSlice(&.{
-        .{ .bool = true },
-        .{ .bool = false },
-        .{ .integer = 1 },
+        .{ .bool = true }, .{ .bool = false }, .{ .integer = 1 },
     });
     const from_list_digits = try python.tuple(a, &.{
-        .{ .integer = 0 },
-        .{ .array = digits },
-        .{ .integer = 0 },
+        .{ .integer = 0 }, .{ .array = digits }, .{ .integer = 0 },
     });
     try expectDecimalText("101", try Decimal.validate(a, from_list_digits));
 
@@ -673,9 +641,7 @@ test "configured Decimal tuple coercion retains nonfinite sign payload and trap 
         .{ .integer = 0 }, .{ .integer = 4 }, .{ .integer = 2 },
     });
     const cases = [_]struct { token: []const u8, expected: []const u8 }{
-        .{ .token = "F", .expected = "-Infinity" },
-        .{ .token = "n", .expected = "-NaN42" },
-        .{ .token = "N", .expected = "-sNaN42" },
+        .{ .token = "F", .expected = "-Infinity" }, .{ .token = "n", .expected = "-NaN42" }, .{ .token = "N", .expected = "-sNaN42" },
     };
     for ([_]bool{ true, false }) |trapped| {
         local.context.traps = if (trapped) .initOne(.invalid_operation) else .empty;
@@ -718,10 +684,7 @@ test "configured Decimal Python and JSON float coercion obey the nonfinite polic
     defer arena.deinit();
     const a = arena.allocator();
     const floats = [_]struct { number: f64, expected: []const u8 }{
-        .{ .number = std.math.inf(f64), .expected = "Infinity" },
-        .{ .number = -std.math.inf(f64), .expected = "-Infinity" },
-        .{ .number = std.math.nan(f64), .expected = "NaN" },
-        .{ .number = @bitCast(@as(u64, 0xfff8000000000042)), .expected = "NaN" },
+        .{ .number = std.math.inf(f64), .expected = "Infinity" }, .{ .number = -std.math.inf(f64), .expected = "-Infinity" }, .{ .number = std.math.nan(f64), .expected = "NaN" }, .{ .number = @bitCast(@as(u64, 0xfff8000000000042)), .expected = "NaN" },
     };
     for (floats) |case| {
         try expectDecimalText(case.expected, try Allow.validate(a, .{ .float = case.number }));
@@ -729,13 +692,8 @@ test "configured Decimal Python and JSON float coercion obey the nonfinite polic
         try std.testing.expectError(error.ParseValue, Allow.validateStrict(a, .{ .float = case.number }));
     }
     const json_cases = [_]struct { text: []const u8, expected: []const u8 }{
-        .{ .text = "NaN", .expected = "NaN" },
-        .{ .text = "Infinity", .expected = "Infinity" },
-        .{ .text = "-Infinity", .expected = "-Infinity" },
-        .{ .text = "1e1000", .expected = "Infinity" },
-        .{ .text = "-1e1000", .expected = "-Infinity" },
-        .{ .text = "\"-NaN123\"", .expected = "-NaN123" },
-        .{ .text = "\"-sNaN42\"", .expected = "-sNaN42" },
+        .{ .text = "NaN", .expected = "NaN" },           .{ .text = "Infinity", .expected = "Infinity" },   .{ .text = "-Infinity", .expected = "-Infinity" }, .{ .text = "1e1000", .expected = "Infinity" },
+        .{ .text = "-1e1000", .expected = "-Infinity" }, .{ .text = "\"-NaN123\"", .expected = "-NaN123" }, .{ .text = "\"-sNaN42\"", .expected = "-sNaN42" },
     };
     for (json_cases) |case| {
         try expectDecimalText(case.expected, try Allow.validateJson(a, case.text));
@@ -759,14 +717,8 @@ test "Decimal annotations coerce actual integer subclasses exactly but not plain
     const Allow = DecimalWithOptions(.{ .allow_inf_nan = true });
     const power309 = "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
     const E = enums.IntEnum("DecimalIntegerSubclass", &.{
-        .{ .name = "zero", .value = .{ .integer = 0 } },
-        .{ .name = "one", .value = .{ .integer = 1 } },
-        .{ .name = "three", .value = .{ .integer = 3 } },
-        .{ .name = "negative", .value = .{ .integer = -1 } },
-        .{ .name = "wide", .value = .{ .number_string = "9007199254740993" } },
-        .{ .name = "beyond_u64", .value = .{ .number_string = "18446744073709551616" } },
-        .{ .name = "huge", .value = .{ .number_string = "18446744073709551617" } },
-        .{ .name = "power309", .value = .{ .number_string = power309 } },
+        .{ .name = "zero", .value = .{ .integer = 0 } },                        .{ .name = "one", .value = .{ .integer = 1 } },                                   .{ .name = "three", .value = .{ .integer = 3 } },                           .{ .name = "negative", .value = .{ .integer = -1 } },
+        .{ .name = "wide", .value = .{ .number_string = "9007199254740993" } }, .{ .name = "beyond_u64", .value = .{ .number_string = "18446744073709551616" } }, .{ .name = "huge", .value = .{ .number_string = "18446744073709551617" } }, .{ .name = "power309", .value = .{ .number_string = power309 } },
     });
     const Plain = enums.Enum("DecimalPlainEnum", &.{.{ .name = "one", .value = .{ .integer = 1 } }});
     var local: @import("decimal_environment.zig").LocalContext = .{};
@@ -782,14 +734,8 @@ test "Decimal annotations coerce actual integer subclasses exactly but not plain
     defer arena.deinit();
     const a = arena.allocator();
     const cases = [_]struct { name: []const u8, expected: []const u8 }{
-        .{ .name = "zero", .expected = "0" },
-        .{ .name = "one", .expected = "1" },
-        .{ .name = "three", .expected = "3" },
-        .{ .name = "negative", .expected = "-1" },
-        .{ .name = "wide", .expected = "9007199254740993" },
-        .{ .name = "beyond_u64", .expected = "18446744073709551616" },
-        .{ .name = "huge", .expected = "18446744073709551617" },
-        .{ .name = "power309", .expected = power309 },
+        .{ .name = "zero", .expected = "0" },                .{ .name = "one", .expected = "1" },                           .{ .name = "three", .expected = "3" },                   .{ .name = "negative", .expected = "-1" },
+        .{ .name = "wide", .expected = "9007199254740993" }, .{ .name = "beyond_u64", .expected = "18446744073709551616" }, .{ .name = "huge", .expected = "18446744073709551617" }, .{ .name = "power309", .expected = power309 },
     };
     for (cases) |case| {
         const member = try E.member(case.name);
@@ -859,12 +805,8 @@ test "Decimal JSON constructor arrays are lax-only with exact nonfinite metadata
     defer arena.deinit();
     const a = arena.allocator();
     const cases = [_]struct { text: []const u8, expected: []const u8, finite: bool }{
-        .{ .text = "[0,[1,2],-1]", .expected = "1.2", .finite = true },
-        .{ .text = "[1,[0,4,2],-3]", .expected = "-0.042", .finite = true },
-        .{ .text = "[1,[0,4,2],\"n\"]", .expected = "-NaN42", .finite = false },
-        .{ .text = "[1,[0,4,2],\"N\"]", .expected = "-sNaN42", .finite = false },
-        .{ .text = "[0,[],\"n\"]", .expected = "NaN", .finite = false },
-        .{ .text = "[0,[1,2],\"F\"]", .expected = "Infinity", .finite = false },
+        .{ .text = "[0,[1,2],-1]", .expected = "1.2", .finite = true },  .{ .text = "[1,[0,4,2],-3]", .expected = "-0.042", .finite = true },     .{ .text = "[1,[0,4,2],\"n\"]", .expected = "-NaN42", .finite = false }, .{ .text = "[1,[0,4,2],\"N\"]", .expected = "-sNaN42", .finite = false },
+        .{ .text = "[0,[],\"n\"]", .expected = "NaN", .finite = false }, .{ .text = "[0,[1,2],\"F\"]", .expected = "Infinity", .finite = false },
     };
     const outside_range = try std.fmt.allocPrint(a, "[0,[4,2],{d}]", .{decimals.max_exponent + 1});
     for ([_]bool{ true, false }) |trapped| {

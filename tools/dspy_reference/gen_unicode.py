@@ -70,18 +70,23 @@ def cased(cp):
     return final_sigma(" " + chr(cp) + SIGMA)
 
 
+def emit_packed(lines, items, per_line):
+    for index in range(0, len(items), per_line):
+        lines.append("    " + " ".join(items[index:index + per_line]))
+
+
 def emit_ranges(lines, name, rs):
     lines.append(f"pub const {name} = [_]Range{{")
-    lines.extend(f"    .{{ .lo = 0x{lo:x}, .hi = 0x{hi:x} }}," for lo, hi in rs)
+    emit_packed(lines, [f".{{ .lo = 0x{lo:x}, .hi = 0x{hi:x} }}," for lo, hi in rs], 4)
     lines.append("};")
 
 
 def emit_mapping(lines, name, pool, table):
     lines.append(f"pub const {name}_pool = [_]u21{{")
-    lines.extend(f"    0x{cp:x}," for cp in pool)
+    emit_packed(lines, [f"0x{cp:x}," for cp in pool], 12)
     lines.append("};")
     lines.append(f"pub const {name} = [_]Mapping{{")
-    lines.extend(f"    .{{ .cp = 0x{cp:x}, .start = {start}, .len = {n} }}," for cp, start, n in table)
+    emit_packed(lines, [f".{{ .cp = 0x{cp:x}, .start = {start}, .len = {n} }}," for cp, start, n in table], 3)
     lines.append("};")
 
 
@@ -110,7 +115,7 @@ def main():
     emit_ranges(lines, "title_cased", ranges(lambda cp: chr(cp).islower() or chr(cp).isupper() or chr(cp).istitle()))
     lines.append("/// Canonical combining classes.")
     lines.append("pub const ccc = [_]ClassRange{")
-    lines.extend(f"    .{{ .lo = 0x{lo:x}, .hi = 0x{hi:x}, .ccc = {c} }}," for lo, hi, c in class_ranges())
+    emit_packed(lines, [f".{{ .lo = 0x{lo:x}, .hi = 0x{hi:x}, .ccc = {c} }}," for lo, hi, c in class_ranges()], 3)
     lines.append("};")
     lines.append("/// Cased and not case-ignorable, as seen by the final-sigma rule.")
     emit_ranges(lines, "cased", ranges(cased))

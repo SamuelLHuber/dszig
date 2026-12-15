@@ -176,9 +176,11 @@ uv run --locked gen_suite_replay.py "$tmp/fixtures" 2>/dev/null
 diff -r --exclude=live "$root/tests/fixtures" "$tmp/fixtures"
 echo "ok: DSPy 3.5.0 regenerates tests/fixtures unchanged"
 uv run --locked gen_unicode.py "$tmp/src"
+zig fmt "$tmp/src/unicode_tables.zig" >/dev/null
 diff "$root/src/unicode_tables.zig" "$tmp/src/unicode_tables.zig"
 echo "ok: CPython 3.11 regenerates src/unicode_tables.zig unchanged"
 uv run --locked gen_dpr_unicode.py "$tmp/src/dpr_unicode.zig"
+zig fmt "$tmp/src/dpr_unicode.zig" >/dev/null
 diff "$root/src/dpr_unicode.zig" "$tmp/src/dpr_unicode.zig"
 echo "ok: DSPy 3.5.0/regex regenerates src/dpr_unicode.zig unchanged"
 uv run --locked gen_program_code.py "$tmp/program_code"
