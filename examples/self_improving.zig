@@ -150,6 +150,9 @@ pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     dszig.enableLogging();
 
+    const artifact_dir = try std.Io.Dir.cwd().createDirPathOpen(init.io, "zig-out", .{});
+    artifact_dir.close(init.io);
+
     var stdout_buffer: [8192]u8 = undefined;
     var stdout_file = std.Io.File.stdout().writer(init.io, &stdout_buffer);
     var log_stream: dszig.logging.Stream = .{ .target = &stdout_file.interface };
