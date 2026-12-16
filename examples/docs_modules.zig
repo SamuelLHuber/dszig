@@ -6,7 +6,6 @@ const std = @import("std");
 const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 
-
 const Sentiment = dszig.Signature(struct {
     pub const Input = struct { sentence: []const u8 };
     pub const Output = struct { sentiment: bool };

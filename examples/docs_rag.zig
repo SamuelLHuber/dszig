@@ -8,7 +8,6 @@ const common = @import("docs_common.zig");
 const rag = @import("rag_program");
 const Allocator = std.mem.Allocator;
 
-
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     common.setupOut(init.io);

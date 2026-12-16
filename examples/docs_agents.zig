@@ -7,7 +7,6 @@ const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
 
-
 // Tutorial: signature = dspy.Signature("claim -> titles: list[str]", instructions)
 const ClaimTitles = dszig.Signature(struct {
     pub const instructions = "Find all Wikipedia titles relevant to verifying (or refuting) the claim.";

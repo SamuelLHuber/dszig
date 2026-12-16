@@ -8,7 +8,6 @@ const common = @import("docs_common.zig");
 const rag = @import("rag_program");
 const Allocator = std.mem.Allocator;
 
-
 // Tutorial: top5_recall returns a strict bool while bootstrapping (trace != null)
 // and the softer recall ratio during inference evaluation.
 fn topRecall(_: Allocator, example: *const dszig.Example, prediction: ?*const dszig.optimize.RecordPrediction, trace: ?*const dszig.Trace) dszig.value.ParseError!f64 {

@@ -12,7 +12,6 @@ const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
 
-
 const SubjectHaiku = dszig.Signature(struct {
     pub const Input = struct { subject: []const u8 };
     pub const Output = struct { haiku: []const u8 };

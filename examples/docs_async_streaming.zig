@@ -79,36 +79,10 @@ const dup_first_full = "<answer>To get to the other side of the recipe!</answer>
 const dup_second_chunks = [_][]const u8{ "<ans", "wer>I'm ready", " to assist you!</ans", "wer><score>N/A</score>" };
 const dup_second_full = "<answer>I'm ready to assist you!</answer><score>N/A</score>";
 
-const DuplicateStreamModel = struct {
-    fn responseFor(request: dszig.lm.Request) struct { chunks: []const []const u8, full: []const u8 } {
-        if (requestHasText(request, "<score>")) return .{ .chunks = &dup_second_chunks, .full = dup_second_full };
-        return .{ .chunks = &dup_first_chunks, .full = dup_first_full };
-    }
-
-    fn complete(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request) dszig.lm.Error![]const dszig.lm.Completion {
-        _ = ptr;
-        const response = responseFor(request);
-        const completions = try arena.alloc(dszig.lm.Completion, 1);
-        completions[0] = .{ .text = response.full };
-        return completions;
-    }
-
-    fn completeStream(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request, sink: dszig.lm.OpenAI.StreamSink) dszig.lm.Error!dszig.lm.Completion {
-        _ = ptr;
-        _ = arena;
-        const response = responseFor(request);
-        if (sink.on_event(sink.context, .{ .start = .{ .id = "docs-dup-stream", .model = "mock/docs-dup-stream", .adaptations = &.{} } }) == .stop) return error.LMFailure;
-        for (response.chunks) |chunk| {
-            if (sink.on_event(sink.context, .{ .delta = .{ .part_index = "0", .data = .{ .text = .{ .text = chunk } } } }) == .stop) return error.LMFailure;
-        }
-        if (sink.on_event(sink.context, .{ .end = .{ .finish_reason = .stop, .usage = null, .provider_data = null } }) == .stop) return error.LMFailure;
-        return .{ .text = response.full };
-    }
-
-    fn handle(self: *DuplicateStreamModel) dszig.lm.LM {
-        return .{ .ptr = self, .vtable = &.{ .complete = complete, .complete_stream = completeStream } };
-    }
-};
+fn dupPick(_: ?*anyopaque, _: usize, request: dszig.lm.Request) common.ChunkedResponse {
+    if (requestHasText(request, "<score>")) return .{ .chunks = &dup_second_chunks, .full = dup_second_full };
+    return .{ .chunks = &dup_first_chunks, .full = dup_first_full };
+}
 
 fn fetchUserInfo(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const user_name = args.get("user_name") orelse return error.InvalidArguments;
@@ -155,45 +129,13 @@ const react_first_full = "<next_thought>I need Adam's birth year.</next_thought>
 const react_second_full = "<next_thought>Now I need 2009 sports news.</next_thought><tool_calls>{\"tool_calls\":[{\"name\":\"get_sports_news\",\"args\":{\"year\":2009}}]}</tool_calls>";
 const react_third_full = "<next_thought>I can answer with the 2009 sports news.</next_thought><tool_calls>{\"tool_calls\":[{\"name\":\"submit\",\"args\":{\"answer\":\"Usane Bolt broke the world record in the 100m race.\"}}]}</tool_calls>";
 
-const ReActStreamModel = struct {
-    index: usize = 0,
-
-    fn response(self: *ReActStreamModel) struct { chunks: []const []const u8, full: []const u8 } {
-        return switch (self.index) {
-            0 => .{ .chunks = &react_first_chunks, .full = react_first_full },
-            1 => .{ .chunks = &react_second_chunks, .full = react_second_full },
-            else => .{ .chunks = &react_third_chunks, .full = react_third_full },
-        };
-    }
-
-    fn complete(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request) dszig.lm.Error![]const dszig.lm.Completion {
-        _ = request;
-        const self: *ReActStreamModel = @ptrCast(@alignCast(ptr));
-        const current = self.response();
-        self.index += 1;
-        const completions = try arena.alloc(dszig.lm.Completion, 1);
-        completions[0] = .{ .text = current.full };
-        return completions;
-    }
-
-    fn completeStream(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request, sink: dszig.lm.OpenAI.StreamSink) dszig.lm.Error!dszig.lm.Completion {
-        _ = arena;
-        _ = request;
-        const self: *ReActStreamModel = @ptrCast(@alignCast(ptr));
-        const current = self.response();
-        self.index += 1;
-        if (sink.on_event(sink.context, .{ .start = .{ .id = "docs-react-stream", .model = "mock/docs-react-stream", .adaptations = &.{} } }) == .stop) return error.LMFailure;
-        for (current.chunks) |chunk| {
-            if (sink.on_event(sink.context, .{ .delta = .{ .part_index = "0", .data = .{ .text = .{ .text = chunk } } } }) == .stop) return error.LMFailure;
-        }
-        if (sink.on_event(sink.context, .{ .end = .{ .finish_reason = .stop, .usage = null, .provider_data = null } }) == .stop) return error.LMFailure;
-        return .{ .text = current.full };
-    }
-
-    fn handle(self: *ReActStreamModel) dszig.lm.LM {
-        return .{ .ptr = self, .vtable = &.{ .complete = complete, .complete_stream = completeStream } };
-    }
-};
+fn reactPick(_: ?*anyopaque, index: usize, _: dszig.lm.Request) common.ChunkedResponse {
+    return switch (index) {
+        0 => .{ .chunks = &react_first_chunks, .full = react_first_full },
+        1 => .{ .chunks = &react_second_chunks, .full = react_second_full },
+        else => .{ .chunks = &react_third_chunks, .full = react_third_full },
+    };
+}
 
 const MultiProgram = struct {
     predict1: dszig.Predict(QA) = .{},
@@ -268,36 +210,10 @@ const multi_first_full = "<answer>To get to the other side of the recipe!</answe
 const multi_second_chunks = [_][]const u8{ "<simplified_ans", "wer>To reach", " the other", " side of the recipe!</simplified_ans", "wer>" };
 const multi_second_full = "<simplified_answer>To reach the other side of the recipe!</simplified_answer>";
 
-const MultiStreamModel = struct {
-    fn responseFor(request: dszig.lm.Request) struct { chunks: []const []const u8, full: []const u8 } {
-        if (requestHasText(request, "<simplified_answer>")) return .{ .chunks = &multi_second_chunks, .full = multi_second_full };
-        return .{ .chunks = &multi_first_chunks, .full = multi_first_full };
-    }
-
-    fn complete(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request) dszig.lm.Error![]const dszig.lm.Completion {
-        _ = ptr;
-        const response = responseFor(request);
-        const completions = try arena.alloc(dszig.lm.Completion, 1);
-        completions[0] = .{ .text = response.full };
-        return completions;
-    }
-
-    fn completeStream(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request, sink: dszig.lm.OpenAI.StreamSink) dszig.lm.Error!dszig.lm.Completion {
-        _ = ptr;
-        _ = arena;
-        const response = responseFor(request);
-        if (sink.on_event(sink.context, .{ .start = .{ .id = "docs-multi-stream", .model = "mock/docs-multi-stream", .adaptations = &.{} } }) == .stop) return error.LMFailure;
-        for (response.chunks) |chunk| {
-            if (sink.on_event(sink.context, .{ .delta = .{ .part_index = "0", .data = .{ .text = .{ .text = chunk } } } }) == .stop) return error.LMFailure;
-        }
-        if (sink.on_event(sink.context, .{ .end = .{ .finish_reason = .stop, .usage = null, .provider_data = null } }) == .stop) return error.LMFailure;
-        return .{ .text = response.full };
-    }
-
-    fn handle(self: *MultiStreamModel) dszig.lm.LM {
-        return .{ .ptr = self, .vtable = &.{ .complete = complete, .complete_stream = completeStream } };
-    }
-};
+fn multiPick(_: ?*anyopaque, _: usize, request: dszig.lm.Request) common.ChunkedResponse {
+    if (requestHasText(request, "<simplified_answer>")) return .{ .chunks = &multi_second_chunks, .full = multi_second_full };
+    return .{ .chunks = &multi_first_chunks, .full = multi_first_full };
+}
 
 const StatusState = struct { buffer: [256]u8 = undefined };
 
@@ -325,40 +241,11 @@ fn provideDocsStatus(ptr: *anyopaque, event: dszig.stream_status.Event) ?dszig.S
     };
 }
 
-const StreamModel = struct {
-    chunks: []const []const u8,
-    full: []const u8,
-
-    fn complete(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request) dszig.lm.Error![]const dszig.lm.Completion {
-        _ = request;
-        const self: *StreamModel = @ptrCast(@alignCast(ptr));
-        const completions = try arena.alloc(dszig.lm.Completion, 1);
-        completions[0] = .{ .text = self.full };
-        return completions;
-    }
-
-    fn completeStream(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request, sink: dszig.lm.OpenAI.StreamSink) dszig.lm.Error!dszig.lm.Completion {
-        _ = arena;
-        _ = request;
-        const self: *StreamModel = @ptrCast(@alignCast(ptr));
-        if (sink.on_event(sink.context, .{ .start = .{ .id = "docs-stream", .model = "mock/docs-stream", .adaptations = &.{} } }) == .stop) return error.LMFailure;
-        for (self.chunks) |chunk| {
-            if (sink.on_event(sink.context, .{ .delta = .{ .part_index = "0", .data = .{ .text = .{ .text = chunk } } } }) == .stop) return error.LMFailure;
-        }
-        if (sink.on_event(sink.context, .{ .end = .{ .finish_reason = .stop, .usage = null, .provider_data = null } }) == .stop) return error.LMFailure;
-        return .{ .text = self.full };
-    }
-
-    fn handle(self: *StreamModel) dszig.lm.LM {
-        return .{ .ptr = self, .vtable = &.{ .complete = complete, .complete_stream = completeStream } };
-    }
-};
-
 const stream_chunks = [_][]const u8{ "<ans", "wer>To get", " to the other", " side of the frying pan!</ans", "wer>" };
 const stream_full = "<answer>To get to the other side of the frying pan!</answer>";
 
 fn fieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer, label: []const u8) !void {
-    var model: StreamModel = .{ .chunks = &stream_chunks, .full = stream_full };
+    var model: common.ChunkedStreamModel("docs-stream") = .{ .fixed = .{ .chunks = &stream_chunks, .full = stream_full } };
     var program: Program = .{};
     var pending: [512]u8 = undefined;
     var output: [512]u8 = undefined;
@@ -393,7 +280,7 @@ fn fieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer, label: []const
 }
 
 fn duplicateFieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
-    var model: DuplicateStreamModel = .{};
+    var model: common.ChunkedStreamModel("docs-dup-stream") = .{ .pick = dupPick };
     var program: DuplicateProgram = .{};
     var pending1: [512]u8 = undefined;
     var output1: [512]u8 = undefined;
@@ -431,7 +318,7 @@ fn duplicateFieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void
 }
 
 fn reactStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
-    var model: ReActStreamModel = .{};
+    var model: common.ChunkedStreamModel("docs-react-stream") = .{ .pick = reactPick };
     var program = try dszig.ReAct(QA, &.{ fetch_user_tool, sports_news_tool }).init(arena);
     program.max_iters = 3;
     var pending: [1024]u8 = undefined;
@@ -472,7 +359,7 @@ fn reactStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
 }
 
 fn multiFieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
-    var model: MultiStreamModel = .{};
+    var model: common.ChunkedStreamModel("docs-multi-stream") = .{ .pick = multiPick };
     var program: MultiProgram = .{};
     var pending1: [512]u8 = undefined;
     var output1: [512]u8 = undefined;
@@ -509,7 +396,7 @@ fn multiFieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
 }
 
 fn statusStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
-    var model: StreamModel = .{ .chunks = &stream_chunks, .full = stream_full };
+    var model: common.ChunkedStreamModel("docs-stream") = .{ .fixed = .{ .chunks = &stream_chunks, .full = stream_full } };
     var program: ToolLMProgram = .{};
     var pending: [512]u8 = undefined;
     var output: [512]u8 = undefined;
@@ -553,7 +440,7 @@ fn statusStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
 }
 
 fn sseStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
-    var model: StreamModel = .{ .chunks = &stream_chunks, .full = stream_full };
+    var model: common.ChunkedStreamModel("docs-stream") = .{ .fixed = .{ .chunks = &stream_chunks, .full = stream_full } };
     var program: Program = .{};
     var source: dszig.AsyncProgram(Program) = .{};
     try source.start(io, &program, .{ .arena = arena, .lm = model.handle(), .adapter = .xml }, .{ .question = "Why did a chicken cross the kitchen?" }, .{});

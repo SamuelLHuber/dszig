@@ -8,7 +8,6 @@ const std = @import("std");
 const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 
-
 const Toxicity = dszig.Signature(struct {
     pub const instructions = "Mark as 'toxic' if the comment includes insults, harassment, or sarcastic derogatory remarks.";
     pub const Input = struct { comment: []const u8 };

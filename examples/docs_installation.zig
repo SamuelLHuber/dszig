@@ -7,7 +7,6 @@ const std = @import("std");
 const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 
-
 const rules = [_]dszig.lm.KeywordLM.Rule{
     .{ .scope = .any, .needle = "capital of France", .response = "The capital of France is Paris." },
 };

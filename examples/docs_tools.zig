@@ -7,7 +7,6 @@ const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
 
-
 const QA = dszig.Signature(struct {
     pub const Input = struct { question: []const u8 };
     pub const Output = struct { answer: []const u8 };

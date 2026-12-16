@@ -42,3 +42,48 @@ pub fn answerMetric(_: Allocator, example: *const dszig.Example, prediction: ?*c
     const got = (pred.get("answer") orelse return 0).string;
     return if (std.mem.indexOf(u8, got, example.record.get("answer").?.string) != null) 1 else 0;
 }
+
+pub const ChunkedResponse = struct { chunks: []const []const u8, full: []const u8 };
+
+/// Scripted streaming LM for docs examples: emits fixed chunks as
+/// start/delta/end stream events. `pick` selects the response per call;
+/// when null the `fixed` response is always used.
+pub fn ChunkedStreamModel(comptime id: []const u8) type {
+    return struct {
+        context: ?*anyopaque = null,
+        pick: ?*const fn (context: ?*anyopaque, index: usize, request: dszig.lm.Request) ChunkedResponse = null,
+        fixed: ChunkedResponse = .{ .chunks = &.{}, .full = "" },
+        index: usize = 0,
+
+        const Self = @This();
+
+        fn response(self: *Self, request: dszig.lm.Request) ChunkedResponse {
+            const current = if (self.pick) |pick| pick(self.context, self.index, request) else self.fixed;
+            self.index += 1;
+            return current;
+        }
+
+        fn complete(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request) dszig.lm.Error![]const dszig.lm.Completion {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            const current = self.response(request);
+            const completions = try arena.alloc(dszig.lm.Completion, 1);
+            completions[0] = .{ .text = current.full };
+            return completions;
+        }
+
+        fn completeStream(ptr: *anyopaque, _: Allocator, request: dszig.lm.Request, sink: dszig.lm.OpenAI.StreamSink) dszig.lm.Error!dszig.lm.Completion {
+            const self: *Self = @ptrCast(@alignCast(ptr));
+            const current = self.response(request);
+            if (sink.on_event(sink.context, .{ .start = .{ .id = id, .model = "mock/" ++ id, .adaptations = &.{} } }) == .stop) return error.LMFailure;
+            for (current.chunks) |chunk| {
+                if (sink.on_event(sink.context, .{ .delta = .{ .part_index = "0", .data = .{ .text = .{ .text = chunk } } } }) == .stop) return error.LMFailure;
+            }
+            if (sink.on_event(sink.context, .{ .end = .{ .finish_reason = .stop, .usage = null, .provider_data = null } }) == .stop) return error.LMFailure;
+            return .{ .text = current.full };
+        }
+
+        pub fn handle(self: *Self) dszig.lm.LM {
+            return .{ .ptr = self, .vtable = &.{ .complete = complete, .complete_stream = completeStream } };
+        }
+    };
+}
