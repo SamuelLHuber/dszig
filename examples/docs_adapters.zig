@@ -4,6 +4,7 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 
 const QA = dszig.Signature(struct {
     pub const Input = struct { question: []const u8 };
@@ -12,9 +13,8 @@ const QA = dszig.Signature(struct {
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     // --- adapter.format(signature, demos, inputs) -------------------------------
     // Docs md-3: the full formatted prompt for a signature with demos.

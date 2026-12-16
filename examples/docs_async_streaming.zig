@@ -8,6 +8,7 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
 
 const QA = dszig.Signature(struct {
@@ -579,9 +580,8 @@ fn sseStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     var model: dszig.lm.KeywordLM = .{ .rules = &rules, .default = "<answer>\nNo answer.\n</answer>" };
     var program: Program = .{};

@@ -4,11 +4,10 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const rag = @import("rag_program");
 const Allocator = std.mem.Allocator;
 
-var workspace_buffer: [4 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 // Tutorial: top5_recall returns a strict bool while bootstrapping (trace != null)
 // and the softer recall ratio during inference evaluation.
@@ -23,14 +22,13 @@ fn topRecall(_: Allocator, example: *const dszig.Example, prediction: ?*const ds
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [4096]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     var keyword = rag.multihopLM();
     const ctx: dszig.Context = .{
         .arena = arena,
-        .workspace = &workspace,
+        .workspace = &common.workspace,
         .lm = keyword.lm(),
         .retriever = rag.corpus.retriever(),
     };

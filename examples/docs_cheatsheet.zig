@@ -5,6 +5,7 @@
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 
 var workspace_buffer: [4 * 1024 * 1024]u8 = undefined;
 var workspace: dszig.Workspace = .init(&workspace_buffer);
@@ -15,19 +16,6 @@ const BasicQA = dszig.Signature(struct {
 });
 
 const QAProgram = dszig.Predict(BasicQA);
-
-fn metric(_: Allocator, example: *const dszig.Example, prediction: ?*const dszig.optimize.RecordPrediction, _: ?*const dszig.Trace) dszig.value.ParseError!f64 {
-    const pred = prediction orelse return 0;
-    const got = (pred.get("answer") orelse return 0).string;
-    return if (std.mem.indexOf(u8, got, example.record.get("answer").?.string) != null) 1 else 0;
-}
-
-fn makeExample(arena: Allocator, question: []const u8, answer: []const u8) !dszig.Example {
-    var record: dszig.value.Record = .empty;
-    try record.put(arena, "question", .{ .string = question });
-    try record.put(arena, "answer", .{ .string = answer });
-    return .{ .record = record, .input_keys = &.{"question"} };
-}
 
 fn oneWordReward(_: dszig.Context, _: *const QAProgram.Input, output: *const QAProgram.Output) anyerror!f64 {
     var words: usize = 0;
@@ -151,18 +139,17 @@ pub fn main(init: std.process.Init) !void {
         } };
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const devset = try arena.alloc(dszig.Example, 2);
-        devset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
-        devset[1] = try makeExample(arena, "What is the color of the sky at noon?", "Blue");
+        devset[0] = try common.example2("question", "answer", arena, "What is the color of the sky?", "Blue");
+        devset[1] = try common.example2("question", "answer", arena, "What is the color of the sky at noon?", "Blue");
         var program: QAProgram = .{};
-        const result = try dszig.optimize.evaluate(QAProgram, ctx, &program, devset, metric, 1);
+        const result = try dszig.optimize.evaluate(QAProgram, ctx, &program, devset, common.answerMetric, 1);
         try out.print("evaluate: score={d:.1}%\n", .{result.score});
     }
 
     // --- LabeledFewShot ------------------------------------------------------------
     // Cheatsheet: teleprompter.compile(student, trainset=trainset)
     {
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.LabeledFewShot = .{ .k = 4 };
         const student: QAProgram = .{};
         const compiled = try optimizer.compile(QAProgram, arena, student, trainset, .{});
@@ -230,10 +217,9 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
         } };
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         var optimizer: dszig.BootstrapFewShot = .{
-            .metric = metric,
+            .metric = common.answerMetric,
             .max_bootstrapped_demos = 4,
             .max_labeled_demos = 16,
             .max_rounds = 1,
@@ -252,10 +238,9 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
         } };
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = student_model.lm(), .adapter = .xml, .json_fallback = false };
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         var optimizer: dszig.BootstrapFewShot = .{
-            .metric = metric,
+            .metric = common.answerMetric,
             .max_bootstrapped_demos = 4,
             .max_labeled_demos = 16,
             .max_rounds = 1,
@@ -274,10 +259,9 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
         } };
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         var optimizer: dszig.BootstrapFewShot = .{
-            .metric = metric,
+            .metric = common.answerMetric,
             .max_bootstrapped_demos = 4,
             .max_labeled_demos = 16,
             .max_rounds = 1,
@@ -301,10 +285,9 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
         } };
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.BootstrapFewShotWithRandomSearch = .{
-            .metric = metric,
+            .metric = common.answerMetric,
             .max_bootstrapped_demos = 2,
             .num_candidate_programs = 2,
         };
@@ -322,10 +305,9 @@ pub fn main(init: std.process.Init) !void {
         };
         var model: dszig.lm.KeywordLM = .{ .rules = &copro_rules, .default = "<answer>\nBlue\n</answer>" };
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.COPRO = .{
-            .metric = metric,
+            .metric = common.answerMetric,
             .breadth = 2,
             .depth = 1,
         };
@@ -351,10 +333,9 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
         } };
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.BootstrapFewShotWithOptuna = .{
-            .metric = metric,
+            .metric = common.answerMetric,
             .num_candidate_programs = 2,
         };
         const student: QAProgram = .{};
@@ -367,10 +348,9 @@ pub fn main(init: std.process.Init) !void {
     {
         var simba_lm: SimbaDemoLM = .{};
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = simba_lm.lm(), .adapter = .xml, .json_fallback = false };
-        const trainset = try arena.alloc(dszig.Example, 1);
-        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.SIMBA = .{
-            .metric = metric,
+            .metric = common.answerMetric,
             .bsize = 1,
             .num_candidates = 1,
             .max_steps = 1,

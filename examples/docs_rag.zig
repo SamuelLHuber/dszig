@@ -4,22 +4,20 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const rag = @import("rag_program");
 const Allocator = std.mem.Allocator;
 
-var workspace_buffer: [8 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     var keyword = rag.keywordLM();
     const ctx: dszig.Context = .{
         .arena = arena,
-        .workspace = &workspace,
+        .workspace = &common.workspace,
         .lm = keyword.lm(),
         .retriever = rag.corpus.retriever(),
     };
@@ -32,7 +30,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nParis\n</answer>",
             "<plan>\nThe context states Paris is the capital.\n</plan>\n\n<answer>\nParis\n</answer>",
         }, .history = &history };
-        const plain_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = tracked.lm(), .adapter = .xml, .json_fallback = false };
+        const plain_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = tracked.lm(), .adapter = .xml, .json_fallback = false };
         const qa: dszig.Predict(rag.QA) = .{};
         const direct = try qa.forward(plain_ctx, .{ .context = &.{"Paris is the capital of France."}, .question = "What is the capital of France?" });
         try out.print("zeroshot-predict: response='{s}'\n", .{direct.answer});
@@ -58,7 +56,7 @@ pub fn main(init: std.process.Init) !void {
     // Tutorial cell 9: from dspy.evaluate import SemanticF1 as the judge metric.
     {
         var judge: dszig.lm.ScriptedLM = .{ .responses = &.{"<plan>x</plan><recall>1.0</recall><precision>1.0</precision>"} };
-        const judge_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = judge.lm(), .adapter = .xml, .json_fallback = false };
+        const judge_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = judge.lm(), .adapter = .xml, .json_fallback = false };
         var record: dszig.value.Record = .empty;
         try record.put(arena, "question", .{ .string = "What is the capital of France?" });
         try record.put(arena, "response", .{ .string = "Paris" });
@@ -100,7 +98,7 @@ pub fn main(init: std.process.Init) !void {
             .{ .needle = "proposed_instruction", .scope = .any, .response = "<proposed_instruction>\nAnswer questions with short factoid answers.\n</proposed_instruction>" },
         } ++ rag.rules;
         var mipro_model: dszig.lm.KeywordLM = .{ .rules = &proposal_rules, .default = "<plan>\nNo idea.\n</plan>\n\n<answer>\nunknown\n</answer>" };
-        const mipro_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = mipro_model.lm(), .retriever = rag.corpus.retriever() };
+        const mipro_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = mipro_model.lm(), .retriever = rag.corpus.retriever() };
         const trainset = try rag.trainset(arena);
         const optimizer: dszig.MIPROv2 = .{
             .metric = rag.keywordMetric,

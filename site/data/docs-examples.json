@@ -29,7 +29,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed decision types.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -58,7 +58,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -92,7 +92,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -117,7 +117,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed options.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -320,7 +320,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Native async.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -350,7 +350,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed custom LM.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1069,7 +1069,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed BetterTogether construction.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1094,7 +1094,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed BetterTogether construction.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1119,7 +1119,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed BetterTogether construction.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1147,7 +1147,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Default proposer represented.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1177,7 +1177,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed reflection skills.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -1207,7 +1207,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed multimodal proposer.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1235,7 +1235,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed custom proposer.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1265,7 +1265,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed max_chars.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1301,7 +1301,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed proposal signatures.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1330,7 +1330,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed external proposer.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -1358,7 +1358,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Structural non-goal.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1385,7 +1385,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed component selection.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1410,7 +1410,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Select-all compile.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1437,7 +1437,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed custom selection.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1466,7 +1466,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed alternating selector.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1513,7 +1513,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact saving.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1541,7 +1541,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Feedback metric.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1575,7 +1575,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed construction.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -1602,7 +1602,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "SIMBA compile.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1637,7 +1637,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed primitive.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1732,7 +1732,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed errors.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1760,7 +1760,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed error handling.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -1787,7 +1787,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1816,7 +1816,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -1845,7 +1845,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -1873,7 +1873,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -1900,7 +1900,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -1931,7 +1931,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -1962,7 +1962,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -1990,7 +1990,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -2021,7 +2021,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Explicit typed Context instead of global settings.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -2048,7 +2048,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Runs Predict with rollout_id=1 and temperature=1.0 and verifies the fresh answer.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2077,7 +2077,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Runs a question/answer prediction through the typed BasicQA signature.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -2104,7 +2104,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Runs ChainOfThought on the sky-color question and verifies the answer.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2156,7 +2156,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Runs a ReAct agent with a wikipedia_search tool through search plus submit and verifies the answer.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2212,7 +2212,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Parallel batch execution.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2237,7 +2237,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Verifies parse_integer_answer returns 42 for a numbered first line and nothing for text without digits.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2267,7 +2267,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "LLM-judge signature metric.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2295,7 +2295,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Evaluates a two-example devset with the custom metric and verifies score=100.0%.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2323,7 +2323,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Compiles LabeledFewShot with k=4 on one labeled example and verifies the demo is attached and the answer correct.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2351,7 +2351,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Compiles BootstrapFewShot with max_bootstrapped_demos=4, max_labeled_demos=16, max_rounds=1 and verifies bootstrapped=1 with no errors.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2379,7 +2379,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Compiles BootstrapFewShot with teacher_settings carrying a separate teacher LM.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2404,7 +2404,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Compiles with an explicit teacher program and verifies bootstrapped demos.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2429,7 +2429,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Saves program state to a JSON artifact and verifies the byte length.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2454,7 +2454,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Loads the saved artifact into a fresh program and verifies the answer.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2482,7 +2482,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Compiles BootstrapFewShotWithRandomSearch with num_candidate_programs=2 and verifies the candidate set plus best score.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2513,7 +2513,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Ensemble over candidate programs.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2570,7 +2570,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "COPRO compile.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2598,7 +2598,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "MIPROv2 compile.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2626,7 +2626,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "MIPROv2 compile.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2682,7 +2682,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Optuna-guided bootstrap compile.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2710,7 +2710,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "SIMBA introspective compile.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2737,7 +2737,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Typed tool construction and invocation.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -2766,7 +2766,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Field streaming with listeners.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2794,7 +2794,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Native Zig concurrency instead of Python async coloring.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -2822,7 +2822,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Explicit typed usage tracking.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -2849,7 +2849,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Explicit typed cache construction.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -2877,7 +2877,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Best-of-N reward wrapper.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2905,7 +2905,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Refine reward wrapper.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2932,7 +2932,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Runs Refine with N=3, threshold=1.0 and a one-word reward, verifying the refined one-word answer.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2959,7 +2959,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Runs BestOfN with N=3 and the one-word reward, verifying the best one-word answer.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -2986,7 +2986,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Normalized construction.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -3011,7 +3011,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Python-specific.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3038,7 +3038,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Normalized-only API.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -3063,7 +3063,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Canonical invocation.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3093,7 +3093,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Canonical types.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3121,7 +3121,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed error taxonomy.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3152,7 +3152,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Canonical response types.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3183,7 +3183,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Python-specific.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3210,7 +3210,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed reasoning.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3237,7 +3237,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Canonical adapters.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -3262,7 +3262,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Python-specific.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3289,7 +3289,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed history.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3360,7 +3360,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed inputs.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3405,7 +3405,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed construction.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3430,7 +3430,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed sampling.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3457,7 +3457,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed Example construction.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3522,7 +3522,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed record copy.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3549,7 +3549,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed record mutation.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3596,7 +3596,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Example construction.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3641,7 +3641,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed updates.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3666,7 +3666,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed iteration.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3893,7 +3893,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -3921,7 +3921,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3969,7 +3969,7 @@
    "coverage": {
     "example": "examples/docs_adapters.zig",
     "note": "Typed adapter inspection.",
-    "test": "tools/docs_examples/check_adapters.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -3998,7 +3998,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "ReAct invocation.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -4023,7 +4023,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Save/load roundtrip.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4050,7 +4050,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Versioned artifacts.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4075,7 +4075,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Constructs a search tool from a typed Zig function with explicit query argument schema.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4102,7 +4102,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Runs a ReAct agent with the search tool through search plus submit.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4129,7 +4129,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Verifies the custom tool name 'search_docs' and description reach the agent.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4157,7 +4157,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "No async coloring in Zig; conversion unnecessary.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4185,7 +4185,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Runs the ReAct agent with use_native_function_calling enabled.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4212,7 +4212,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Parses a dict-list tool call payload into typed ToolCalls and verifies the first call name.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4262,7 +4262,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4289,7 +4289,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Scoped contexts.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -4314,7 +4314,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed secrets.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4339,7 +4339,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed observability.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4364,7 +4364,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed observability.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4391,7 +4391,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs the ChainOfThought haiku example and validates both answer and reasoning.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4460,7 +4460,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs class-style seasonal haiku prediction with typed enum input and exact output.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4487,7 +4487,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs class-style seasonal haiku prediction with typed enum input and exact output.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4537,7 +4537,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs class-style seasonal haiku prediction with typed enum input and exact output.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4607,7 +4607,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs an ensemble composition that generates candidates and selects one through a nested predictor.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4632,7 +4632,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs an ensemble composition that generates candidates and selects one through a nested predictor.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4704,7 +4704,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Module composition.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -4731,7 +4731,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Covers expanded inputs, multiple outputs, bool input typing and exact outputs.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4778,7 +4778,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Covers expanded inputs, multiple outputs, bool input typing and exact outputs.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4825,7 +4825,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -4872,7 +4872,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Covers expanded inputs, multiple outputs, bool input typing and exact outputs.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4917,7 +4917,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs the three-haiku typed list output example.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -4964,7 +4964,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs the first-program subject -> haiku behavior and validates the exact deterministic haiku.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5071,7 +5071,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5099,7 +5099,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -5124,7 +5124,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5149,7 +5149,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs deterministic feedback-driven GEPA optimization from 0% to 100%, then writes/reloads immutable JSON program state.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5217,7 +5217,7 @@
    "coverage": {
     "example": "examples/docs_installation.zig",
     "note": "No separate import row is applicable to Zig.",
-    "test": "tools/docs_examples/check_installation.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "fragment",
    "external_dependency": true,
@@ -5242,7 +5242,7 @@
    "coverage": {
     "example": "examples/docs_installation.zig",
     "note": "Runs the direct capital-of-France LM call offline and verifies one completion.",
-    "test": "tools/docs_examples/check_installation.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -5290,7 +5290,7 @@
    "coverage": {
     "example": "examples/docs_installation.zig",
     "note": "Runs a Predict call through an explicitly configured context.",
-    "test": "tools/docs_examples/check_installation.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -5317,7 +5317,7 @@
    "coverage": {
     "example": "examples/docs_installation.zig",
     "note": "Runs typed generation options and verifies temperature=0.0 plus max_tokens=128.",
-    "test": "tools/docs_examples/check_installation.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -5344,7 +5344,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed metrics.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5369,7 +5369,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs a two-example devset and validates the 50% baseline score.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5396,7 +5396,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs a two-example devset and validates the 50% baseline score.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5421,7 +5421,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed tools.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -5446,7 +5446,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs a two-step ReAct episode, a tool lookup and final submit, with observable structured history.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -5473,7 +5473,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs a two-step ReAct episode, a tool lookup and final submit, with observable structured history.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -5538,7 +5538,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Runs a two-step ReAct episode, a tool lookup and final submit, with observable structured history.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -5563,7 +5563,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Writes, reloads and validates zig-out/docs_getting_started.json.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5591,7 +5591,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "The example proves the deployment-relevant state round trip rather than Python object pickling.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -5618,7 +5618,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Constructs an Example with question/answer fields and verifies typed field access.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5685,7 +5685,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Builds a two-example trainset of report/summary examples.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5710,7 +5710,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Marks article as the single input key and verifies inputs/labels partitioning.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5737,7 +5737,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Verifies inputs() yields only the article key and the summary remains a label.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5877,7 +5877,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Runs validate_answer with case-insensitive comparison over a two-example devset, 2/2 correct.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5902,7 +5902,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "The combined context+answer check is the same typed metric shape; answer matching is demonstrated and context access uses the same record lookup.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -5927,7 +5927,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Runs the manual scoring loop over the devset calling the program per example.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5955,7 +5955,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Runs Evaluate with num_threads=1 over the devset and verifies score=100.0%.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -5984,7 +5984,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Defines the assessment signature with assessed_text/assessment_question inputs and runs it as the judge.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6011,7 +6011,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Runs the LLM-judged metric inside Evaluate: the judge answers yes and the score is 100%.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6038,7 +6038,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Trace-inspecting metrics receive the same optional trace parameter in Zig; hop extraction reads typed trace steps.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6065,7 +6065,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Bootstrap compile.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6099,7 +6099,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact saving.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -6129,7 +6129,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact loading.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6158,7 +6158,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Seeded randomness.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -6189,7 +6189,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -6234,7 +6234,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact saving.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6259,7 +6259,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact loading.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6488,7 +6488,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Explicit typed adapter selection.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -6518,7 +6518,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Native function calling.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -6546,7 +6546,7 @@
    "coverage": {
     "example": "examples/docs_adapters.zig",
     "note": "Adapter prompt formatting",
-    "test": "tools/docs_examples/check_adapters.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6571,7 +6571,7 @@
    "coverage": {
     "example": "examples/docs_adapters.zig",
     "note": "System message construction",
-    "test": "tools/docs_examples/check_adapters.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -6599,7 +6599,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Comptime-typed output fields.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6624,7 +6624,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Typed adapter selection.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6678,7 +6678,7 @@
    "coverage": {
     "example": "examples/docs_adapters.zig",
     "note": "Typed adapter.",
-    "test": "tools/docs_examples/check_adapters.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -6732,7 +6732,7 @@
    "coverage": {
     "example": "examples/docs_adapters.zig",
     "note": "Typed adapters.",
-    "test": "tools/docs_examples/check_adapters.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -7071,7 +7071,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Runs the direct 'Say this is a test!' call with temperature=0.7 and verifies the single completion verbatim.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7099,7 +7099,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Runs ChainOfThought on the castle question and matches the docs answer text exactly.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7148,7 +7148,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Demonstrates two models answering the same question with the exact per-model outputs from the docs.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -7195,7 +7195,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Verifies temperature=0.9 and max_tokens=3000 are recorded on the request.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -7220,7 +7220,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Sends rollout_id=1 with temperature=1.0 and verifies both are recorded on the request.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7247,7 +7247,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Runs Predict with rollout_id=5 and temperature=1.0 and verifies the answer plus recorded temperature.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -7274,7 +7274,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Runs the per-invocation config path and verifies the answer plus temperature reach the request.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -7299,7 +7299,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Makes three calls and verifies len(history)=3 with the recorded request keys.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7348,7 +7348,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Classifies a 429 rate-limit envelope as rate_limit and a context-length 400 as context_window_exceeded.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -7376,7 +7376,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Represented as typed provider configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -7403,7 +7403,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Custom LM extension point exists as the typed LM interface.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -7428,7 +7428,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Covered by the saving/loading example: typed JSON artifacts, no pickle.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -7609,7 +7609,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs declare/call/access for Predict sentiment classification and verifies true.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7656,7 +7656,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs ChainOfThought question answering with a generation configuration equivalent and verifies the answer.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7701,7 +7701,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Prints both reasoning and answer from the same ChainOfThought response.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7748,7 +7748,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs the math ChainOfThought probability example and verifies 0.0277776.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7796,7 +7796,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs the retrieval-augmented ChainOfThought module with deterministic local retrieval of the same Kinnairdy Castle evidence instead of the external ColBERT service, preserving module inputs and output while keeping CI offline.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -7846,7 +7846,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs class-based sentiment classification with Literal mapped to an exhaustive Zig enum and verifies positive with confidence 0.75.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -7893,7 +7893,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs the information-extraction module with the same title/headings/entities output. Python list[dict[str, str]] is represented as a typed Zig entity struct slice, an intentional type-safety improvement with the same data.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -7986,7 +7986,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs the custom Hop module composition loop through canonical module calls, four hops, note accumulation, and title deduplication.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8033,7 +8033,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Enables usage tracking through an explicit typed context and verifies usage attached to the returned prediction.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8058,7 +8058,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Reads getLMUsage from the returned prediction and verifies 200 prompt tokens across the two module LM calls.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8088,7 +8088,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Runs the multi-call usage-tracking program. DSPy 3.5.0 itself rejects the documented question, answer -> score signature because answer is both input and output, so the typed Zig input is named answer_text while the tracking behavior is proven.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -8137,7 +8137,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Repeats the same cached program call and proves first-call usage prompt_tokens=200, second-call cached usage prompt_tokens=0, and two cache hits.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -8165,7 +8165,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs the inline toxicity signature with instructions and verifies toxic=false for the docs comment.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8212,7 +8212,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs sentiment classification for the SST-2 sentence and verifies sentiment=true.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8259,7 +8259,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs ChainOfThought summarization for the same XSum document and verifies the deterministic summary.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8304,7 +8304,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Prints the reasoning produced by the same summarization call; the one-line docs fragment is covered by the surrounding executable row.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8354,7 +8354,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs class-based emotion classification with the documented Literal vocabulary mapped to an exhaustive Zig enum and verifies fear.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8404,7 +8404,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs citation faithfulness with context/text inputs, boolean output, nested evidence, and ChainOfThought reasoning; verifies faithfulness=false with evidence.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8455,7 +8455,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs the dog-image signature with a dszig.Image URL input and verifies Labrador Retriever without network media access.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8502,7 +8502,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs both custom output model and container-nested input/output model examples using typed Zig structs.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8532,7 +8532,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Represents the type-mismatch warning more strongly: Zig rejects incompatible input types at compile time, so a string cannot be passed to number: i64 at all. The valid integer call executes and the compile-time difference is printed explicitly.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8560,7 +8560,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "The Python warning-disable setting has no runtime counterpart because Zig input type safety is compile-time and cannot be accidentally disabled; the example prints this difference explicitly.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8589,7 +8589,7 @@
    "coverage": {
     "example": "examples/docs_signatures.zig",
     "note": "Runs required/optional output extraction and verifies default note, empty default tags, and null subtitle when the completion omits optional fields.",
-    "test": "tools/docs_examples/check_signatures.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8616,7 +8616,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Typed tool construction.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8643,7 +8643,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "ReAct with tools.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8675,7 +8675,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Typed ToolCalls fields.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8702,7 +8702,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Explicit typed argument schemas.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8729,7 +8729,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "ToolCalls extraction.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8759,7 +8759,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Native function calling.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -8786,7 +8786,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "No async coloring in Zig.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8814,7 +8814,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "No async coloring in Zig.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8839,7 +8839,7 @@
    "coverage": {
     "example": "examples/docs_tools.zig",
     "note": "Explicit typed tool descriptions.",
-    "test": "tools/docs_examples/check_tools.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8887,7 +8887,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -8918,7 +8918,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -8943,7 +8943,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed output.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -8968,7 +8968,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed input.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9057,7 +9057,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Runs two overlapping Predict invocations and verifies both typed answers.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -9084,7 +9084,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Runs double_the_number through a native concurrent job and verifies x=5 -> 10.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9113,7 +9113,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Calls the same tool synchronously and verifies result 10.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9143,7 +9143,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Runs a two-predictor ChainProgram and verifies the simplified answer.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -9172,7 +9172,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Cache hit behavior with usage dropping to zero.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -9288,7 +9288,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "No pickle in Zig cache.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9315,7 +9315,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed JSON cache values.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9362,7 +9362,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed JSON cache values.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9389,7 +9389,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Explicit typed cache construction.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9416,7 +9416,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Explicit typed cache limits.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9465,7 +9465,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Cache composition instead of global singleton.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9494,7 +9494,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed cache composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9524,7 +9524,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Cache hit behavior.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -9557,7 +9557,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed cache keying.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -9591,7 +9591,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -9646,7 +9646,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed history inputs.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -9720,7 +9720,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9778,7 +9778,7 @@
    "coverage": {
     "example": "examples/docs_adapters.zig",
     "note": "Typed adapters.",
-    "test": "tools/docs_examples/check_adapters.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -9805,7 +9805,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact saving.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -9854,7 +9854,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -9904,7 +9904,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed serving.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -9935,7 +9935,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Typed streaming.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -9980,7 +9980,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed HTTP.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10071,7 +10071,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10236,7 +10236,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed OTLP observability.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10263,7 +10263,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed tracing.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10288,7 +10288,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -10317,7 +10317,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -10346,7 +10346,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -10374,7 +10374,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed secrets.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10444,7 +10444,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -10473,7 +10473,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed decision fields.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -10502,7 +10502,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10527,7 +10527,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed construction.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -10692,7 +10692,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10721,7 +10721,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -10750,7 +10750,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -10775,7 +10775,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed HTTP.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -10803,7 +10803,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -11155,7 +11155,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -11180,7 +11180,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed time.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -11211,7 +11211,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Memory agent.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -11239,7 +11239,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed time.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -11289,7 +11289,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -11314,7 +11314,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed output.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -11361,7 +11361,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed history.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -11699,7 +11699,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -11726,7 +11726,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "BestOfN.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -11755,7 +11755,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -11782,7 +11782,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Refine.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -11814,7 +11814,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -11843,7 +11843,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -11896,7 +11896,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -11944,7 +11944,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -11969,7 +11969,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12062,7 +12062,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Compiles a ChainOfThought with BootstrapFewShot and one demo exactly as in the tutorial flow, using a deterministic offline example instead of the external GSM8K dataset/provider so CI can verify the save/load behavior.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -12087,7 +12087,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Saves compiled program state as JSON at zig-out/dspy_program/program.json and verifies artifact bytes plus metadata.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -12112,7 +12112,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Pickle state saving is intentionally unsupported by design: DSZig uses typed JSON artifacts and never executes pickle/cloudpickle code. This is a security improvement with the tradeoff that Python pickle artifacts are not interchangeable.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12140,7 +12140,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Recreates the same typed ChainOfThought program, loads JSON state, and verifies demo count/signature equality.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -12168,7 +12168,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Pickle state loading is intentionally unsupported for the same arbitrary-code-execution reason; JSON state load is proven instead.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12193,7 +12193,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Whole-program saving maps to a versioned immutable typed artifact. Zig architecture is compile-time rather than serialized Python code, so the artifact carries state and dependency metadata but not executable cloudpickle bytecode.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12221,7 +12221,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "Whole-program loading recreates the compile-time type and loads the immutable artifact, preserving demos/state without dynamic Python object deserialization.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12248,7 +12248,7 @@
    "coverage": {
     "example": "examples/docs_saving.zig",
     "note": "modules_to_serialize has no Zig counterpart because imports are compile-time dependencies, not pickled Python module references; the example states this explicitly.",
-    "test": "tools/docs_examples/check_saving.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12279,7 +12279,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Streams the answer field in exact chunks and verifies the final prediction.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -12304,7 +12304,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Streams the answer field in exact chunks and verifies the final prediction.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -12352,7 +12352,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Consumes both event kinds and verifies token count plus final answer.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -12406,7 +12406,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Runs a two-predictor module, streams answer and simplified_answer independently, and verifies final output.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -12459,7 +12459,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Runs a three-step ReAct episode with two tools, streams next_thought in every iteration through allow_reuse, and verifies the final answer.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -12493,7 +12493,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Runs duplicate answer listeners bound explicitly to predict1 and predict2 and verifies separate chunk counts plus final score.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -12540,7 +12540,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Streams custom tool and LM status messages, answer chunks, and final prediction.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -12577,7 +12577,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Streams custom tool and LM status messages, answer chunks, and final prediction.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -12630,7 +12630,7 @@
    "coverage": {
     "example": "examples/docs_async_streaming.zig",
     "note": "Runs the same stream synchronously and verifies identical chunks/final prediction.",
-    "test": "tools/docs_examples/check_async_streaming.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -12680,7 +12680,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -12731,7 +12731,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Agent module.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -12756,7 +12756,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12805,7 +12805,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Configuration is explicit typed Context.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -12833,7 +12833,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Dataset splitting is typed slice construction over embedded examples.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -12857,7 +12857,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Datapoint inspection is typed Example field access.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12883,7 +12883,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "The DOCS corpus dict maps to typed tool responses in the offline example.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -12907,7 +12907,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "search_wikipedia is a typed tool returning title lists.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -12934,7 +12934,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "The instructions + claim->titles:list[str] signature with a ReAct agent over both tools is demonstrated end-to-end.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -12958,7 +12958,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "react(claim=...) returns titles with the first verified.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -12984,7 +12984,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "top5_recall with strict-bootstrapping trace semantics is demonstrated at 100%.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13010,7 +13010,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "safe_react error recovery maps to typed Zig error handling at the call site.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13036,7 +13036,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "MIPROv2 compile with teacher_settings/prompt_model is demonstrated in the RAG tutorial example; the same typed options apply to agent programs.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13060,7 +13060,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "evaluate of the agent at 100% recall.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13084,7 +13084,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Optimized agent invocation follows the same compiled-artifact flow demonstrated in the multihop example.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13110,7 +13110,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "inspect_history maps to typed History inspection.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13136,7 +13136,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "optimized_react.save demonstrated as a versioned JSON artifact.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13163,7 +13163,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "Dataset construction is typed Example assembly.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -13190,7 +13190,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "preprocess with Audio construction and input marking demonstrated with a real WAV byte payload.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13220,7 +13220,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "SpokenQASignature with a dspy.Audio input field is demonstrated end-to-end \u2014 audio is a first-class typed signature field in Zig.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13247,7 +13247,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "Evaluate over the audio-input program at 100%.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13274,7 +13274,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "BootstrapFewShotWithRandomSearch compile is demonstrated in the cheatsheet example; the same optimizer applies to audio-input programs.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13302,7 +13302,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "prompt_model selection maps to typed optimizer configuration.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13329,7 +13329,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "Result grouping is plain Zig iteration.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13386,7 +13386,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -13436,7 +13436,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "Typed construction.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13485,7 +13485,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13511,7 +13511,7 @@
    "coverage": {
     "example": "examples/docs_audio.zig",
     "note": "Optimized invocation.",
-    "test": "tools/docs_examples/check_audio.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13561,7 +13561,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -13585,7 +13585,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed data.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13611,7 +13611,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed assembly.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13637,7 +13637,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed enums.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13687,7 +13687,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed copy.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13711,7 +13711,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Documentation row.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13738,7 +13738,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed options.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13784,7 +13784,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Classification invocation.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13808,7 +13808,7 @@
    "coverage": {
     "example": "examples/docs_evaluation_data.zig",
     "note": "Typed splitting.",
-    "test": "tools/docs_examples/check_evaluation_data.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -13834,7 +13834,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed metric.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13858,7 +13858,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Evaluation.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13950,7 +13950,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Optimized evaluation.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -13974,7 +13974,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Teacher evaluation.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14000,7 +14000,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Classification invocation.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14032,7 +14032,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -14059,7 +14059,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed secrets.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -14083,7 +14083,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed structs.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14107,7 +14107,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed data.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14131,7 +14131,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Seeded randomness.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14159,7 +14159,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14185,7 +14185,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "ReAct agent.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14212,7 +14212,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed secrets.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -14236,7 +14236,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Agent invocation.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14260,7 +14260,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed state.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14286,7 +14286,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed history.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14310,7 +14310,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed extraction.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14605,7 +14605,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed list extraction.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14632,7 +14632,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -14660,7 +14660,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Custom extraction metric.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14684,7 +14684,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Evaluation.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14710,7 +14710,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "MIPROv2 compile.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14734,7 +14734,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Optimized evaluation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14760,7 +14760,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed history.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14784,7 +14784,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed usage tracking.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14810,7 +14810,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact save/load.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14837,7 +14837,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -14886,7 +14886,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed access.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14914,7 +14914,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Custom module.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14938,7 +14938,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed construction.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -14964,7 +14964,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed metric.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -14988,7 +14988,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed logging.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15012,7 +15012,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15038,7 +15038,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "MIPROv2 compile.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15062,7 +15062,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed copy.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15110,7 +15110,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Evaluation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15134,7 +15134,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Versioned artifacts.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15158,7 +15158,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed logging.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15182,7 +15182,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Artifact loading.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15209,7 +15209,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed secret configuration.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -15235,7 +15235,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -15259,7 +15259,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed splitting.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15283,7 +15283,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed access.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15312,7 +15312,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15336,7 +15336,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Feedback metric.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15362,7 +15362,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed evaluation.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15388,7 +15388,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Feedback scores.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15415,7 +15415,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "GEPA compile.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15439,7 +15439,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed state.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15463,7 +15463,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Optimized evaluation.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15490,7 +15490,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed secrets.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -15516,7 +15516,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed HTTP.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -15540,7 +15540,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed splitting.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15564,7 +15564,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed output.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15595,7 +15595,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed enums.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15619,7 +15619,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed helpers.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15645,7 +15645,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15671,7 +15671,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed JSON.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15698,7 +15698,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "GEPA construction.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15722,7 +15722,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "GEPA compile.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15746,7 +15746,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed enumeration.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15770,7 +15770,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Optimized evaluation.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15794,7 +15794,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed artifact structure.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15821,7 +15821,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -15853,7 +15853,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15908,7 +15908,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Judge signatures.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15932,7 +15932,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed metrics.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -15958,7 +15958,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -15984,7 +15984,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Combined feedback.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16011,7 +16011,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "GEPA compile.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -16035,7 +16035,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed state.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16059,7 +16059,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Optimized evaluation.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16102,7 +16102,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed secrets.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -16126,7 +16126,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed structs.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16174,7 +16174,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed assembly.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16198,7 +16198,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed splitting.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16222,7 +16222,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed output.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16252,7 +16252,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed constants.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16279,7 +16279,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Custom module.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16309,7 +16309,7 @@
    "coverage": {
     "example": "examples/docs_gepa.zig",
     "note": "Feedback metric.",
-    "test": "tools/docs_examples/check_gepa.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16333,7 +16333,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed output.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16360,7 +16360,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed paths.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -16384,7 +16384,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed state.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16435,7 +16435,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed paths.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16465,7 +16465,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Native async.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -16489,7 +16489,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Typed paths.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16535,7 +16535,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed aggregation.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16559,7 +16559,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed records.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16583,7 +16583,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed records.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16607,7 +16607,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed copies.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16631,7 +16631,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed records.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16655,7 +16655,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed copies.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16679,7 +16679,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Documentation row.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16706,7 +16706,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -16757,7 +16757,7 @@
    "coverage": {
     "example": "examples/docs_modules.zig",
     "note": "Typed composition.",
-    "test": "tools/docs_examples/check_modules.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16783,7 +16783,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed history.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16810,7 +16810,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -16859,7 +16859,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed Example access.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -16885,7 +16885,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "CoT invocation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16911,7 +16911,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Evaluation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16937,7 +16937,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "MIPROv2 compile.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16961,7 +16961,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Optimized evaluation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -16987,7 +16987,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Typed history.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17014,7 +17014,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "LM configuration is explicit typed Context construction.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -17038,7 +17038,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "orjson file loading maps to embedded typed Examples in the offline example.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17088,7 +17088,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "Dataset splitting is typed slice construction.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -17112,7 +17112,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "Datapoint inspection through typed Example field access.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17136,7 +17136,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "The search function over a corpus maps to the typed in-memory retriever interface.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17164,7 +17164,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "The tutorial Hop module composes retrieval with query generation; the same composition pattern is demonstrated with the typed MultiHop module (claim/notes signature details differ, composition semantics identical).",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17190,7 +17190,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "The recall metric with strict bootstrapping behavior at trace != null is demonstrated.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17214,7 +17214,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "evaluate(Hop()) baseline at 80.0%.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17240,7 +17240,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "prompt_model/teacher_settings dict maps to typed TeacherSettings and MIPROv2 typed options; MIPROv2 compile is demonstrated in the RAG tutorial example.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17264,7 +17264,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "evaluate(optimized) after compile at 80.0%.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17288,7 +17288,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "The optimized program runs through the compiled artifact flow.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17314,7 +17314,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "inspect_history maps to typed History inspection.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17338,7 +17338,7 @@
    "coverage": {
     "example": "examples/docs_multihop.zig",
     "note": "optimized.save demonstrated as a versioned JSON artifact.",
-    "test": "tools/docs_examples/check_multihop.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17365,7 +17365,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "LM configuration is explicit typed Context construction rather than process-global dspy.configure.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -17391,7 +17391,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Runs the zero-shot Predict question-to-response call and verifies the answer.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17417,7 +17417,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "inspect_history is a process-global print hook in Python; Zig exposes the typed History struct \u2014 demonstrated with calls=2.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17443,7 +17443,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Runs the zero-shot ChainOfThought and verifies the answer.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17470,7 +17470,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Dataset rows are embedded typed Examples rather than orjson file loading; the parsing semantics are identical.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17494,7 +17494,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Datapoint inspection verifies the first question text.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17520,7 +17520,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Examples are constructed with question marked as the input key, matching with_inputs('question').",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17544,7 +17544,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "The train/dev split is demonstrated with train=3 dev=2.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17571,7 +17571,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "SemanticF1 judges a correct answer at score 1.0 through the same recall/precision judge completions.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17597,7 +17597,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Same typed-history representation as the earlier inspect_history row.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17623,7 +17623,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "The evaluator is constructed once and reused across baseline and optimized evaluation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17694,7 +17694,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Document truncation at max_characters is demonstrated verbatim.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": true,
@@ -17721,7 +17721,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "The RAG module class composes Retrieve plus ChainOfThought exactly as the tutorial.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17745,7 +17745,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Instantiating and calling RAG() is demonstrated through the baseline evaluation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17771,7 +17771,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Same typed-history representation.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17795,7 +17795,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "evaluate(RAG()) baseline is demonstrated at 80.0%.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17821,7 +17821,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "MIPROv2 compiles the RAG program offline with typed options (num_candidates, trials, minibatch) and the optimized program evaluates end-to-end.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17845,7 +17845,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "The baseline question run is part of the evaluation demonstration.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17869,7 +17869,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "The optimized program runs after compile in the same flow.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17893,7 +17893,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "evaluate(optimized_rag) is demonstrated at 80.0%.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17917,7 +17917,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "Cost summation over lm.history is Python-dict bookkeeping; Zig exposes typed usage tracking with prompt-token accounting as demonstrated in the modules example.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -17941,7 +17941,7 @@
    "coverage": {
     "example": "examples/docs_rag.zig",
     "note": "The optimized program saves to a versioned JSON artifact, verified by byte length.",
-    "test": "tools/docs_examples/check_rag.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -17968,7 +17968,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -17992,7 +17992,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed JSON.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -18020,7 +18020,7 @@
    "coverage": {
     "example": "examples/docs_cheatsheet.zig",
     "note": "Seeded randomness.",
-    "test": "tools/docs_examples/check_cheatsheet.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -18044,7 +18044,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Retrieval tools.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -18073,7 +18073,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed instructions.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -18168,7 +18168,7 @@
    "coverage": {
     "example": "examples/docs_language_models.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_language_models.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -18200,7 +18200,7 @@
    "coverage": {
     "example": "examples/docs_getting_started.zig",
     "note": "Typed signatures.",
-    "test": "tools/docs_examples/check_getting_started.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -18255,7 +18255,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Judge signatures.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -18279,7 +18279,7 @@
    "coverage": {
     "example": "examples/docs_metrics.zig",
     "note": "Typed metrics.",
-    "test": "tools/docs_examples/check_metrics.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -18374,7 +18374,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed configuration.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": true,
@@ -18425,7 +18425,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed parsing.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -18478,7 +18478,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Custom agent module.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -18502,7 +18502,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Agent invocation.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,
@@ -18528,7 +18528,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Typed state.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -18552,7 +18552,7 @@
    "coverage": {
     "example": "examples/docs_agents.zig",
     "note": "Compile flow.",
-    "test": "tools/docs_examples/check_agents.py"
+    "test": "tools/docs_examples/check.py"
    },
    "coverage_status": "mapped",
    "external_dependency": false,

@@ -1,0 +1,228 @@
+{
+ "adapters": {
+  "lines": [
+   "adapter-format: messages=4 demo=true question=true",
+   "system-message: role=system fields=true/true",
+   "summary: adapter-format=ok system-message=ok"
+  ]
+ },
+ "agents": {
+  "lines": [
+   "react-agent: titles=2 first='David Gregory (physician)'",
+   "evaluate: recall=100.0%",
+   "save: bytes=",
+   "summary: react-agent=ok recall-metric=ok evaluate=ok save=ok"
+  ]
+ },
+ "async_streaming": {
+  "lines": [
+   "asyncify: capacity=2 answers='To get to the other side of the kitchen.' / 'To get to the other side of the kitchen.'",
+   "custom-async-module: Because it was hungry.",
+   "async-tool: x=5 result=10",
+   "sync-tool-conversion: result=10",
+   "streamify-token: field=answer text='To get' last=false",
+   "streamify-final: tokens=4 answer='To get to the other side of the frying pan!'",
+   "sync-stream-final: tokens=4 answer='To get to the other side of the frying pan!'",
+   "react-stream-thought-final: ' birth year.'",
+   "react-stream-thought-final: ' 2009 sports news.'",
+   "react-stream-thought-final: ' with the 2009 sports news.'",
+   "react-stream-final: thought_chunks=6 answer='Usane Bolt broke the world record in the 100m race.'",
+   "duplicate-stream-token: predictor=predict2 field=answer text='I'm ready'",
+   "duplicate-stream-final: predict1_tokens=4 predict2_tokens=3 score='N/A'",
+   "multi-stream-token: field=simplified_answer text='To reach'",
+   "multi-stream-final: answer_tokens=4 simplified_tokens=4 final='To reach the other side of the recipe!'",
+   "status-stream: Calling Tool double_the_number with x=3...",
+   "status-stream: Tool finished with output: 6!",
+   "status-stream-final: statuses=4 tokens=4 answer='To get to the other side of the frying pan!'",
+   "streaming-response: frames=7 bytes=1351 done=true final='To get to the other side of the frying pan!' prefix='data: {\"chunk\":\"'",
+   "summary: asyncify=ok custom-module=ok tool=ok syncify=ok streamify=ok multi-field-streaming=ok react-reuse-streaming=ok duplicate-field-streaming=ok apply-sync-streaming=ok status-streaming=ok streaming-response=ok"
+  ]
+ },
+ "audio": {
+  "lines": [
+   "audio-input: format='wav'",
+   "spoken-qa: answer='Paris'",
+   "evaluate: baseline=100.0%",
+   "summary: audio-input=ok spoken-qa=ok evaluate=ok"
+  ]
+ },
+ "cheatsheet": {
+  "lines": [
+   "fresh-outputs: answer='2'",
+   "signature: answer='Blue'",
+   "chain-of-thought: answer='Blue'",
+   "react: answer='Blue'",
+   "custom-metric: parse_integer_answer('42...')=42 'no digits'=false",
+   "evaluate: score=100.0%",
+   "labeled-few-shot: answer='Blue' demos=1",
+   "save-load: bytes=",
+   "refine: answer='Blue'",
+   "best-of-n: answer='Blue'",
+   "bootstrap-few-shot: bootstrapped=1 errors=0",
+   "bootstrap-teacher-settings: bootstrapped=1",
+   "bootstrap-explicit-teacher: bootstrapped=1",
+   "bootstrap-random-search: candidates=5 best_score=100.0",
+   "copro: candidates=2 best_score=100.0",
+   "bootstrap-optuna: trials=2 demos=1",
+   "simba: scores=2",
+   "ensemble: answer='Blue'",
+   "parallel: completed=2/2",
+   "summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok"
+  ]
+ },
+ "evaluation_data": {
+  "lines": [
+   "example: question='This is a question?' answer='This is an answer.'",
+   "trainset: examples=2 first_report='LONG REPORT 1'",
+   "with-inputs: inputs=1 first_input='article' labels=1",
+   "summary: example=ok trainset=ok with-inputs=ok"
+  ]
+ },
+ "gepa": {
+  "lines": [
+   "gepa-advanced: candidates=2 proposer=custom max_chars=2000 selector=custom",
+   "gepa-select-all: candidates=2",
+   "summary: custom-proposer=ok max-chars=ok skills=ok custom-selector=ok select-all=ok"
+  ]
+ },
+ "getting_started": {
+  "lines": [
+   "first-program: Silent code unfolds\nLogic threads through hidden paths\nBugs bloom, then resolve",
+   "expanded-signature: Books whisper in hush",
+   "extra-output: Where the Pages Breathe / Books whisper in hush",
+   "typed-input: Dusty hush of books",
+   "typed-list: 3 haikus / Sun on sandy toes,",
+   "class-signature: Fog drifts over waves,",
+   "chain-of-thought: Fog curls over waves",
+   "reasoning: Bodega Bay in autumn evokes fog, waves, gulls, and a quiet mysterious mood.",
+   "composing-modules: 3 candidates, selected 1: Fog drifts over waves,",
+   "react-and-tools: Redwood shadows breathe\nfog braids through ancient green halls\nquiet roots hold time",
+   "metrics: baseline 50.0%",
+   "gepa-optimization: 0.0% -> 100.0% (2 candidates)",
+   "save-load: zig-out/docs_getting_started.json",
+   "summary: predict=ok expanded=ok typed=ok class=ok cot=ok metrics=ok save-load=ok"
+  ],
+  "artifact": {
+   "path": "zig-out/docs_getting_started.json",
+   "keys": [
+    "predict",
+    "metadata.dependency_versions.dspy=3.5.0"
+   ],
+   "contains": "subject"
+  }
+ },
+ "installation": {
+  "lines": [
+   "direct-lm: 1 completion(s), first=The capital of France is Paris.",
+   "explicit-config: temperature=0.0, max_tokens=128, answer=The capital of France is Paris.",
+   "summary: direct-lm=ok explicit-config=ok generation-options=ok"
+  ]
+ },
+ "language_models": {
+  "lines": [
+   "direct-call: 'This is a test!'",
+   "history: calls=3 keys=messages,options,tools,decision messages_len=1",
+   "module-answer: 'The castle David Gregory inherited has 7 floors.'",
+   "multi-lm: GPT-4o-mini='Cannot be determined with the information provided.' GPT-3.5-turbo='The castle David Gregory inherited has 7 floors.'",
+   "generation-config: temperature=0.9 max_tokens=3000",
+   "rollout: recorded=true temperature=1",
+   "module-config: answer='53' temperature=1",
+   "lm-error: kind=rate_limit",
+   "lm-error-context: kind=context_window_exceeded",
+   "summary: direct-call=ok history=ok module=ok multi-lm=ok generation-config=ok rollout=ok module-config=ok lm-error=ok"
+  ]
+ },
+ "metrics": {
+  "lines": [
+   "custom-metric: correct=2/2",
+   "evaluate: score=100.0%",
+   "llm-judged-metric: score=100.0%",
+   "summary: custom-metric=ok evaluate=ok llm-judged-metric=ok"
+  ]
+ },
+ "modules": {
+  "lines": [
+   "predict-module: true",
+   "cot-module-answer: One great thing about the ColBERT retrieval model is its superior efficiency and effectiveness compared to other models.",
+   "cot-module-reasoning: ColBERT combines efficient retrieval with strong effectiveness.",
+   "math-module: 0.0277776",
+   "rag-module: Kinnairdy Castle",
+   "classification-module: positive confidence=0.75",
+   "extraction-module: Apple Unveils iPhone 14 headings=3 entities=3 first=Apple Inc./Organization",
+   "custom-hop-module: notes=4 titles=1 first_title=Stephen Curry",
+   "usage-tracking: output=correct usage-attached=true prompt_tokens=200",
+   "usage-tracking-note: represented with explicit typed UsageTracker totals; the docs' answer->answer signature is rejected by DSPy itself as duplicate input/output",
+   "cache-usage: first_prompt_tokens=200 second_prompt_tokens=0 cache_hits=2 output=correct",
+   "summary: predict=ok cot=ok math=ok rag=ok classification=ok extraction=ok custom-module=ok usage-represented=ok"
+  ]
+ },
+ "multihop": {
+  "lines": [
+   "hop-module: answer='Paris'",
+   "evaluate: baseline=80.0%",
+   "compile: bootstrapped=4 optimized=80.0%",
+   "save: bytes=",
+   "summary: hop-module=ok evaluate=ok compile=ok save=ok"
+  ]
+ },
+ "rag": {
+  "lines": [
+   "zeroshot-predict: response='Paris'",
+   "zeroshot-cot: response='Paris'",
+   "inspect-history: calls=2",
+   "dataset: train=3 dev=2 first_question='What is the capital of France?'",
+   "semantic-f1: score=1",
+   "truncation: max_characters=10 result='Paris is t'",
+   "rag-module: baseline=80.0%",
+   "mipro: candidates=1 optimized=80.0%",
+   "save: bytes=",
+   "summary: zeroshot=ok inspect-history=ok dataset=ok semantic-f1=ok truncation=ok rag-module=ok mipro=ok save=ok"
+  ]
+ },
+ "saving": {
+  "lines": [
+   "compile-for-saving: demos=1 bootstrapped=1",
+   "state-json-save: zig-out/dspy_program/program.json bytes=805",
+   "state-json-load: demos_equal=true signature_equal=true loaded_demos=1",
+   "state-pickle: represented as unsupported-by-design; Zig uses typed JSON state and never executes pickle/cloudpickle code",
+   "whole-program-save-load: immutable-artifact bytes=805 demos=1",
+   "whole-program-difference: Zig architecture is compile-time typed, so the versioned artifact carries state/metadata while the loader is the same type; no cloudpickle code execution is needed",
+   "modules-to-serialize: not applicable in Zig; imported modules are compile-time dependencies rather than pickled Python module references",
+   "summary: compile=ok state-json=ok state-load=ok pickle-safety=ok whole-program=ok immutable-versioning=ok"
+  ],
+  "artifact": {
+   "path": "zig-out/dspy_program/program.json",
+   "keys": [
+    "predict",
+    "metadata"
+   ]
+  }
+ },
+ "signatures": {
+  "lines": [
+   "toxicity: false",
+   "sentiment: true",
+   "summary: The 21-year-old Lee made seven appearances and scored one goal for West Ham last season.",
+   "reasoning: We need to highlight Lee's performance, loan spells, and undisclosed contract length.",
+   "emotion: fear",
+   "faithfulness: false evidence=1",
+   "dog-image: Labrador Retriever",
+   "custom-type: answer text 0.875",
+   "nested-custom-type: 0.875",
+   "type-checking: comptime input number=42 result=42",
+   "type-mismatch-warning: represented by compile-time rejection; Zig cannot pass a string to number: i64",
+   "disable-type-warning: not applicable; compile-time type safety cannot be disabled accidentally",
+   "optional-defaults: title='Example Title' note='No note' tags=0 subtitle=<null>",
+   "summary: inline=ok sentiment=ok summarization=ok reasoning=ok class=ok citation=ok image=ok custom-types=ok type-safety=ok optional-defaults=ok"
+  ]
+ },
+ "tools": {
+  "lines": [
+   "tool: name='search_docs' results=2 first='DSPy is a framework for programming language models.'",
+   "react-tools: answer='A framework for programming language models'",
+   "native-function-calling: enabled=true answer='Native function calling support'",
+   "tool-calls: count=1 first='search_docs'",
+   "summary: tool=ok react-tools=ok native-function-calling=ok tool-calls=ok"
+  ]
+ }
+}

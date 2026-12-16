@@ -4,9 +4,8 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 
-var workspace_buffer: [2 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 const Sentiment = dszig.Signature(struct {
     pub const Input = struct { sentence: []const u8 };
@@ -117,15 +116,14 @@ fn promptTokens(arena: std.mem.Allocator, usage_value: ?dszig.usage_tracker.Grap
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [16384]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     var basic_model: dszig.lm.ScriptedLM = .{ .responses = &.{
         "<sentiment>\ntrue\n</sentiment>",
         "<plan>\nColBERT combines efficient retrieval with strong effectiveness.\n</plan>\n\n<answer>\nOne great thing about the ColBERT retrieval model is its superior efficiency and effectiveness compared to other models.\n</answer>",
     } };
-    const basic_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = basic_model.lm() };
+    const basic_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = basic_model.lm() };
     var classify_predict: dszig.Predict(Sentiment) = .{};
     const basic = try dszig.call(&classify_predict, basic_ctx, .{ .sentence = "it's a charming and often affecting journey." });
     try out.print("predict-module: {}\n", .{basic.fields().sentiment});
@@ -135,20 +133,20 @@ pub fn main(init: std.process.Init) !void {
     try out.print("cot-module-reasoning: {s}\n", .{if (cot.fields().reasoning) |r| r.content else ""});
 
     var math_model: dszig.lm.ScriptedLM = .{ .responses = &.{"<plan>\nOnly (1, 1) among 36 outcomes sums to two.\n</plan>\n\n<answer>\n0.0277776\n</answer>"} };
-    const math_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = math_model.lm() };
+    const math_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = math_model.lm() };
     var math: dszig.ChainOfThought(MathQA) = .{};
     const math_result = try dszig.call(&math, math_ctx, .{ .question = "Two dice are tossed. What is the probability that the sum equals two?" });
     try out.print("math-module: {d:.7}\n", .{math_result.fields().answer});
 
     var rag_model: dszig.lm.ScriptedLM = .{ .responses = &.{"<plan>\nThe context says David Gregory inherited Kinnairdy Castle.\n</plan>\n\n<response>\nKinnairdy Castle\n</response>"} };
-    const rag_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = rag_model.lm() };
+    const rag_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = rag_model.lm() };
     var rag: dszig.ChainOfThought(RAG) = .{};
     const question = "What's the name of the castle that David Gregory inherited?";
     const rag_result = try dszig.call(&rag, rag_ctx, .{ .context = try searchStatic(arena, question, 3), .question = question });
     try out.print("rag-module: {s}\n", .{rag_result.fields().response});
 
     var class_model: dszig.lm.ScriptedLM = .{ .responses = &.{"<sentiment>\npositive\n</sentiment>\n\n<confidence>\n0.75\n</confidence>"} };
-    const class_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = class_model.lm() };
+    const class_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = class_model.lm() };
     var classify_class: dszig.Predict(Classify) = .{};
     const class_result = try dszig.call(&classify_class, class_ctx, .{ .sentence = "This book was super fun to read, though not the last chapter." });
     try out.print("classification-module: {s} confidence={d:.2}\n", .{ @tagName(class_result.fields().sentiment), class_result.fields().confidence });
@@ -156,7 +154,7 @@ pub fn main(init: std.process.Init) !void {
     var extract_model: dszig.lm.ScriptedLM = .{ .responses = &.{
         "<title>\nApple Unveils iPhone 14\n</title>\n\n<headings><item>Introduction</item><item>Key Features</item><item>CEO's Statement</item></headings>\n\n<entities_and_metadata><item><entity>Apple Inc.</entity><type>Organization</type></item><item><entity>iPhone 14</entity><type>Product</type></item><item><entity>Tim Cook</entity><type>Person</type></item></entities_and_metadata>",
     } };
-    const extract_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = extract_model.lm() };
+    const extract_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = extract_model.lm() };
     var extractor: dszig.Predict(ExtractEntities) = .{};
     const extracted = try dszig.call(&extractor, extract_ctx, .{ .text = "Apple Inc. announced its latest iPhone 14 today. The CEO, Tim Cook, highlighted its new features in a press release." });
     try out.print("extraction-module: {s} headings={d} entities={d} first={s}/{s}\n", .{
@@ -177,7 +175,7 @@ pub fn main(init: std.process.Init) !void {
         "<plan>\nFinish the evidence loop.\n</plan>\n\n<query>\nStephen Curry three pointers total\n</query>",
         "<plan>\nFinish with the canonical title.\n</plan>\n\n<new_notes><item>The claim is supported by the record.</item></new_notes>\n\n<titles><item>Stephen Curry</item></titles>",
     } };
-    const hop_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = hop_model.lm() };
+    const hop_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = hop_model.lm() };
     var hop: Hop = .{};
     const hop_result = try dszig.call(&hop, hop_ctx, .{ .claim = "Stephen Curry is the best 3 pointer shooter ever in the human history" });
     try out.print("custom-hop-module: notes={d} titles={d} first_title={s}\n", .{ hop_result.fields().notes.len, hop_result.fields().titles.len, hop_result.fields().titles[0] });
@@ -194,7 +192,7 @@ pub fn main(init: std.process.Init) !void {
     var storage: dszig.usage_tracker.Storage = .{ .arena = arena, .io = init.io };
     var cached_usage_lm: dszig.CachedLM = .{ .gpa = init.gpa, .inner = usage_model.lm() };
     defer cached_usage_lm.deinit();
-    var usage_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = cached_usage_lm.lm() };
+    var usage_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = cached_usage_lm.lm() };
     usage_ctx.track_usage = .{ .storage = &storage, .limits = .{ .models = 2, .entries = 8 } };
     var usage_program: UsageProgram = .{};
     const usage_output = try dszig.call(&usage_program, usage_ctx, .{ .question = "What is the capital of France?" });

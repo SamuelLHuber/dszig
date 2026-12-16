@@ -4,10 +4,8 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
-
-var workspace_buffer: [2 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 // Tutorial: class SpokenQASignature with passage_audio: dspy.Audio input.
 const SpokenQA = dszig.Signature(struct {
@@ -16,24 +14,10 @@ const SpokenQA = dszig.Signature(struct {
     pub const Output = struct { answer: []const u8 };
 });
 
-fn makeExample(arena: Allocator, question: []const u8, answer: []const u8) !dszig.Example {
-    var record: dszig.value.Record = .empty;
-    try record.put(arena, "question", .{ .string = question });
-    try record.put(arena, "answer", .{ .string = answer });
-    return .{ .record = record, .input_keys = &.{"question"} };
-}
-
-fn exactishMetric(_: Allocator, example: *const dszig.Example, prediction: ?*const dszig.optimize.RecordPrediction, _: ?*const dszig.Trace) dszig.value.ParseError!f64 {
-    const pred = prediction orelse return 0;
-    const got = (pred.get("answer") orelse return 0).string;
-    return if (std.mem.indexOf(u8, got, example.record.get("answer").?.string) != null) 1 else 0;
-}
-
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [4096]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     // --- Audio construction (tutorial preprocess: dspy.Audio.from_array/bytes) --------
     // Minimal valid WAV: 44-byte header plus a few PCM frames.
@@ -44,7 +28,7 @@ pub fn main(init: std.process.Init) !void {
     // --- Spoken QA signature with audio input ------------------------------------------
     {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>\nParis\n</answer>"} };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const program: dszig.Predict(SpokenQA) = .{};
         const output = try program.forward(ctx, .{ .passage_audio = audio, .question = "What city is mentioned?" });
         try out.print("spoken-qa: answer='{s}'\n", .{output.answer});
@@ -53,7 +37,7 @@ pub fn main(init: std.process.Init) !void {
     // --- Evaluation + optimization over audio inputs --------------------------------------
     {
         const devset = try arena.alloc(dszig.Example, 1);
-        devset[0] = try makeExample(arena, "What city is mentioned?", "Paris");
+        devset[0] = try common.example2("question", "answer", arena, "What city is mentioned?", "Paris");
         try devset[0].record.put(arena, "passage_audio", try audio.toValue(arena));
         devset[0].input_keys = &.{ "passage_audio", "question" };
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{
@@ -61,9 +45,9 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nParis\n</answer>",
             "<answer>\nParis\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         var program: dszig.Predict(SpokenQA) = .{};
-        const baseline = try dszig.optimize.evaluate(dszig.Predict(SpokenQA), ctx, &program, devset, exactishMetric, 1);
+        const baseline = try dszig.optimize.evaluate(dszig.Predict(SpokenQA), ctx, &program, devset, common.answerMetric, 1);
         try out.print("evaluate: baseline={d:.1}%\n", .{baseline.score});
     }
 

@@ -4,9 +4,8 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 
-var workspace_buffer: [2 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 const QA = dszig.Signature(struct {
     pub const Input = struct { question: []const u8 };
@@ -15,9 +14,8 @@ const QA = dszig.Signature(struct {
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     // --- Calling the LM directly ------------------------------------------
     // Docs: lm("Say this is a test!", temperature=0.7) => ['This is a test!']
@@ -49,7 +47,7 @@ pub fn main(init: std.process.Init) !void {
     {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<plan>\nUse the reference statement directly.\n</plan>\n\n<answer>\nThe castle David Gregory inherited has 7 floors.\n</answer>"} };
         const program: dszig.ChainOfThought(QA) = .{};
-        const ctx: dszig.Context = .{ .workspace = &workspace, .arena = arena, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .workspace = &common.workspace, .arena = arena, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const response = try program.forward(ctx, .{ .question = "How many floors are in the castle David Gregory inherited?" });
         try out.print("module-answer: '{s}'\n", .{response.answer});
     }
@@ -63,7 +61,7 @@ pub fn main(init: std.process.Init) !void {
         var first: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>Cannot be determined with the information provided.</answer>"} };
         var second: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>The castle David Gregory inherited has 7 floors.</answer>"} };
         const program: dszig.Predict(QA) = .{};
-        const base: dszig.Context = .{ .workspace = &workspace, .arena = arena, .lm = first.lm(), .adapter = .xml, .json_fallback = false };
+        const base: dszig.Context = .{ .workspace = &common.workspace, .arena = arena, .lm = first.lm(), .adapter = .xml, .json_fallback = false };
         const r1 = try program.forward(base, .{ .question = "How many floors?" });
         var scoped = base;
         scoped.lm = second.lm();
@@ -107,7 +105,7 @@ pub fn main(init: std.process.Init) !void {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>53</answer>"} };
         const program: dszig.Predict(QA) = .{};
         const ctx: dszig.Context = .{
-            .workspace = &workspace,
+            .workspace = &common.workspace,
             .arena = arena,
             .lm = model.lm(),
             .adapter = .xml,

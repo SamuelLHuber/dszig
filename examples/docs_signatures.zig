@@ -6,9 +6,8 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 
-var workspace_buffer: [1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 const Toxicity = dszig.Signature(struct {
     pub const instructions = "Mark as 'toxic' if the comment includes insults, harassment, or sarcastic derogatory remarks.";
@@ -104,12 +103,11 @@ const responses = [_][]const u8{
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     var model: dszig.lm.ScriptedLM = .{ .responses = &responses };
-    const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm() };
+    const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm() };
 
     var toxicity_predict: dszig.Predict(Toxicity) = .{};
     const toxicity = try dszig.call(&toxicity_predict, ctx, .{ .comment = "you are beautiful." });

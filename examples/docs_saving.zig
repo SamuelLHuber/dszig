@@ -4,10 +4,8 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
-
-var workspace_buffer: [1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 const QA = dszig.Signature(struct {
     pub const Input = struct { question: []const u8 };
@@ -20,18 +18,10 @@ fn exactMetric(_: Allocator, example: *const dszig.Example, prediction: ?*const 
     return if (got == .string and std.mem.eql(u8, got.string, example.record.get("answer").?.string)) 1 else 0;
 }
 
-fn makeExample(arena: Allocator, question: []const u8, answer: []const u8) !dszig.Example {
-    var record: dszig.value.Record = .empty;
-    try record.put(arena, "question", .{ .string = question });
-    try record.put(arena, "answer", .{ .string = answer });
-    return .{ .record = record, .input_keys = &.{"question"} };
-}
-
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     var model: dszig.lm.ScriptedLM = .{ .responses = &.{
         "<plan>\nTwo plus two is four.\n</plan>\n\n<answer>\n4\n</answer>",
@@ -39,9 +29,9 @@ pub fn main(init: std.process.Init) !void {
         "<plan>\nTwo plus two is four.\n</plan>\n\n<answer>\n4\n</answer>",
         "<plan>\nTwo plus two is four.\n</plan>\n\n<answer>\n4\n</answer>",
     } };
-    const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm() };
+    const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm() };
     const trainset = try arena.alloc(dszig.Example, 1);
-    trainset[0] = try makeExample(arena, "What is 2+2?", "4");
+    trainset[0] = try common.example2("question", "answer", arena, "What is 2+2?", "4");
 
     const student: dszig.ChainOfThought(QA) = .{};
     var optimizer: dszig.BootstrapFewShot = .{ .metric = exactMetric, .max_bootstrapped_demos = 1, .max_labeled_demos = 1 };

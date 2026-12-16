@@ -4,13 +4,13 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [4096]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     // --- dspy.Example construction and field access ---------------------------
     // Docs: qa_pair = dspy.Example(question="This is a question?", answer="This is an answer.")

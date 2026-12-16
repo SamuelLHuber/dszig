@@ -5,9 +5,8 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 
-var workspace_buffer: [1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 const rules = [_]dszig.lm.KeywordLM.Rule{
     .{ .scope = .any, .needle = "capital of France", .response = "The capital of France is Paris." },
@@ -15,9 +14,8 @@ const rules = [_]dszig.lm.KeywordLM.Rule{
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [4096]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     var model: dszig.lm.KeywordLM = .{ .rules = &rules, .default = "No answer." };
     const lm = model.lm();
@@ -33,7 +31,7 @@ pub fn main(init: std.process.Init) !void {
     // generation options it uses; there is no mutable process-global default.
     const ctx: dszig.Context = .{
         .arena = arena,
-        .workspace = &workspace,
+        .workspace = &common.workspace,
         .lm = lm,
         .lm_options = .{ .temperature = 0.0, .max_tokens = 128 },
     };

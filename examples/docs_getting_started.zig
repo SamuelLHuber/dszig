@@ -9,10 +9,9 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
 
-var workspace_buffer: [4 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 const SubjectHaiku = dszig.Signature(struct {
     pub const Input = struct { subject: []const u8 };
@@ -158,16 +157,15 @@ fn metric(_: Allocator, example: *const dszig.Example, prediction: ?*const dszig
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     const artifact_dir = try std.Io.Dir.cwd().createDirPathOpen(init.io, "zig-out", .{});
     artifact_dir.close(init.io);
     var model: dszig.lm.KeywordLM = .{ .rules = &rules, .default = "<haiku>\nNo idea.\n</haiku>" };
     const ctx: dszig.Context = .{
         .arena = arena,
-        .workspace = &workspace,
+        .workspace = &common.workspace,
         .lm = model.lm(),
     };
 
@@ -220,7 +218,7 @@ pub fn main(init: std.process.Init) !void {
     } };
     const react_ctx: dszig.Context = .{
         .arena = arena,
-        .workspace = &workspace,
+        .workspace = &common.workspace,
         .lm = react_lm.lm(),
     };
     var react_agent = try dszig.ReAct(MoodHaiku, &.{wiki_tool}).init(arena);
@@ -238,7 +236,7 @@ pub fn main(init: std.process.Init) !void {
     var gepa_model: dszig.lm.KeywordLM = .{ .rules = &gepa_rules, .default = "<haiku>\nNo idea.\n</haiku>" };
     const gepa_ctx: dszig.Context = .{
         .arena = arena,
-        .workspace = &workspace,
+        .workspace = &common.workspace,
         .lm = gepa_model.lm(),
     };
     const gepa_train = try arena.alloc(dszig.Example, 1);

@@ -4,10 +4,9 @@
 
 const std = @import("std");
 const dszig = @import("dszig");
+const common = @import("docs_common.zig");
 const Allocator = std.mem.Allocator;
 
-var workspace_buffer: [4 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
 
 // Tutorial: signature = dspy.Signature("claim -> titles: list[str]", instructions)
 const ClaimTitles = dszig.Signature(struct {
@@ -74,16 +73,15 @@ fn makeExample(arena: Allocator, claim: []const u8, titles: []const []const u8) 
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [4096]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     // --- ReAct agent over the titles signature -------------------------------------
     // Tutorial: react = dspy.ReAct(signature, tools=[search_wikipedia, lookup_wikipedia])
     const react_text = "<next_thought>\nSearch Wikipedia for David Gregory.\n</next_thought>\n<tool_calls>\n{\"tool_calls\":[{\"name\":\"search_wikipedia\",\"args\":{\"query\":\"David Gregory\"}}]}\n</tool_calls>";
     const react_finish = "<next_thought>\nThe search found the relevant title; submit.\n</next_thought>\n<tool_calls>\n{\"tool_calls\":[{\"name\":\"submit\",\"args\":{\"titles\":[\"David Gregory (physician)\",\"Gregory tradition\"]}}]}\n</tool_calls>";
     var model: dszig.lm.ScriptedLM = .{ .responses = &.{ react_text, react_finish } };
-    const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm() };
+    const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm() };
     var agent = try dszig.ReAct(ClaimTitles, &.{ search_tool, lookup_tool }).init(arena);
     agent.max_iters = 3;
     const output = try agent.forward(ctx, .{ .claim = "David Gregory was born in 1625." });
@@ -94,7 +92,7 @@ pub fn main(init: std.process.Init) !void {
         const devset = try arena.alloc(dszig.Example, 1);
         devset[0] = try makeExample(arena, "David Gregory was born in 1625.", &.{"David Gregory (physician)"});
         var eval_model: dszig.lm.ScriptedLM = .{ .responses = &.{ react_text, react_finish } };
-        const eval_ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = eval_model.lm() };
+        const eval_ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = eval_model.lm() };
         const result = try dszig.optimize.evaluate(@TypeOf(agent), eval_ctx, &agent, devset, top5Recall, 1);
         try out.print("evaluate: recall={d:.1}%\n", .{result.score});
     }
