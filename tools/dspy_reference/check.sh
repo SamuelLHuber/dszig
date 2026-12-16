@@ -50,6 +50,9 @@ uv sync --locked --quiet
 uv run --locked check_optimizer_exports.py
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/errors_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/errors_consumer")
 uv run --locked errors_oracle.py "$tmp/errors_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/dataloader_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/dataloader_consumer")
+uv run --locked dataloader_oracle.py "$tmp/dataloader_consumer"
+uv run --locked dataloader_oracle.py "$tmp/dataloader_consumer" --negative
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/prompt_cache_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/prompt_cache_consumer")
 uv run --locked prompt_cache_oracle.py "$tmp/prompt_cache_consumer"
 uv run --locked prompt_cache_oracle.py "$tmp/prompt_cache_consumer" --negative
