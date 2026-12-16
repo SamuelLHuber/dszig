@@ -209,6 +209,156 @@
    "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
+  "learn/programming/language_models.md#md-1": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "fa74d3d448db8613160283acef6d6c9a9cf4baa8a048e8233c7d41d20d0d6052",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-11": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "5bfd3d800a1de91e053b2a5e8d561cdafcaa88c0c6deb77a4a31e63bca3fc004",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-12": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "fa392f2ec78bbbaa5b839b359266246f9e0ffa51318b2aa6e40eabb3a6c1f5a6",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-13": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Runs the direct 'Say this is a test!' call with temperature=0.7 and verifies the single completion verbatim.",
+   "reason": "Python invokes the LM object like a function returning a list; Zig uses the typed completeMany request API with the same prompt/completion behavior.",
+   "sha256": "5d3d14e481294ef0323f60cd73b3450c3654362d0c9ce5ea0a1f5034fbf0b65d",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-14": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Runs ChainOfThought on the castle question and matches the docs answer text exactly.",
+   "reason": "ChainOfThought is the same typed module in Zig; the XML completion carries plan plus answer fields and the answer matches the documentation output.",
+   "sha256": "ae0bdbcaed79323609505517eefdb6f17caa4a4123222910207b6d284be2a483",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-16": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Demonstrates two models answering the same question with the exact per-model outputs from the docs.",
+   "reason": "dspy.configure/dspy.context are process-global mutable state; Zig deliberately threads the LM through the caller-owned Context value, so the model override is explicit and thread-safe by construction.",
+   "sha256": "4ea9fdfe996a9b90de2a492b2d8c6b7ecd9210270a0e32b34409e2cf362b0232",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-18": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Verifies temperature=0.9 and max_tokens=3000 are recorded on the request.",
+   "reason": "Provider constructor kwargs map to typed request generation options in Zig; the same values reach the wire request.",
+   "sha256": "643cecb21315751a182b80c34fd022824c134be209858ae988b7a26e4d2f1c89",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-19": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Sends rollout_id=1 with temperature=1.0 and verifies both are recorded on the request.",
+   "reason": "rollout_id is a typed request option in Zig with the same cache-bypass semantics.",
+   "sha256": "389684375321e23567d010392b05af629be3132f36013bca59a38376f1ef2626",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-2": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "753050dbc16267181fb2cf97446cc395eec5dea19c1b1c7eaf1862a6bb655a76",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-20": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Runs Predict with rollout_id=5 and temperature=1.0 and verifies the answer plus recorded temperature.",
+   "reason": "Python passes rollout_id/temperature as constructor kwargs or per-call config dicts; Zig carries them as typed Context lm_options applied per invocation.",
+   "sha256": "755dda33a41b87d4a163803245c2b6ffc3dae0981d80859fa633422f8d356401",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-21": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Runs the per-invocation config path and verifies the answer plus temperature reach the request.",
+   "reason": "The per-call config dict maps to typed Context lm_options in Zig; same values, explicit rather than dict-keyed.",
+   "sha256": "d9c44ada1bf39fdb6eb5ac9145343105f81cbaa8acfea7d349aed9d58dc2a468",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-22": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Makes three calls and verifies len(history)=3 with the recorded request keys.",
+   "reason": "lm.history is a typed History struct in Zig; entries record messages, options, tools and decision per call.",
+   "sha256": "2cf0fe6c384e585ce899d5aadd991105e1d48a20974ec17d10264d297200d480",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-24": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Classifies a 429 rate-limit envelope as rate_limit and a context-length 400 as context_window_exceeded.",
+   "reason": "Python raises an LMError exception hierarchy with provider-attached attributes; Zig returns a typed error taxonomy via classifyProviderHttpError covering the same kinds (auth, billing, rate_limit, invalid_request, context_window_exceeded) with retry-after extraction.",
+   "sha256": "f9fc1e1fdacc9969f08b1903b1d9ae7fdf5873e43d8794631390043b62193826",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-25": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Represented as typed provider configuration.",
+   "reason": "Python selects the Responses API with model_type='responses'; Zig exposes the Responses wire dialect as a typed provider configuration with the same request/response behavior.",
+   "sha256": "ac037c10f4ad5bfaec352667de0702b1d21267ead839847e395478ef84cbe14b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-26": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Custom LM extension point exists as the typed LM interface.",
+   "reason": "Python custom LMs subclass BaseLM with dynamic dispatch and pickle-based dump_state/load_state; Zig implements the same extension point as the typed LM interface (vtable) used by ScriptedLM, KeywordLM and every provider, with explicit state serialization.",
+   "sha256": "afc9b598cecdd47bd2ecd78cc8ed80c9b05692ad779ab87f0f64e3dbe661d6fb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/programming/language_models.md#md-27": {
+   "example": "examples/docs_saving.zig",
+   "note": "Covered by the saving/loading example: typed JSON artifacts, no pickle.",
+   "reason": "Python program.load with allow_unsafe_lm_state uses pickle/cloudpickle for arbitrary object graphs; Zig deliberately loads typed immutable JSON artifacts only, rejecting unsafe state by construction.",
+   "sha256": "519a09509184a4db273efacb81baa119d4ecff168c71210939ea9736183fd7a8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "learn/programming/language_models.md#md-3": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "dbf348a084c267ec957ae39e30b3fcc6000eecf3f980b1c82599c97cbf519654",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-4": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "b745bd9f21432e985edb5f005094919ff47959d47cc2ec9d729cdfd05efcc17a",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-6": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "366f61fb1f5a9e34b30043e4735d2587345bc8a5b7cf0a8e43b84d411c0772c0",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-7": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "6d95f0b14412d7f1285f7853d6c35119e7e9dfb7a0981a816a390348fe30ca53",
+   "status": "deferred"
+  },
+  "learn/programming/language_models.md#md-9": {
+   "note": "Deferred: live-credential setup row.",
+   "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
+   "sha256": "84d9ed1614bb3ff1b8fcb00b85e45ab5c9f4c54c031e31b786299e43c76e7eba",
+   "status": "deferred"
+  },
   "learn/programming/modules.md#md-1": {
    "example": "examples/docs_modules.zig",
    "note": "Runs declare/call/access for Predict sentiment classification and verifies true.",
