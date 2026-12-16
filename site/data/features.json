@@ -2,10 +2,10 @@
  "format": "dszig-feature-map-v1",
  "dspy": "3.5.0",
  "counts": {
-  "native": 83,
+  "native": 84,
   "partial": 40,
   "missing": 11,
-  "improved": 28
+  "improved": 29
  },
  "categories": [
   "Adapters",
@@ -1538,6 +1538,22 @@
    "checks": "",
    "warning": "",
    "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "Tool.from_mcp_tool",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "mcp.zig"
+   ],
+   "checks": "mcp_oracle.py",
+   "warning": "",
+   "upstream": "utils/mcp.py",
+   "improvement": {
+    "api": "dspy.Tool.from_mcp_tool(session, tool) becomes a direct client call: connect with dszig.mcp.Client.connectStdio or connectHttp (no external SDK), then convertInputSchema gives the same argument metadata; DSPy instead requires the external mcp Python package and an async session object.",
+    "benefit": "Zero external dependencies for the full MCP client: DSZig implements the JSON-RPC 2.0 transport natively over both stdio and streamable HTTP, while DSPy implements no transport at all and cannot use MCP tools without installing the mcp SDK. Conversion output is oracle-proven identical against the reference python client on a live server.",
+    "evidence": "tools/dspy_reference/mcp_oracle.py runs the zig client over stdio and streamable HTTP against a live python mcp-sdk server and requires byte-identical canonical output to the reference python client, with a negative control in the cross-check."
+   }
   },
   {
    "name": "settings",
