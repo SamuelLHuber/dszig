@@ -1735,6 +1735,40 @@
    "sha256": "a975e8ad21c830362446b16087ecdd84d77374a94b2a676ddf75340ee1398048"
   },
   {
+   "name": "Assert",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "assertions.zig"
+   ],
+   "checks": "zig build test",
+   "bench": [],
+   "upstream": "predict/retry.py",
+   "sha256": "45c6f63fa807d36a95ddcaeaf90b405cf3fc10ffbec1f2be5ed6ff27e5e7e28e",
+   "improvement": {
+    "api": "dspy.Assert(condition, msg) becomes dszig.assertions.assertTrue(ctx, condition, msg) inside a module forward, wrapped by assertions.Retry(P) with max_backtracking_attempts.",
+    "benefit": "DSPy 3.5.0 removed assertions entirely (retry.py is commented out; upstream docs deprecate the feature), so the reference offers no backtracking at all. DSZig implements the documented semantics: bounded retry with violation feedback injected as a predictor input; exhausted hard failures halt with AssertionFailed.",
+    "evidence": "Unit tests in src/assertions.zig prove retry-until-success, exhaustion propagation after exactly max+1 attempts, and feedback text reaching the retried prompt."
+   }
+  },
+  {
+   "name": "Suggest",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "assertions.zig"
+   ],
+   "checks": "zig build test",
+   "bench": [],
+   "upstream": "predict/retry.py",
+   "sha256": "45c6f63fa807d36a95ddcaeaf90b405cf3fc10ffbec1f2be5ed6ff27e5e7e28e",
+   "improvement": {
+    "api": "dspy.Suggest(condition, msg) becomes dszig.assertions.suggestTrue(ctx, condition, msg): violations are recorded without unwinding the module.",
+    "benefit": "Same removal gap as Assert, with the documented soft semantics: retries while budget remains, then continues with the last output instead of halting.",
+    "evidence": "Unit tests in src/assertions.zig prove the violating output is returned after exactly max+1 attempts."
+   }
+  },
+  {
    "name": "make_signature",
    "status": "partial",
    "category": "Signatures",

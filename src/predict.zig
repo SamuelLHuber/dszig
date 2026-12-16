@@ -171,6 +171,8 @@ pub const Context = struct {
     use_native_function_calling: ?bool = null,
     /// Scoped adapter wrappers prepare a signature and kwargs before formatting.
     preparation: ?Preparation = null,
+    /// Assertions retry sink, scoped by assertions.Retry around a module.
+    assertion_sink: ?*@import("assertions.zig").Sink = null,
     /// Independent scoped evidence collectors share this handle with workers.
     decision_evidence: ?*DecisionEvidence = null,
     /// Opt-in parse diagnostics. Each predictor call and adapter attempt

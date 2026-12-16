@@ -6,6 +6,7 @@ pub const CacheConfig = prompt_cache.CacheConfig;
 pub const dataloader = @import("dataloader.zig");
 pub const DataLoader = dataloader.DataLoader;
 pub const mcp = @import("mcp.zig");
+pub const assertions = @import("assertions.zig");
 pub const errors = @import("errors.zig");
 pub const DSPyError = errors.DSPyError;
 pub const LMError = errors.LMError;
@@ -241,4 +242,5 @@ test {
     _ = @import("document.zig");
     _ = @import("sdk_json.zig");
     _ = @import("mcp.zig");
+    _ = @import("assertions.zig");
 }
