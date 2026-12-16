@@ -85,6 +85,10 @@ pub const Options = struct {
     max_tokens: ??u32 = null,
     /// Ordered stop sequences; an empty slice disables stops.
     stop: []const []const u8 = &.{},
+    /// Provider-side prompt-cache intent (`dspy.lm15.CacheConfig`), distinct
+    /// from the client answer cache. Null attaches no hint and, matching DSPy,
+    /// keeps the answer-cache key bytes of a policy-less request unchanged.
+    prompt_cache: ?@import("prompt_cache.zig").CacheConfig = null,
 
     // Execution controls are not part of physical request identity.
     pub fn jsonStringify(self: Options, writer: *std.json.Stringify) Writer.Error!void {
@@ -93,6 +97,7 @@ pub const Options = struct {
             if (comptime std.mem.eql(u8, name, "cache")) continue;
             const value = @field(self, name);
             const omit_unset = comptime std.mem.eql(u8, name, "prediction") or
+                std.mem.eql(u8, name, "prompt_cache") or
                 std.mem.eql(u8, name, "max_tokens") or std.mem.eql(u8, name, "top_p") or
                 std.mem.eql(u8, name, "frequency_penalty") or std.mem.eql(u8, name, "presence_penalty") or
                 std.mem.eql(u8, name, "store") or std.mem.eql(u8, name, "user_id") or std.mem.eql(u8, name, "service_tier");
@@ -2234,6 +2239,10 @@ pub const OpenAI = struct {
     /// Bearer token; never logged.
     api_key: ?[]const u8 = null,
     max_tokens: ?u32 = null,
+    /// Constructor-level provider-side prompt-cache policy (`dspy.LM(prompt_cache=...)`).
+    /// A call-time `Options.prompt_cache` overrides this default; `cache=false`
+    /// answer-cache control stays independent, matching DSPy.
+    prompt_cache: ?@import("prompt_cache.zig").CacheConfig = null,
     /// Upper bound enforced while reading each response body.
     max_response_bytes: usize = 4 * 1024 * 1024,
     /// Local-media reads have an explicit bound, unlike Source read_bytes.
@@ -2819,6 +2828,9 @@ pub const OpenAI = struct {
     ) Error!*const sdk.Request {
         if (request.decision != null or request.options.n != 1) return error.LMFailure;
         const runtime = @import("runtime_value.zig");
+        // A call-time policy overrides the constructor default, matching DSPy.
+        const effective_cache: ?@import("prompt_cache.zig").CacheConfig = request.options.prompt_cache orelse
+            if (openai) |engine| engine.prompt_cache else null;
         var fields: runtime.ObjectMap = .empty;
         try fields.put(arena, "model", .{ .string = model });
         const has_system = request.messages.len != 0 and request.messages[0].role == .system;
@@ -2866,6 +2878,18 @@ pub const OpenAI = struct {
         if (request.options.user_id) |user| try config.put(arena, "user_id", .{ .string = user });
         if (request.options.service_tier) |tier| try config.put(arena, "service_tier", .{ .string = tier });
         if (request.options.logprobs != .null) try config.put(arena, "logprobs", request.options.logprobs);
+        if (effective_cache) |cache| {
+            // The lm15 bridge shape: mode is always present, empty optional
+            // fields are omitted; canonical validation enforces the rest.
+            var cache_object: runtime.ObjectMap = .empty;
+            try cache_object.put(arena, "mode", .{ .string = cache.mode.name() });
+            if (cache.retention) |retention| try cache_object.put(arena, "retention", .{ .string = retention.name() });
+            if (cache.key) |key| try cache_object.put(arena, "key", .{ .string = key });
+            if (cache.prefix_until_index) |index| try cache_object.put(arena, "prefix_until_index", .{ .integer = @intCast(index) });
+            if (cache.prefix) |prefix| try cache_object.put(arena, "prefix", .{ .string = prefix.name() });
+            if (cache.resource) |resource| try cache_object.put(arena, "resource", .{ .string = resource });
+            try config.put(arena, "cache", .{ .object = cache_object });
+        }
         if (request.options.reasoning_effort) |effort| {
             var reasoning: runtime.ObjectMap = .empty;
             const off = std.mem.eql(u8, effort, "none") or std.mem.eql(u8, effort, "off");
