@@ -1302,6 +1302,118 @@
    "status": "represented",
    "test": "tools/docs_examples/check_tools.py"
   },
+  "tutorials/agents/index.ipynb#cell-1": {
+   "example": "examples/docs_agents.zig",
+   "note": "Configuration is explicit typed Context.",
+   "reason": "Typed configuration.",
+   "sha256": "78d4bafc19e38fceed4e2921f9cbe2dbaf96f6fb018a4fc0d95fe40cd127c25f",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-10": {
+   "example": "examples/docs_agents.zig",
+   "note": "MIPROv2 compile with teacher_settings/prompt_model is demonstrated in the RAG tutorial example; the same typed options apply to agent programs.",
+   "reason": "Typed optimizer configuration.",
+   "sha256": "c20c8bf3b5693472a9523fddf62ace57cadfd3faa17b3ff642cc05ab6ff570ea",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-11": {
+   "example": "examples/docs_agents.zig",
+   "note": "evaluate of the agent at 100% recall.",
+   "reason": "Agent evaluation.",
+   "sha256": "9dedc8a07e7d6acc5d005c0246a7f33e1a9f49b026ce1a0f32ed8713ed0711b9",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-12": {
+   "example": "examples/docs_agents.zig",
+   "note": "Optimized agent invocation follows the same compiled-artifact flow demonstrated in the multihop example.",
+   "reason": "Optimized invocation.",
+   "sha256": "09184c823342ada0acf1c41cdc406e4fd5e720290ae791159ed6c2ceb2b87c0b",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-13": {
+   "example": "examples/docs_agents.zig",
+   "note": "inspect_history maps to typed History inspection.",
+   "reason": "Typed history.",
+   "sha256": "0aab6db01f047a4d87f3978d941a50f7e680695ac4a05365907fcf14f83bfb90",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-14": {
+   "example": "examples/docs_agents.zig",
+   "note": "optimized_react.save demonstrated as a versioned JSON artifact.",
+   "reason": "Artifact saving.",
+   "sha256": "005e285966556aae6675ca15f0d4e56dcde035e49644ddb14b71e593db9cf563",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-2": {
+   "example": "examples/docs_agents.zig",
+   "note": "Dataset splitting is typed slice construction over embedded examples.",
+   "reason": "Typed splitting.",
+   "sha256": "da420fd6c09a32ce88a3e3a39798ef3547714639e4ec7ceeccb7f4bb5b2feda5",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-3": {
+   "example": "examples/docs_agents.zig",
+   "note": "Datapoint inspection is typed Example field access.",
+   "reason": "Typed Example access.",
+   "sha256": "705c00df4230f0fdfc65c2644aac5104b051212d48923e1b124e05b66eabe390",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-4": {
+   "example": "examples/docs_agents.zig",
+   "note": "The DOCS corpus dict maps to typed tool responses in the offline example.",
+   "reason": "Typed corpus.",
+   "sha256": "fd2b74981327b96b884a22553bba4f49df2b650e5c04b84a99eae9278ae00615",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-5": {
+   "example": "examples/docs_agents.zig",
+   "note": "search_wikipedia is a typed tool returning title lists.",
+   "reason": "Typed search tool.",
+   "sha256": "64738d33f854f77047470c365ccb26ececbc44c5aba43793be96c3c7ebea4359",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-6": {
+   "example": "examples/docs_agents.zig",
+   "note": "The instructions + claim->titles:list[str] signature with a ReAct agent over both tools is demonstrated end-to-end.",
+   "reason": "ReAct over typed list-output signature.",
+   "sha256": "57e009ac23c1ca91d72105b245a3f0e0f79a00db729c0eabe0befee6aae5a47c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-7": {
+   "example": "examples/docs_agents.zig",
+   "note": "react(claim=...) returns titles with the first verified.",
+   "reason": "Agent invocation.",
+   "sha256": "6faa18e3a9bc3e3486c15eca45df97ff9da21ccce28d4adca850283d79a93e91",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-8": {
+   "example": "examples/docs_agents.zig",
+   "note": "top5_recall with strict-bootstrapping trace semantics is demonstrated at 100%.",
+   "reason": "Recall metric.",
+   "sha256": "f1eab66bb6abf2fdbe1630a61356b7d38eabec7c29330e2e46e5b0af3a114849",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/agents/index.ipynb#cell-9": {
+   "example": "examples/docs_agents.zig",
+   "note": "safe_react error recovery maps to typed Zig error handling at the call site.",
+   "reason": "Typed error handling.",
+   "sha256": "091dc26814a31ee92537eac6a4c2a90f2731881e948977f2635a2596db33f309",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
   "tutorials/async/index.md#md-1": {
    "example": "examples/docs_async_streaming.zig",
    "note": "Runs two overlapping Predict invocations and verifies both typed answers.",
