@@ -53,6 +53,9 @@ uv run --locked errors_oracle.py "$tmp/errors_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/prompt_cache_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/prompt_cache_consumer")
 uv run --locked prompt_cache_oracle.py "$tmp/prompt_cache_consumer"
 uv run --locked prompt_cache_oracle.py "$tmp/prompt_cache_consumer" --negative
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/prompt_cache_wire_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/prompt_cache_wire_consumer")
+uv run --locked prompt_cache_wire_oracle.py "$tmp/prompt_cache_wire_consumer"
+uv run --locked prompt_cache_wire_oracle.py "$tmp/prompt_cache_wire_consumer" --negative
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/runtime_apis_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/runtime_apis_consumer")
 uv run --locked runtime_apis_oracle.py "$tmp/runtime_apis_consumer"
 uv run --locked compile_callbacks_oracle.py generate "$tmp/compile_callbacks.json"
