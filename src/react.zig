@@ -65,7 +65,10 @@ pub const Tool = struct {
     name: []const u8,
     desc: []const u8 = "",
     args: []const Arg = &.{},
-    func: *const fn (ctx: Context, args: *const Record) ToolError!Value,
+    /// Opaque owner data passed back to `func` — runtime closures such as
+    /// MCP-client-bound tools use it; pure functions leave it null.
+    context: ?*anyopaque = null,
+    func: *const fn (context: ?*anyopaque, ctx: Context, args: *const Record) ToolError!Value,
     has_kwargs: bool = false,
     /// Instance callbacks after the settings callbacks; comptime-known storage.
     callbacks: []const callback.Callback = &.{},
@@ -102,7 +105,7 @@ pub const Tool = struct {
 
     fn callCore(self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const normalized = try normalizeArgs(self, ctx.arena, input);
-        return self.func(ctx, &normalized);
+        return self.func(self.context, ctx, &normalized);
     }
 
     /// `str(dspy.Tool)`, including full typed argument schemas.
@@ -425,7 +428,7 @@ fn submitTool(comptime Sig: type) Tool {
         .args = args,
         .has_kwargs = true,
         .func = struct {
-            fn call(ctx: Context, input: *const Record) ToolError!Value {
+            fn call(_: ?*anyopaque, ctx: Context, input: *const Record) ToolError!Value {
                 var outputs: Record = .empty;
                 try outputs.ensureTotalCapacity(ctx.arena, Sig.output_fields_list.len);
                 inline for (Sig.output_fields_list) |field| outputs.putAssumeCapacity(field.name, input.get(field.name) orelse return error.InvalidArguments);
@@ -808,7 +811,7 @@ test "ReAct submit validates Code models but retains custom string results" {
         .name = "submit",
         .args = &.{ Arg.typed("result", Code), Arg.typed("snippets", []const Code) },
         .func = struct {
-            fn call(_: Context, args: *const Record) ToolError!Value {
+            fn call(_: ?*anyopaque, _: Context, args: *const Record) ToolError!Value {
                 return args.get("result") orelse error.InvalidArguments;
             }
         }.call,
@@ -820,7 +823,7 @@ test "ReAct typed tools and submit preserve exact wide integers" {
     const testing = std.testing;
     const Payload = struct { id: u128 };
     const Callback = struct {
-        fn typed(ctx: Context, args: *const Record) ToolError!Value {
+        fn typed(_: ?*anyopaque, ctx: Context, args: *const Record) ToolError!Value {
             const Args = struct { count: u64, payload: Payload, ratio: f64 };
             const decoded = value.fromRecord(ctx.arena, Args, args) catch return error.InvalidArguments;
             if (decoded.count != std.math.maxInt(u64) or decoded.payload.id != std.math.maxInt(u128) or
@@ -828,7 +831,7 @@ test "ReAct typed tools and submit preserve exact wide integers" {
             return value.toValue(ctx.arena, u64, decoded.count);
         }
 
-        fn basic(_: Context, args: *const Record) ToolError!Value {
+        fn basic(_: ?*anyopaque, _: Context, args: *const Record) ToolError!Value {
             const count = args.get("count") orelse return error.InvalidArguments;
             const ratio = args.get("ratio") orelse return error.InvalidArguments;
             if (count != .number_string or !std.mem.eql(u8, count.number_string, "18446744073709551615") or

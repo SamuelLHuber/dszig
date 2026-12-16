@@ -90,7 +90,7 @@ fn fetchUserInfo(ctx: dszig.Context, args: *const dszig.value.Record) dszig.reac
     return .{ .object = object };
 }
 
-fn getSportsNews(_: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn getSportsNews(_: ?*anyopaque, _: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const year = args.get("year") orelse return error.InvalidArguments;
     if (year != .integer) return error.InvalidArguments;
     if (year.integer == 2009) return .{ .string = "Usane Bolt broke the world record in the 100m race." };

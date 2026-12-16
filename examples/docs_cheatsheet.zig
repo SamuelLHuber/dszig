@@ -59,7 +59,7 @@ const searchTool: dszig.Tool = .{
     .func = wikiSearch,
 };
 
-fn wikiSearch(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn wikiSearch(_: ?*anyopaque, ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     _ = args;
     var list: dszig.Array = .init(ctx.arena);
     try list.append(.{ .string = "The sky appears blue because of Rayleigh scattering." });
