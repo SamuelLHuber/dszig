@@ -569,6 +569,62 @@
    "status": "represented",
    "test": "tools/docs_examples/check_metrics.py"
   },
+  "learn/optimization/optimizers.md#md-1": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Bootstrap compile.",
+   "reason": "BootstrapFewShot compile with max bootstrapped/labeled demos is demonstrated end-to-end in the cheatsheet example.",
+   "sha256": "b2b20218eedb10f57f8350cdb350cceae20666120ee3f9a7e4a8c9ffe01393f9",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "learn/optimization/optimizers.md#md-2": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact saving.",
+   "reason": "Optimized-program saving is demonstrated as versioned immutable JSON artifacts in the cheatsheet save/load section.",
+   "sha256": "c2df929f5c0ae849b0c7582dda2578a14814ba3fcc38a73204b95359df17dc38",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "learn/optimization/optimizers.md#md-3": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact loading.",
+   "reason": "Loading a saved artifact into a fresh typed program is demonstrated in the cheatsheet save/load section.",
+   "sha256": "8a9f85246e1fa8d38cf104f8b295ca9fa94c9086a5eef6679d88d338f497a161",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "learn/programming/adapters.md#md-1": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Explicit typed adapter selection.",
+   "reason": "Python selects adapters through process-global dspy.configure; Zig threads the adapter choice through the explicit typed Context \u2014 .xml and .chat adapters are used throughout the executable examples.",
+   "sha256": "57ae9ed87b46445b751ff5d1211bf7188ae561fc02e9c68fa0140e5c301c4672",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "learn/programming/adapters.md#md-2": {
+   "example": "examples/docs_tools.zig",
+   "note": "Native function calling.",
+   "reason": "XMLAdapter with use_native_function_calling is demonstrated in the tools example with a full ReAct run.",
+   "sha256": "bf675e0bd256b1a3a3613889b630cb45f4a9f75e6664701107eac3343b42c4f6",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "learn/programming/adapters.md#md-5": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Comptime-typed output fields.",
+   "reason": "Pydantic field types are runtime-validated Python classes; Zig output field types are comptime-validated typed structs (enums, integers, nested types) with the same parse-time enforcement, demonstrated in the signatures example.",
+   "sha256": "2ff5ea3f6ad72960267a73cea9be188c0bc2ead9181e449d1a28a5235a4e8125",
+   "status": "represented",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/adapters.md#md-6": {
+   "example": "examples/docs_signatures.zig",
+   "note": "Typed adapter selection.",
+   "reason": "JSONAdapter selection is a typed Context adapter choice in Zig; typed output parsing is identical to the chat-adapter row.",
+   "sha256": "2f272e43dccda49fbd4c2e57518bbe18f9e1459ebfa51df78c648f8214eda611",
+   "status": "represented",
+   "test": "tools/docs_examples/check_signatures.py"
+  },
   "learn/programming/language_models.md#md-1": {
    "note": "Deferred: live-credential setup row.",
    "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
