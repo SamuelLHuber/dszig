@@ -1780,6 +1780,288 @@
    "status": "represented",
    "test": "tools/docs_examples/check_rag.py"
   },
+  "tutorials/games/index.ipynb#cell-1": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "67c3cb9cd57090a9aa92fb9bf442f301092992c75c3673f7a34caf2a0110a80e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/games/index.ipynb#cell-10": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed copy.",
+   "reason": "deepcopy maps to explicit typed copies in Zig.",
+   "sha256": "537a8efe90db66a1c0cc1e6d67530fbc7920e44427c7fcdbf3a021eb6c51e68a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/games/index.ipynb#cell-11": {
+   "note": "Deferred: live finetuning backend.",
+   "reason": "BootstrapFinetune requires a live training backend (provider fine-tuning API).",
+   "sha256": "f3361de54c39e03e3bb68aed6e20c142a79d5e61670264fd25346663d70f301c",
+   "status": "deferred"
+  },
+  "tutorials/games/index.ipynb#cell-12": {
+   "example": "examples/docs_rag.zig",
+   "note": "Evaluation.",
+   "reason": "evaluate of the optimized agent is demonstrated.",
+   "sha256": "8823b452b4aa806253abdd448e2de8c670452046e86fc40207958bc87f851213",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/games/index.ipynb#cell-13": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Versioned artifacts.",
+   "reason": "pickle saving maps to versioned JSON artifacts; pickle is a documented non-goal.",
+   "sha256": "981937fc5ee89a7a02dfe175ed6b119fbc90d90e0c527f57d5f89121b07300d5",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/games/index.ipynb#cell-14": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed logging.",
+   "reason": "verbose toggles map to typed logging configuration.",
+   "sha256": "35d39e38d3db9930d973e58ffb4d8db5cd7089d32e20b3f08c30407b359cc280",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/games/index.ipynb#cell-15": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact loading.",
+   "reason": "Loading a saved program into a fresh instance is demonstrated in the cheatsheet save/load.",
+   "sha256": "c0f5f134aa1fb4db7389bffcac41ca4f3effc0b40c850f3f688b4eee89aacbcc",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/games/index.ipynb#cell-2": {
+   "note": "Deferred: external environment.",
+   "reason": "AlfWorld requires the external text-game environment dependency.",
+   "sha256": "d7d05ef15581919381607d55d11c04fd87d2807edd3e1f768d38f7ff93786dec",
+   "status": "deferred"
+  },
+  "tutorials/games/index.ipynb#cell-3": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed access.",
+   "reason": "Dataset inspection is typed Example access.",
+   "sha256": "9972cbc2a370e2be8b0df725e6be7e2edc16b8d5cc8bf7f013fcbc1e44f3fd74",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/games/index.ipynb#cell-4": {
+   "example": "examples/docs_modules.zig",
+   "note": "Custom module.",
+   "reason": "Custom Agent modules composing predictors are demonstrated in the modules example.",
+   "sha256": "7bf143fbb897d4da5f7138ef1bdbad8e9766bc46b707c0845d362f08dcb18d52",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/games/index.ipynb#cell-5": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed construction.",
+   "reason": "Agent instantiation is typed struct construction.",
+   "sha256": "8ea25108cc32bdf4a2813bd1a61d9f5c087689c07c98da3e64efe9eaec9b7dc6",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/games/index.ipynb#cell-6": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed metric.",
+   "reason": "Success metrics are typed metric functions.",
+   "sha256": "e2b7765f19d53732627eb3369f78df9688bb9aa40905adc16880020683e88306",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/games/index.ipynb#cell-7": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed logging.",
+   "reason": "verbose flags map to explicit typed logging configuration.",
+   "sha256": "9d8ff52fbaf872f54eb95ea9f1cf4b70eefc26ead3289f802ab9ec997695c8a8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/games/index.ipynb#cell-8": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed configuration.",
+   "reason": "Multiple LM configurations are typed Contexts.",
+   "sha256": "0f6fb76effe827ea51e1c2c70ea36bd7e5950d727ee399c7320bdeb3fc05c782",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/games/index.ipynb#cell-9": {
+   "example": "examples/docs_rag.zig",
+   "note": "MIPROv2 compile.",
+   "reason": "MIPROv2 compile is demonstrated end-to-end in the RAG example.",
+   "sha256": "051cbb4688599744937a2c6b00fb43af92c712de92594dc4ccce85c46dd78e4c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-1": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed secret configuration.",
+   "reason": "API keys are typed secret configuration in Zig Context, not interactive input().",
+   "sha256": "65aa102d6ba9fe2ee3cb0393509c571479ac045df3c943fd80b0c960c62eedf7",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-10": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed state.",
+   "reason": "Inspecting optimized instructions is typed state access on the compiled artifact.",
+   "sha256": "5aa9d26f153b538bc65099fa67c537c962d797f742004500c6f846acdfd5b3ac",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-11": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Optimized evaluation.",
+   "reason": "Evaluation of the optimized program is demonstrated in the GEPA compile evidence.",
+   "sha256": "fa9fb5436f2c15a62ff30881cc6572a960a837b4165c6e133de2e3d6c9f25c81",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-2": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "318904f4fef4da63f9c81efb54ce4b9ba7ddcff19e571946d95e696374c51c6c",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-3": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed splitting.",
+   "reason": "Dataset splitting is typed slice construction.",
+   "sha256": "0c53b1278410ef4c7bab1f21e3c4887bfb6381715329e9afa07fcbf405cc94bb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-4": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed access.",
+   "reason": "Dataset inspection is typed Example field access.",
+   "sha256": "effa14d7002342137288549cd1da8f3510de8cf5feac9f80ee62c14444e3e352",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-5": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed signatures.",
+   "reason": "Response-generating signatures with reasoning are typed signatures demonstrated in getting started.",
+   "sha256": "2e33b6f3c42b163acc7c3b82c01def0830dfdb8620542e3921da1b518d910aba",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-6": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Feedback metric.",
+   "reason": "Metrics with trace/pred_name feedback positions are typed FeedbackMetric functions demonstrated in the GEPA example.",
+   "sha256": "443bfeba7e1d96fd2bcf5e97e7d3282b5ae235f16fab81a1d2eb8a479ce7f4cf",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-7": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed evaluation.",
+   "reason": "Evaluation construction maps to typed evaluate calls.",
+   "sha256": "eaa222df63236657d8fd1487556b217c99e7a48bb1a84ac925a1859c9f7d7837",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-8": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Feedback scores.",
+   "reason": "metric_with_feedback returning score+feedback text is the typed Feedback shape demonstrated end-to-end.",
+   "sha256": "580d8a056f95896f5435ddcf5aeda07408f50aca5a5b3f9d0fac990a95d2870b",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_aime/index.ipynb#cell-9": {
+   "example": "examples/docs_gepa.zig",
+   "note": "GEPA compile.",
+   "reason": "GEPA compile with reflection is demonstrated end-to-end offline.",
+   "sha256": "cec0d94ac9e5fd4a9744c47f596b57d3885d66014d74b53010493519effae5bd",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-1": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "fef9cd1743c1a6c39739284d48e7cd878852a0f8793a5badc959a36a6f88f64b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-10": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Optimized evaluation.",
+   "reason": "Final evaluation of the optimized pipeline is demonstrated.",
+   "sha256": "547c021e1fbb318cc96341b14f71062ba5986cb9b9c1701f30aa8e53210e3781",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed signatures.",
+   "reason": "Multi-field redaction signatures are typed signatures.",
+   "sha256": "a9b77bf79f0dbf34e6a655833ff83547e1b74bed2cd0aa12a8f0fc85a20a2769",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-3": {
+   "note": "Deferred: external dataset.",
+   "reason": "The PAPILLON dataset load requires the external datasets package.",
+   "sha256": "39876abd4ab9b55186a8ab2b8f768004bb2285c9a2bf184515514401edc23a31",
+   "status": "deferred"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-4": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Judge signatures.",
+   "reason": "Judge-quality signatures are typed LLM-judged metric inputs demonstrated in the metrics example.",
+   "sha256": "448a6c6650a2986e8ce1028cfcb15d138442c7d96d6cd73a1c8cb13a242f5737",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-5": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed metrics.",
+   "reason": "compute_metrics over gold/pred pairs are typed metric functions.",
+   "sha256": "d510988516abfaac51fb2f5a35ad6b42cfeea3b32294940c47c09203bd0cbb0c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-6": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed composition.",
+   "reason": "Module construction with multiple collaborating LMs is typed composition.",
+   "sha256": "60974cf5f3c96ac4b5cafc42e1d95035ad6e338aa4b90319f84c467bff28b9d3",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-7": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Combined feedback.",
+   "reason": "Feedback metrics combining quality+leakage are typed Feedback functions.",
+   "sha256": "28077213804addcf3a22b9e70c0d9835f235dc33a7b55daceec2f25e2fa1ad53",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-8": {
+   "example": "examples/docs_gepa.zig",
+   "note": "GEPA compile.",
+   "reason": "GEPA compile over the composed pipeline is demonstrated.",
+   "sha256": "9129451ce4026913e7c128236b94317cc46ee7a3326809d7853bab39c359bafa",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_papillon/index.ipynb#cell-9": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed state.",
+   "reason": "Inspecting optimized instructions is typed state access.",
+   "sha256": "07d2703d67d2867c78c572470c53b1d8077f1e783f9d15f250d56837fabab213",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
   "tutorials/math/index.ipynb#cell-1": {
    "example": "examples/docs_rag.zig",
    "note": "Typed configuration.",
