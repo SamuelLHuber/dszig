@@ -1,6 +1,38 @@
 {
  "format": "dszig-docs-example-coverage-v1",
  "mappings": {
+  "api/experimental/DecisionTypes.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed decision types.",
+   "reason": "Decision types are typed Noul/Score/Choice signature field types in Zig.",
+   "sha256": "fe7c5ebd06bb7ac96e69a1ddcc152a71470d33f7682bf20896f04b5c061a5351",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/experimental/DecisionTypes.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "The typesafe provider configuration is typed Context in Zig.",
+   "sha256": "0463cf06f1d7c24ddd570c9f84166fa2fb4d85614fc820909a6b2c983ae046d2",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/experimental/DecisionTypes.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed signatures.",
+   "reason": "Decision-typed signatures are typed struct fields.",
+   "sha256": "5f787ed305f7b1d5a5aa0f42c46de03e146425faa157dd82d110d8322a47d21b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/experimental/DecisionTypes.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed options.",
+   "reason": "Noul options with descriptions/examples are typed construction-time option metadata.",
+   "sha256": "25b3e6c175846a1da2c297ca1fa9bc669f265675672e11051dd15f05c63377e5",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "api/modules/RLM.md#md-16": {
    "note": "Deferred: Python-interpreter feature.",
    "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
@@ -487,6 +519,62 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_metrics.py"
   },
+  "community/normalized-lm-api-migration.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Normalized construction.",
+   "reason": "Normalized LM construction with provider-prefixed models is demonstrated in the language-models example.",
+   "sha256": "0f2c278f14a40838079a3efc038185ba6d43e525ab22a1272ce85b13ba2fc0da",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "community/normalized-lm-api-migration.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Python-specific.",
+   "reason": "Shell warning configuration is Python-specific; Zig has no deprecation-warning runtime.",
+   "sha256": "8f18f92a7e7d36ba6f45f741fdf10676acfce56cdf12db02c2aa8f553cc4cd27",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "community/normalized-lm-api-migration.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Normalized-only API.",
+   "reason": "Legacy vs normalized import distinction is Python packaging; Zig exposes the normalized API only.",
+   "sha256": "e8f12829081128da592d0c7296b5f4e2383cf106895c9df2db8f59cd5d708749",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "community/normalized-lm-api-migration.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Canonical invocation.",
+   "reason": "Normalized message-list invocation returning outputs is the canonical completeMany flow demonstrated end-to-end.",
+   "sha256": "ad6e6e8942d1fd169f68dcc2092ccfcb1ab1512797b003eedf8610cd7990bcfe",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "community/normalized-lm-api-migration.md#md-5": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Canonical types.",
+   "reason": "Config/Message/Request normalized types are the canonical typed request/response surface in Zig.",
+   "sha256": "5d15a85ab4151bc64c3803108695460e9ef415abe2b89d34ac676cca9be95bf5",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "community/normalized-lm-api-migration.md#md-6": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed error taxonomy.",
+   "reason": "RateLimitError and the typed error taxonomy are demonstrated in the language-models error section.",
+   "sha256": "d90223c0e4272642e49860e8c75c2a5713ec116d04bb59f3e483a561379eaf8f",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "community/normalized-lm-api-migration.md#md-7": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Canonical response types.",
+   "reason": "Message/Response/Usage normalized types are the canonical typed completion surface.",
+   "sha256": "bd27a6f02745bf3bed80c28d1d55cc953d2923a41129020c104fcae4cb05df45",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "deep-dive/data-handling/examples.md#md-1": {
    "example": "examples/docs_evaluation_data.zig",
    "note": "Typed Example construction.",
@@ -594,6 +682,46 @@
    "reason": "from_mcp_tool requires a live MCP session; the MCP client integration is not offline-verifiable.",
    "sha256": "0046ad1b0842c852e0a3c56c1696289aa1fe1e503dc78b5bda89b41a188649c4",
    "status": "deferred"
+  },
+  "faqs.md#md-1": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed composition.",
+   "reason": "Compiled-program composition across optimizers is typed artifact composition.",
+   "sha256": "3d506ce82a31326dc1b1b1a099400d3ce8495baffb49835da033292d903e537e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "faqs.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Scoped contexts.",
+   "reason": "Multi-LM configuration is explicit scoped typed Contexts.",
+   "sha256": "b124618acb414b04024a4054def7d303f70a73e7fccbe461f31393b14a7807e7",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "faqs.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed secrets.",
+   "reason": "Environment secrets are typed configuration.",
+   "sha256": "a756adfcc19c1a6fd3ebd4a193e4b53adce3e6325d798908ea7cd442b5ee23f6",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "faqs.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed observability.",
+   "reason": "Python logging configuration maps to explicit typed tracing/observability configuration.",
+   "sha256": "3400c6121f037a848b324eb0f0214a01fb074166f5a6c9822509ab27c400df2a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "faqs.md#md-5": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed observability.",
+   "reason": "Log-level control is typed configuration, not global Python logging.",
+   "sha256": "7d0fcfeea6f4607bba674807d0126c363470d3d678728cf79f27f4cb3cac92e4",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
   },
   "getting-started/changing-modules.md#md-1": {
    "example": "examples/docs_getting_started.zig",
