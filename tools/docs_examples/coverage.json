@@ -884,6 +884,86 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_async_streaming.py"
   },
+  "tutorials/cache/index.md#md-1": {
+   "example": "examples/docs_modules.zig",
+   "note": "Cache hit behavior with usage dropping to zero.",
+   "reason": "The cached-call speedup and zeroed usage on the second identical call are demonstrated in the modules example (cache_hits and prompt tokens); exact wall-clock timing is not a portable behavior assertion.",
+   "sha256": "ad36d07c0601602c0c556042edff08218a792f42867b63f220c2e836cf8bfe54",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-10": {
+   "example": "examples/docs_modules.zig",
+   "note": "Explicit typed cache construction.",
+   "reason": "dspy.configure_cache(enable_disk_cache/enable_memory_cache) toggles process-global caches; Zig caching is explicit typed CachedLM construction where memory/disk layers are chosen per LM.",
+   "sha256": "1e04fa43198d461f2c9d9159cf468f73598a50f4add4ba9fb8374850407f4f99",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-11": {
+   "example": "examples/docs_modules.zig",
+   "note": "Explicit typed cache limits.",
+   "reason": "Cache size limits map to typed CachedLM limit configuration in Zig rather than process-global settings.",
+   "sha256": "8b43a413936562fef69f141877970a2672054849a5a2a23df77fa0ea557fd942",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-13": {
+   "example": "examples/docs_modules.zig",
+   "note": "Cache composition instead of global singleton.",
+   "reason": "Assigning dspy.cache replaces a process-global singleton; in Zig the cache is an explicit typed wrapper around each LM, so custom caching is construction-time composition rather than global mutation.",
+   "sha256": "592b9de729befe8d9cbc06f74eebd68d8c21a7444a9e74f43f60a8e2adaae4a5",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-14": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed cache composition.",
+   "reason": "Subclassing dspy.clients.Cache is Python dynamic dispatch; custom cache keying in Zig is typed compile-time composition.",
+   "sha256": "b7ae148d20076c1a242a6828a45f812f2db0dcf404363974cc4047430dd66a3d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-15": {
+   "example": "examples/docs_modules.zig",
+   "note": "Cache hit behavior.",
+   "reason": "The custom-key timing demo is the same cache-hit behavior shown in the modules example.",
+   "sha256": "0757325ed58c85aa4c428bb873ff7d3e90ecc72ca3717effb6e8f4f9934052c8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-16": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed cache keying.",
+   "reason": "Custom cache key construction over request dicts maps to typed request hashing in Zig.",
+   "sha256": "0401cc1abf1da1ec433ba983dbd49729bea33baa7e072e0d5c4b03c6b83836c0",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-6": {
+   "example": "examples/docs_modules.zig",
+   "note": "No pickle in Zig cache.",
+   "reason": "restrict_pickle guards Python pickle deserialization; Zig caches never pickle \u2014 cached values are typed JSON, so the entire unsafe-deserialization class is absent by construction.",
+   "sha256": "96036f2041edbf69e1bb28b1e602900e15148e8974ca488370eef8341ed99acb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-7": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed JSON cache values.",
+   "reason": "safe_types allowlists Python types for pickle deserialization; Zig caches typed JSON values only, making the allowlist unnecessary.",
+   "sha256": "fbb1fc7aa850bbe5be1a014e13087b5ea10d97e2586797531f5e021c993f3f42",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/cache/index.md#md-9": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed JSON cache values.",
+   "reason": "Same pickle-allowlist mechanism as the dataclass row; absent by construction in Zig.",
+   "sha256": "cbfc9ccc33a9d530d773b54f1521bad0703ccf88862fd68dfe11c8bd2d23ad7c",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
   "tutorials/observability/index.md#md-11": {
    "example": "examples/self_improving.zig",
    "note": "CallbackStats receives module, LM, evaluation and compile events; the checker validates every counter.",
