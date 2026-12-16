@@ -312,6 +312,35 @@ pub fn main(init: std.process.Init) !void {
         try out.print("copro: candidates={d} best_score={d:.1}\n", .{ result.candidates.len, result.candidates[0].score });
     }
 
+
+    // --- BootstrapFewShotWithOptuna -------------------------------------------------------
+    {
+        var model: dszig.lm.ScriptedLM = .{ .responses = &.{
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+        } };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const trainset = try arena.alloc(dszig.Example, 1);
+        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const optimizer: dszig.BootstrapFewShotWithOptuna = .{
+            .metric = metric,
+            .num_candidate_programs = 2,
+        };
+        const student: QAProgram = .{};
+        const result = try optimizer.compile(QAProgram, arena, init.io, ctx, student, null, 2, trainset, null);
+        try out.print("bootstrap-optuna: trials={d} demos={d}\n", .{ result.trials.len, result.program.state.demos.len });
+    }
+
     try out.writeAll("summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok bootstrap=ok\n");
     try out.flush();
 }

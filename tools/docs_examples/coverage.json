@@ -165,6 +165,14 @@
    "sha256": "4cbc1c63af1dd04e9d7049407f625db63c80c085362dc25377d56f2b4cf59b24",
    "status": "deferred"
   },
+  "cheatsheet.md#md-24": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Optuna-guided bootstrap compile.",
+   "reason": "BootstrapFewShotWithOptuna compile is demonstrated end-to-end with trials and selected demos.",
+   "sha256": "0d0212406b3cffa8c052e25a5ee06a16fc932caabee2fe4aff24ff06af3f72b8",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "cheatsheet.md#md-26": {
    "example": "examples/docs_async_streaming.zig",
    "note": "Typed tool construction and invocation.",
