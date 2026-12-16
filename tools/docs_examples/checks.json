@@ -34,7 +34,7 @@
    "status-stream: Calling Tool double_the_number with x=3...",
    "status-stream: Tool finished with output: 6!",
    "status-stream-final: statuses=4 tokens=4 answer='To get to the other side of the frying pan!'",
-   "streaming-response: frames=7 bytes=1351 done=true final='To get to the other side of the frying pan!' prefix='data: {\"chunk\":\"'",
+   "streaming-response: frames=7 bytes=1267 done=true final='To get to the other side of the frying pan!' prefix='data: {\"chunk\":\"'",
    "summary: asyncify=ok custom-module=ok tool=ok syncify=ok streamify=ok multi-field-streaming=ok react-reuse-streaming=ok duplicate-field-streaming=ok apply-sync-streaming=ok status-streaming=ok streaming-response=ok"
   ]
  },

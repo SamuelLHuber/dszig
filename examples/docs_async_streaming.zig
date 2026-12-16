@@ -425,9 +425,20 @@ fn sseStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
     }
     try dszig.streaming_response.Serializer(Program, 32, 64, 256, 256).writeDone(&sse.writer);
     const written = sse.written();
+    // predict_id embeds a predictor address (like Python's id()), so its digit
+    // count varies by machine; measure bytes with each id normalized to one digit.
+    var normalized_len: usize = written.len;
+    var scan: usize = 0;
+    while (std.mem.indexOfPos(u8, written, scan, "predict_id\\\": ")) |pos| {
+        const digits_start = pos + "predict_id\\\": ".len;
+        var digits_end = digits_start;
+        while (digits_end < written.len and std.ascii.isDigit(written[digits_end])) digits_end += 1;
+        normalized_len -= digits_end - digits_start - 1;
+        scan = digits_end;
+    }
     try out.print("streaming-response: frames={d} bytes={d} done={} final='{s}' prefix='{s}'\n", .{
         frames,
-        written.len,
+        normalized_len,
         std.mem.endsWith(u8, written, "data: [DONE]\n\n"),
         final_answer orelse "<missing>",
         written[0..@min(16, written.len)],
