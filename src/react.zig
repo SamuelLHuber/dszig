@@ -72,7 +72,7 @@ pub const Tool = struct {
 
     /// Shared native invocation, including typed argument normalization.
     /// Status messages run inside the tool call's callbacks.
-    pub fn call(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+    pub fn call(self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const started = callback.start(ctx.callbacks, self.callbacks, ctx.active_call, .{ .tool = .{
             .name = self.name,
             .input = input,
@@ -88,7 +88,7 @@ pub const Tool = struct {
         return result;
     }
 
-    fn callStatus(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+    fn callStatus(self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const sink = ctx.status_sink orelse return self.callCore(ctx, input);
         sink.notify(.{ .tool_start = .{ .name = self.name, .input = input } });
         const result = self.callCore(ctx, input);
@@ -100,22 +100,22 @@ pub const Tool = struct {
         return result;
     }
 
-    fn callCore(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+    fn callCore(self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const normalized = try normalizeArgs(self, ctx.arena, input);
         return self.func(ctx, &normalized);
     }
 
     /// `str(dspy.Tool)`, including full typed argument schemas.
-    pub fn format(comptime self: Tool, arena: Allocator) adapter.Error![]const u8 {
+    pub fn format(self: Tool, arena: Allocator) adapter.Error![]const u8 {
         return tool_protocol.formatToolValue(arena, try self.toValue(arena));
     }
 
     /// Shared typed metadata: rendered as Tool strings for text adapters, or
     /// converted to FunctionTool parameters for a capable native LM.
-    pub fn toValue(comptime self: Tool, arena: Allocator) adapter.Error!Value {
+    pub fn toValue(self: Tool, arena: Allocator) adapter.Error!Value {
         var args: Record = .empty;
         try args.ensureTotalCapacity(arena, self.args.len);
-        inline for (self.args) |arg| {
+        for (self.args) |arg| {
             var schema: Record = .empty;
             if (arg.schema.len > 0) {
                 const parsed = std.json.parseFromSliceLeaky(Value, arena, arg.schema, .{}) catch |err| return switch (err) {
@@ -351,7 +351,7 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
         fn toolCatalog(arena: Allocator) adapter.Error!Value {
             var catalog: @import("runtime_value.zig").Array = .init(arena);
             try catalog.ensureTotalCapacity(tools.len);
-            inline for (tools) |tool| catalog.appendAssumeCapacity(try tool.toValue(arena));
+            for (tools) |tool| catalog.appendAssumeCapacity(try tool.toValue(arena));
             return .{ .array = catalog };
         }
 
@@ -435,11 +435,11 @@ fn submitTool(comptime Sig: type) Tool {
     };
 }
 
-fn normalizeArgs(comptime tool: Tool, arena: Allocator, input: *const Record) ToolError!Record {
+fn normalizeArgs(tool: Tool, arena: Allocator, input: *const Record) ToolError!Record {
     var out: Record = .empty;
     try out.ensureTotalCapacity(arena, input.count());
     next: for (input.keys(), input.values()) |name, item| {
-        inline for (tool.args) |arg| {
+        for (tool.args) |arg| {
             if (std.mem.eql(u8, arg.name, name)) {
                 if (!schemaAccepts(arg.schema_type, item)) return error.InvalidArguments;
                 const parsed = if (arg.validate) |validate| validate(arena, item) catch |err| return switch (err) {
@@ -453,7 +453,7 @@ fn normalizeArgs(comptime tool: Tool, arena: Allocator, input: *const Record) To
         if (!tool.has_kwargs) return error.InvalidArguments;
         out.putAssumeCapacity(name, item);
     }
-    inline for (tool.args) |arg| {
+    for (tool.args) |arg| {
         if (arg.default == null and !out.contains(arg.name)) {
             const has_default = if (arg.schema.len > 0) blk: {
                 const schema = std.json.parseFromSliceLeaky(Value, arena, arg.schema, .{}) catch |err| return switch (err) {
