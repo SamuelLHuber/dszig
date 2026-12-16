@@ -980,6 +980,78 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_signatures.py"
   },
+  "learn/programming/tools.md#md-1": {
+   "example": "examples/docs_tools.zig",
+   "note": "Typed tool construction.",
+   "reason": "Python infers tool schemas from type hints and docstrings dynamically; Zig tools are typed structs with explicit name/desc/argument schemas \u2014 demonstrated with search_docs.",
+   "sha256": "7ce02b5b0a3919d81e239dca399e82a3dbfd91d2bfcf6ee4c8824d53ff937753",
+   "status": "represented",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "learn/programming/tools.md#md-2": {
+   "example": "examples/docs_tools.zig",
+   "note": "ReAct with tools.",
+   "reason": "ReAct with a tool list is demonstrated end-to-end through search plus submit.",
+   "sha256": "f9380ce0f46456409b82850de97ceb8ecf66fcaca88cfd0742d54836b5cf0409",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "learn/programming/tools.md#md-3": {
+   "example": "examples/docs_tools.zig",
+   "note": "Typed ToolCalls fields.",
+   "reason": "Manual tool handling uses ToolCalls as a typed output field in Zig with the same JSON wire shape, rather than a runtime signature annotation.",
+   "sha256": "6caad3a38d93ef10ab513d190bab1bb02c1042a6efdd13273b605eb242ef983e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "learn/programming/tools.md#md-4": {
+   "example": "examples/docs_tools.zig",
+   "note": "Explicit typed argument schemas.",
+   "reason": "Function signature inspection is Python reflection; Zig tool args are explicit typed schema declarations.",
+   "sha256": "7475686e42d4a8fa7cfad98523f51b6f4d302f0df8dfd2da727611bac062981b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "learn/programming/tools.md#md-5": {
+   "example": "examples/docs_tools.zig",
+   "note": "ToolCalls extraction.",
+   "reason": "ToolCalls parsing from response payloads is demonstrated with name and args extraction.",
+   "sha256": "158198d5af8694ee2280cf3c2e96a8e17e8aabdb35c02693cd9731d3fe6ef09c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "learn/programming/tools.md#md-6": {
+   "example": "examples/docs_tools.zig",
+   "note": "Native function calling.",
+   "reason": "Native function calling is demonstrated with use_native_function_calling through a full ReAct run.",
+   "sha256": "969f43ef74f0daaa815eaf999f11a7b3f77b42a00718716ba5cac9b50e7797ee",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "learn/programming/tools.md#md-7": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "No async coloring in Zig.",
+   "reason": "Python async tools require asyncio bridging; Zig functions are not async-colored so the same tool is directly callable \u2014 the conversion ceremony is absent by construction.",
+   "sha256": "434fa65681cea94ccfd341c0a568cc0789d383a77753b5c6c42b0d47ec798ea3",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "learn/programming/tools.md#md-8": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "No async coloring in Zig.",
+   "reason": "Same async-tool conversion row; unnecessary in Zig by construction.",
+   "sha256": "0ee599e362dfc2fb4746dbad9be8371be85819d9b838c1ed98838cadc8cfa091",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "learn/programming/tools.md#md-9": {
+   "example": "examples/docs_tools.zig",
+   "note": "Explicit typed tool descriptions.",
+   "reason": "Tool documentation best practices map to explicit typed desc fields in Zig rather than docstring parsing.",
+   "sha256": "c06a9de81731f47aa650f85c05c6a785a6f4ce28bde63187d922b72d7522d2f1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_tools.py"
+  },
   "tutorials/async/index.md#md-1": {
    "example": "examples/docs_async_streaming.zig",
    "note": "Runs two overlapping Predict invocations and verifies both typed answers.",
