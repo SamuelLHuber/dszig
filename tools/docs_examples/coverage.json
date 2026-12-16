@@ -1606,6 +1606,68 @@
    "status": "represented",
    "test": "tools/docs_examples/check_modules.py"
   },
+  "tutorials/math/index.ipynb#cell-1": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context construction.",
+   "sha256": "11f278ef217470e3e024d8c45d6d914d28d34eb20e35d966d309df0d00a088a9",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/math/index.ipynb#cell-2": {
+   "note": "Deferred: external dataset.",
+   "reason": "The MATH dataset loader requires the external datasets package/network; the offline examples embed the same data shape.",
+   "sha256": "85c89fe98626ae586eef9475c1abb70c3348c5f36af743ce837f3cc213664a90",
+   "status": "deferred"
+  },
+  "tutorials/math/index.ipynb#cell-3": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed Example access.",
+   "reason": "Dataset access is typed Example field access.",
+   "sha256": "59458deeac39eabfd182005f63c6f885b270ff4650bfaa1bcdb9d16100a9363a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/math/index.ipynb#cell-4": {
+   "example": "examples/docs_rag.zig",
+   "note": "CoT invocation.",
+   "reason": "ChainOfThought question->answer invocation is demonstrated in the RAG example.",
+   "sha256": "09cd0a5fe73df5bf2c536abcf8d331ab0c032dc369dba9b171a9cab82d3b2e6c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/math/index.ipynb#cell-5": {
+   "example": "examples/docs_rag.zig",
+   "note": "Evaluation.",
+   "reason": "Evaluate over the devset with a dataset metric is demonstrated end-to-end.",
+   "sha256": "a5911ba51ac97751228f4b07633305796178590db1cd3c99472ce3e2dc58d6ca",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/math/index.ipynb#cell-6": {
+   "example": "examples/docs_rag.zig",
+   "note": "MIPROv2 compile.",
+   "reason": "MIPROv2 compile with teacher_settings/prompt_model typed options is demonstrated end-to-end in the RAG example.",
+   "sha256": "4ecd0ae2b0245711a7a100d1657980b2000f34713e62958ff198fb2ff5753f5c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/math/index.ipynb#cell-7": {
+   "example": "examples/docs_rag.zig",
+   "note": "Optimized evaluation.",
+   "reason": "evaluate(optimized_module) is demonstrated in the RAG optimized evaluation.",
+   "sha256": "e79a3d70c5d8bbaba059466528a7c98389f6144a3d415986881bc94fa4a92901",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/math/index.ipynb#cell-8": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed history.",
+   "reason": "inspect_history maps to typed History inspection.",
+   "sha256": "7342fda4bae93212313ff74d8a09bfa60dca32a7541cfdab649655b178f11dfa",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
   "tutorials/multihop_search/index.ipynb#cell-1": {
    "example": "examples/docs_multihop.zig",
    "note": "LM configuration is explicit typed Context construction.",
