@@ -1,6 +1,60 @@
 {
  "format": "dszig-docs-example-coverage-v1",
  "mappings": {
+  "api/modules/RLM.md#md-16": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "9fcc9454e742269e449bd9e187fa7816a1271ed4d69a2585597f6669e092b1cb",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-17": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "e64e2c100d7e96a91edbcadab99a5f727b392e5eb8a39ac422f282c08b67edb2",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-18": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "37642384f397d7d54ef339b13979e1cf964bddaf1467969586e2dfcabd23c5dd",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-21": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "fa92a6b14d1c0948d44c577a2ac4dcc5636f8853229e7576e28835ba6ecfe18c",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-23": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "612fe8f434f3b299f5a17fb463a582b45e842397208331b0b57cb6496c341e1e",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-3": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "0c7b89431545cdebffe1fa59b706ff937d0676a4fb0b221f72f3ceec903a4988",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-5": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "664c9f0bce695ad56529275fbcb8bed0ba82a830a617c8467a29296747241c5e",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-7": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "b65e6fc7798f94b14e518de04f0b679485fd9e948f4c4a36b4506cc0f2238055",
+   "status": "deferred"
+  },
+  "api/modules/RLM.md#md-9": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
+   "sha256": "bed19516aa1bb45dc24c9b4adbda1642e211616f10f5f53af6984d61ee3a4e6b",
+   "status": "deferred"
+  },
   "cheatsheet.md#md-1": {
    "example": "examples/docs_cheatsheet.zig",
    "note": "Runs Predict with rollout_id=1 and temperature=1.0 and verifies the fresh answer.",
