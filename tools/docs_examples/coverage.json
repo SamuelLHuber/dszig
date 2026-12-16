@@ -55,6 +55,78 @@
    "sha256": "bed19516aa1bb45dc24c9b4adbda1642e211616f10f5f53af6984d61ee3a4e6b",
    "status": "deferred"
   },
+  "api/utils/configure.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "1300cc3b7a172a1c0d0ef4d1ea8c71ed60fab9ee35832b3b31cef2ef0c5bd612",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/configure.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "e452bad29fedecbb106c6831f1731c590c53c59f703eb301d0b4ccb62e016032",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/configure.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "80746e903e18b24531eb93c384b4feb65374edfe1056783118c03bcba440253a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/configure.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "a97f91d6238ecf6c5a26a3113cd1cf364608e379f1463f43dd2bfcd55ca0c760",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/context.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "8f02d98a1ed4463f2a3eefcfbb67d8d42bcca28629410998539e7b49e11b37e2",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/context.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "0dae42ba619078dd951515413d785683103e2dddd3ffa3fb940e249868d9de5b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/context.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "01d12969ee3b9508df6dd33b1b62b321c0543acc9de17e4c823c8d1cc96ded44",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/context.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "b9b174202134e9e898c3fbe17ce38879a5527c1a4726c8eaacf855a028f65a72",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/context.md#md-5": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Explicit typed Context instead of global settings.",
+   "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+   "sha256": "187d99ca46c739063074b3bb6fac27c1e011350d53723509194c3fd341255c88",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "cheatsheet.md#md-1": {
    "example": "examples/docs_cheatsheet.zig",
    "note": "Runs Predict with rollout_id=1 and temperature=1.0 and verifies the fresh answer.",
