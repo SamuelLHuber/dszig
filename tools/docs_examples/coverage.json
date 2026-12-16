@@ -1606,6 +1606,84 @@
    "status": "represented",
    "test": "tools/docs_examples/check_modules.py"
   },
+  "tutorials/entity_extraction/index.ipynb#cell-10": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed usage tracking.",
+   "reason": "Cost summation maps to typed usage tracking.",
+   "sha256": "8694e24135323ca725f783cc36e9d4285d6958498c07f803ef60748afb5ff9be",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-11": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact save/load.",
+   "reason": "Save/load roundtrip of the optimized extractor is demonstrated in the cheatsheet save/load section.",
+   "sha256": "d9b81813b805210317ddc193b91f05476f2ba84d0cdd5147147524a1924f4574",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-2": {
+   "note": "Deferred: external dataset.",
+   "reason": "The CoNLL dataset load requires the external datasets package; offline examples embed the same shape.",
+   "sha256": "79cbdac08b46aef0add06de8764f318c834431f1ae4d0a9f601d8339d6b655c6",
+   "status": "deferred"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-3": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed list extraction.",
+   "reason": "Extraction of contiguous tokens as a typed list output is demonstrated in the getting-started typed-list signature.",
+   "sha256": "fb7cfbea413de1c47ac6e05320ab3fddbdea802020cf2ac24ec210fc57a41a12",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-4": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "c7f1ed679ccd9d7abd5d25baf7a9e533b36e01318b124998cfe4756c7b2957b0",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-5": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Custom extraction metric.",
+   "reason": "Custom correctness metrics over extracted spans are plain typed functions with the (example, pred, trace) shape, demonstrated in the metrics example.",
+   "sha256": "3138f39e3b96084d3046647165c51c07d7438c94ef35ff96bf5693c0400c89d3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-6": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Evaluation.",
+   "reason": "evaluate_correctness over the extractor is the same Evaluate flow demonstrated in the metrics example.",
+   "sha256": "ed3c852b418f136df9aca857439cb2bfee0740f715d30fda57e35f12b4434066",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-7": {
+   "example": "examples/docs_rag.zig",
+   "note": "MIPROv2 compile.",
+   "reason": "MIPROv2 compile is demonstrated end-to-end in the RAG example.",
+   "sha256": "e9051327df94ce3fb47f19ef05a5394ac72de5c6e250eb665b5ca9ffe33a7ba3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-8": {
+   "example": "examples/docs_rag.zig",
+   "note": "Optimized evaluation.",
+   "reason": "evaluate of the optimized extractor follows the same flow.",
+   "sha256": "70feb4ac8779c1e3fc4faf2d3aab0024b1dfef775acd32d6f7523a9985600287",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/entity_extraction/index.ipynb#cell-9": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed history.",
+   "reason": "inspect_history maps to typed History inspection.",
+   "sha256": "8d6c2d6ecd58a3fd7d2ca12f1e05e178d22e1ac6e2d65db883e17142fa2f704d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
   "tutorials/math/index.ipynb#cell-1": {
    "example": "examples/docs_rag.zig",
    "note": "Typed configuration.",
