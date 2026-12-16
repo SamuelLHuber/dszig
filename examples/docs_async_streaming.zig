@@ -81,7 +81,7 @@ fn dupPick(_: ?*anyopaque, _: usize, request: dszig.lm.Request) common.ChunkedRe
     return .{ .chunks = &dup_first_chunks, .full = dup_first_full };
 }
 
-fn fetchUserInfo(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn fetchUserInfo(_: ?*anyopaque, ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const user_name = args.get("user_name") orelse return error.InvalidArguments;
     if (user_name != .string) return error.InvalidArguments;
     var object: dszig.value.Record = .empty;
@@ -159,7 +159,7 @@ fn requestHasText(request: dszig.lm.Request, needle: []const u8) bool {
     return false;
 }
 
-fn double(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn double(_: ?*anyopaque, ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     _ = ctx;
     const x = args.get("x") orelse return error.InvalidArguments;
     if (x != .integer) return error.InvalidArguments;
