@@ -62,7 +62,17 @@ def check(data):
     if data["dspy"] != dspy.__version__:
         problems.append(f"features.json reviewed against DSPy {data['dspy']}, locked DSPy is {dspy.__version__}")
     problems += [f"new upstream name without a feature row: dspy.{n} ({api[n]})" for n in api if n not in rows]
-    problems += [f"feature row for a name upstream no longer exports: dspy.{n}" for n in rows if n not in api]
+    problems += [
+        f"feature row for a name upstream no longer exports: dspy.{n}"
+        for n in rows
+        if n not in api and not rows[n].get("beyond_upstream")
+    ]
+    # Rows beyond upstream's public API (removed features DSZig keeps as an
+    # improvement, or integrations upstream never implemented) pin the file
+    # that documents their absence; an upstream change there needs review.
+    for n, row in rows.items():
+        if row.get("beyond_upstream") and row.get("sha256") != sha(row.get("upstream")):
+            problems.append(f"beyond-upstream source changed since review: dspy.{n} ({row.get('upstream')})")
     for n, rel in api.items():
         row = rows.get(n)
         if row and (row.get("upstream") != rel or row.get("sha256") != sha(rel)):
