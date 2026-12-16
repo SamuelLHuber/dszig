@@ -33,6 +33,64 @@
    "status": "represented",
    "test": "tools/docs_examples/check_language_models.py"
   },
+  "api/experimental/ReAnchor.md#md-1": {
+   "note": "Deferred: unimplemented.",
+   "reason": "ReAnchor calibration is not yet implemented in DSZig.",
+   "sha256": "8b7f62b016472b6468ebbc2fe19a68903ba31de38d8dcd9480ec7185fa542075",
+   "status": "deferred"
+  },
+  "api/experimental/ReAnchor.md#md-2": {
+   "note": "Deferred: unimplemented.",
+   "reason": "ReAnchor requires the calibration implementation.",
+   "sha256": "e3c53618e4a0ed9cb1c4420d666209b29e58895395cbe7334d73383b7388f0b2",
+   "status": "deferred"
+  },
+  "api/models/Embedder.md#md-1": {
+   "note": "Deferred: live embedding model.",
+   "reason": "Embedder requires live embedding model access.",
+   "sha256": "b3b526d9980b40b071e8661d70b09a62d8a54e2c715feafe623e2b359d0951c2",
+   "status": "deferred"
+  },
+  "api/models/Embedder.md#md-2": {
+   "note": "Deferred: live embedding model.",
+   "reason": "Embedder requires live embedding model access.",
+   "sha256": "1a722d2f913500a20148de6879da87ad98fa08e1aa785d56aab420efa79638ea",
+   "status": "deferred"
+  },
+  "api/models/Embedder.md#md-3": {
+   "note": "Deferred: live embedding model.",
+   "reason": "Embedder requires live embedding model access.",
+   "sha256": "7292da753de0db4799c5f65426ae66a3f1a65cacf98b4f4eb10fe5e58033f958",
+   "status": "deferred"
+  },
+  "api/models/LM.md#md-2": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Native async.",
+   "reason": "asyncio LM usage maps to native Zig async iteration demonstrated in the async-streaming example.",
+   "sha256": "1ec090d4056d9f0c53bf36c6ca5b5b680ce2c835d230f6372431c22a1430e790",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "api/models/LM.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed custom LM.",
+   "reason": "Custom engine injection maps to typed vtable LM implementations in Zig.",
+   "sha256": "26133f700a14e61a891b5407b313e40df86bebcfc84f0125169b8746f51b3af4",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/modules/Flex.md#md-3": {
+   "note": "Deferred: interpreter family.",
+   "reason": "Flex requires the Python interpreter component family, out of scope for now.",
+   "sha256": "1147c8dee88031b8d0333866a550582df3640437ff5d9beb0ad597de91d69406",
+   "status": "deferred"
+  },
+  "api/modules/Flex.md#md-5": {
+   "note": "Deferred: interpreter family.",
+   "reason": "Custom interpreter factories require the Python interpreter family.",
+   "sha256": "03be328a6631f2d1daf98b1b86a5a0df57facdb706841fa63ef298587d8e17b9",
+   "status": "deferred"
+  },
   "api/modules/RLM.md#md-16": {
    "note": "Deferred: Python-interpreter feature.",
    "reason": "dspy.RLM executes sandboxed Python code, part of the excluded Python-interpreter family; DSZig deliberately does not implement interpreter-backed modules.",
@@ -182,6 +240,62 @@
    "sha256": "191af0229ed07bcf36e18dfb7f4f8646a3eaa8e75356c2631bd7ce9e87bb1737",
    "status": "mapped",
    "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/overview.md#md-2": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact saving.",
+   "reason": "Saving the optimized program is demonstrated as versioned artifacts.",
+   "sha256": "c1d9d28a8d65c366b3663b49d9ebefcaefaa6a74f4383c7e56a55c1592a1bb49",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "api/optimizers/GEPA/overview.md#md-3": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Feedback metric.",
+   "reason": "Feedback metrics with pred_name positions are typed FeedbackMetric functions demonstrated in the GEPA example.",
+   "sha256": "600a29ce3a19949401445b285dd4c6bfcad080c966f2d6c51215ec8525cb3c07",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/MIPROv2.md#md-1": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed construction.",
+   "reason": "MIPROv2 construction is typed optimizer construction demonstrated in the RAG compile.",
+   "sha256": "eb4b43c28a1e62ebddb11d2a3f0face1bd09908f1bee3c039fe1f5948215d004",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "api/optimizers/SIMBA.md#md-1": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "SIMBA compile.",
+   "reason": "SIMBA construction and compile are demonstrated end-to-end in the cheatsheet.",
+   "sha256": "2639ce5c5478def58d1a30658224879fbe467c45ead5396681bb619bb2946199",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "api/primitives/BoundingBox.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed primitive.",
+   "reason": "BoundingBox is a typed primitive in Zig signatures.",
+   "sha256": "d34dc3087ab6b4ac4bc6d7a660d39b5dca2fcb4e40185e661d51f0073b8e1c5e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "api/utils/Errors.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed errors.",
+   "reason": "Typed error classification for provider failures is demonstrated in the language-models error section.",
+   "sha256": "f09a5ce28018ef2b66254054687bd4e5ceba69a7c37ee9bb1bc56a502a4f4f61",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "api/utils/Errors.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed error handling.",
+   "reason": "Error kind matching maps to typed error-set handling.",
+   "sha256": "a94e1983a193bdf73570b884ae1ea6fa19f36c4caa99238312a12f08a09295a2",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
   },
   "api/utils/configure.md#md-1": {
    "example": "examples/docs_language_models.zig",
@@ -575,6 +689,14 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_language_models.py"
   },
+  "community/normalized-lm-api-migration.md#md-8": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Python-specific.",
+   "reason": "Migration fallback notes are Python-upgrade guidance with no Zig analog.",
+   "sha256": "e43fac97d77625dc99edd2a4d798d668dab14dafb6f8cf52b56216860479bb79",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "community/upgrading-to-3-5.md#md-1": {
    "example": "examples/docs_getting_started.zig",
    "note": "Typed reasoning.",
@@ -645,6 +767,14 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_evaluation_data.py"
   },
+  "deep-dive/data-handling/examples.md#md-10": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed iteration.",
+   "reason": "Dict-style iteration maps to typed record key/value iteration.",
+   "sha256": "80a0e3da3169ab67a2227e3470996992cc3b9ac726e5bc5a7d1ffbf60ee7ab6d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
   "deep-dive/data-handling/examples.md#md-4": {
    "example": "examples/docs_evaluation_data.zig",
    "note": "Typed record copy.",
@@ -658,6 +788,22 @@
    "note": "Typed record mutation.",
    "reason": "In-place field mutation is typed record put in Zig.",
    "sha256": "4c50cfc2cf06271acbf38592791e78b0f043a9d33ce3211f88c58eeecf876356",
+   "status": "represented",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "deep-dive/data-handling/examples.md#md-7": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Example construction.",
+   "reason": "Example construction with context is demonstrated in the evaluation-data example.",
+   "sha256": "2a42f567b5fc2376925432348a5022da4a898da37f467711dac4051f84bd7e18",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "deep-dive/data-handling/examples.md#md-9": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed updates.",
+   "reason": "Runtime attribute mutation is a Python dynamic pattern; Zig uses typed record updates.",
+   "sha256": "d000d4f566fe606ca484a1dbfff165e064d21b1ceab81354afe4536f4f55db2e",
    "status": "represented",
    "test": "tools/docs_examples/check_evaluation_data.py"
   },
@@ -722,6 +868,22 @@
    "sha256": "2cf4e5f5d41e869a9a6890d67caba54a4afc40dde0fd84ccff65a358deb3d753",
    "status": "mapped",
    "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/saving-and-loading.md#md-1": {
+   "example": "examples/docs_saving.zig",
+   "note": "Save/load roundtrip.",
+   "reason": "Program construction then save/load roundtrip is demonstrated.",
+   "sha256": "931d0b69fa62d00272102c3f042dd726004f22afe902af0e869b58fbf340a122",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_saving.py"
+  },
+  "diving-deeper/saving-and-loading.md#md-2": {
+   "example": "examples/docs_saving.zig",
+   "note": "Versioned artifacts.",
+   "reason": "pickle loading is a documented non-goal; Zig uses versioned JSON artifacts.",
+   "sha256": "97d50568a0afd7675fafb944ad4b23908f8be872f5723a11d3481f9aec07669c",
+   "status": "represented",
+   "test": "tools/docs_examples/check_saving.py"
   },
   "diving-deeper/tools.md#md-1": {
    "example": "examples/docs_tools.zig",
@@ -865,6 +1027,14 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_getting_started.py"
   },
+  "getting-started/composing-modules.md#md-5": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Module composition.",
+   "reason": "HaikuEnsemble custom module composition is demonstrated end-to-end in getting started.",
+   "sha256": "5b59d77381e1d8a03e83648c2c4fa86e6d2b67b99c8dd5b356fdbecf516e58d3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
   "getting-started/expanding-signatures.md#md-1": {
    "example": "examples/docs_getting_started.zig",
    "note": "Covers expanded inputs, multiple outputs, bool input typing and exact outputs.",
@@ -879,6 +1049,14 @@
    "reason": "Dynamic string signatures map to explicit comptime Zig input/output structs with the same field semantics and typed validation.",
    "sha256": "0203654366729aba59af16ceff05e64098e221afe1a8440f30ffc969701cf4eb",
    "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/expanding-signatures.md#md-5": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed signatures.",
+   "reason": "Inline string signatures map to typed comptime signatures in Zig.",
+   "sha256": "1b0e460f47095969d65cf28550ceedc8ed4224f0b7e45ce9a47b5f280ae83158",
+   "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
   "getting-started/expanding-signatures.md#md-7": {
@@ -969,6 +1147,14 @@
    "status": "represented",
    "test": "tools/docs_examples/check_installation.py"
   },
+  "getting-started/metrics.md#md-1": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed metrics.",
+   "reason": "JSON-inspecting metric helpers are typed functions demonstrated in the metrics example.",
+   "sha256": "a8abd6dfadf92e0610cacd0879de712140ccb965965b94084851b93c9dfd7bef",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
   "getting-started/metrics.md#md-2": {
    "example": "examples/docs_getting_started.zig",
    "note": "Runs a two-example devset and validates the 50% baseline score.",
@@ -983,6 +1169,14 @@
    "reason": "Python metric functions and dspy.Evaluate map to typed Zig metric functions and optimize.evaluate with exact score reporting.",
    "sha256": "c9884c9bcdc6d3d7e745df2bd7deb49453570c7ad28486fa1ec09330859a450c",
    "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "getting-started/react-and-tools.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed tools.",
+   "reason": "The wikipedia package is an external Python dependency; offline examples use typed mock tools with identical shapes.",
+   "sha256": "c2cc5c4ce1bb856a449ce3492ff43a63a00556083ebbe1492484356cb4f305d1",
+   "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
   "getting-started/react-and-tools.md#md-2": {
@@ -1161,6 +1355,38 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "learn/optimization/optimizers.md#md-4": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Seeded randomness.",
+   "reason": "Randomness is explicit seeded randomness.",
+   "sha256": "e601b3e763ac0c6e65fc1a440c8b68b6edff14f9a26dd87c07a9585531f79671",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "learn/optimization/optimizers.md#md-5": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "e66daf30f48f8f3dcc60b25d5820e9261a68d884889a077721c917545b6cbe56",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "learn/optimization/optimizers.md#md-7": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact saving.",
+   "reason": "Saving optimized programs is demonstrated as versioned artifacts.",
+   "sha256": "f0e1d1dca5949a457bb71d3844bda6cffabf05aee5994e5a59f0ea2230f9136f",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "learn/optimization/optimizers.md#md-8": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact loading.",
+   "reason": "Loading into a fresh program instance is demonstrated in the cheatsheet save/load.",
+   "sha256": "0569f5039fa6e85b97916f57b7a53a324cab90632d5a3b3a9569b93bdeca47d0",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "learn/programming/7-assertions.md#md-1": {
    "note": "Deferred: assertions unimplemented.",
    "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
@@ -1211,6 +1437,14 @@
    "status": "represented",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "learn/programming/adapters.md#md-10": {
+   "example": "examples/docs_adapters.zig",
+   "note": "Typed adapters.",
+   "reason": "Custom adapter subclasses map to typed Adapter implementations in Zig.",
+   "sha256": "cdf2c646e249a75c5cfe9ef096c3711fbec8f2c1e1aec88f35a2ddc2ce0e3fb1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_adapters.py"
+  },
   "learn/programming/adapters.md#md-2": {
    "example": "examples/docs_tools.zig",
    "note": "Native function calling.",
@@ -1250,6 +1484,14 @@
    "sha256": "2f272e43dccda49fbd4c2e57518bbe18f9e1459ebfa51df78c648f8214eda611",
    "status": "represented",
    "test": "tools/docs_examples/check_signatures.py"
+  },
+  "learn/programming/adapters.md#md-8": {
+   "example": "examples/docs_adapters.zig",
+   "note": "Typed adapter.",
+   "reason": "Adapter configuration is the typed adapter selection demonstrated in the adapters example.",
+   "sha256": "5d20ab0ad46546035e10a352bb470f57a8d7f7e3e10d33647fd412570021576e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_adapters.py"
   },
   "learn/programming/language_models.md#md-1": {
    "note": "Deferred: live-credential setup row.",
@@ -1804,6 +2046,38 @@
    "status": "represented",
    "test": "tools/docs_examples/check_agents.py"
   },
+  "tutorials/ai_text_game/index.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "8ee5da46469576935507c34a99213d9bd040b5d38bc829859922e26c6aa9bdb0",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/ai_text_game/index.md#md-3": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed signatures.",
+   "reason": "Story-generator signatures are typed signatures.",
+   "sha256": "5e80820942361e62c671009dcf2b95cf896547c139fedd30dd17c8231fb5dc58",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/ai_text_game/index.md#md-4": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed output.",
+   "reason": "Display helpers are plain Zig output.",
+   "sha256": "8c5a98cb5a99ab13451e6765fafb7d05b575109804ac3450c3225466cb0ba829",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/ai_text_game/index.md#md-5": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed input.",
+   "reason": "Interactive character creation is typed input handling.",
+   "sha256": "ccd50c9ce2886f2e84cf47c2e4afaaa0d11bf5071d130ff5520bb058a0a73d08",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
   "tutorials/async/index.md#md-1": {
    "example": "examples/docs_async_streaming.zig",
    "note": "Runs two overlapping Predict invocations and verifies both typed answers.",
@@ -1850,11 +2124,35 @@
    "sha256": "4556f70f5f2799aee79b1eceae6df1bdab7532d41454e0c35b42d2e435ad0440",
    "status": "deferred"
   },
+  "tutorials/audio/index.ipynb#cell-11": {
+   "example": "examples/docs_audio.zig",
+   "note": "Typed construction.",
+   "reason": "Program instantiation is typed struct construction.",
+   "sha256": "79eefa6e88c341bce665e16398877d0d188be7dae42545587038489f7ea9b965",
+   "status": "represented",
+   "test": "tools/docs_examples/check_audio.py"
+  },
   "tutorials/audio/index.ipynb#cell-12": {
    "note": "Deferred: external DSP dependency.",
    "reason": "torch/TTS/IPython audio playback rows are external Python DSP dependencies outside the zero-dependency scope.",
    "sha256": "be3df4632f99844c127465627e4b0f99d10ac974d805717687138ad32a9e981a",
    "status": "deferred"
+  },
+  "tutorials/audio/index.ipynb#cell-13": {
+   "example": "examples/docs_audio.zig",
+   "note": "Typed configuration.",
+   "reason": "Prompt-model selection is typed optimizer configuration.",
+   "sha256": "48cd87a01078f17acd1957dfe166c8b2b7b8094b3f69016bfa60a259f16c67c8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-14": {
+   "example": "examples/docs_audio.zig",
+   "note": "Optimized invocation.",
+   "reason": "Optimized program invocation is demonstrated.",
+   "sha256": "c65fdfb58745549c5c5ecf4c584f062cc3458821286bbebf9636a6ba7edb0a07",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_audio.py"
   },
   "tutorials/audio/index.ipynb#cell-15": {
    "note": "Deferred: external DSP dependency.",
@@ -1915,6 +2213,14 @@
    "reason": "torch/TTS/IPython audio playback rows are external Python DSP dependencies outside the zero-dependency scope.",
    "sha256": "ac2565f35798216c52a8eb8846a83ec6a4a6123c12eb7eb4fbf62aba40e0df50",
    "status": "deferred"
+  },
+  "tutorials/audio/index.ipynb#cell-9": {
+   "example": "examples/docs_audio.zig",
+   "note": "Typed signatures.",
+   "reason": "Multi-field style prompt signatures are typed signatures.",
+   "sha256": "8dbe9daabc0468bd4929d049ec5f51e191b40f28c851fbed316018a0efa82e64",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_audio.py"
   },
   "tutorials/cache/index.md#md-1": {
    "example": "examples/docs_modules.zig",
@@ -2138,6 +2444,68 @@
    "sha256": "ad527c7d5a3c14ad0be14b360c9e52a8640a7f646f7ff55385de62182f705185",
    "status": "deferred"
   },
+  "tutorials/conversation_history/index.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "b34207556dc86cc11cf14907e309ff26368b914f1bad69387c6e51c78983f6e8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/conversation_history/index.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed history inputs.",
+   "reason": "History-typed signature inputs are first-class typed fields demonstrated in the language-models history section.",
+   "sha256": "46cfc14a01913885af90a0700b260fa1ed0e6b36d98422caeb39771466cae932",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/custom_lm_engines/index.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "329012988cec7a2eb74cc383a6e39d14337ad67e60d70da43c732f655eb3a593",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/custom_lm_engines/index.md#md-2": {
+   "note": "Deferred: external process.",
+   "reason": "subprocess LM shells require a live external model process.",
+   "sha256": "7d32c847bcbc33268944f29efb0abdea58302f68337783ae880c1b82e396e70f",
+   "status": "deferred"
+  },
+  "tutorials/custom_lm_engines/index.md#md-3": {
+   "example": "examples/docs_adapters.zig",
+   "note": "Typed adapters.",
+   "reason": "Global adapter configuration maps to explicit typed Context adapter selection.",
+   "sha256": "7712739ce1e5c0891e1e5ca487b4b69918a6fde794a39adfa2dc61fbc29444ff",
+   "status": "represented",
+   "test": "tools/docs_examples/check_adapters.py"
+  },
+  "tutorials/custom_lm_engines/index.md#md-4": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Artifact saving.",
+   "reason": "Program saving is demonstrated as versioned artifacts.",
+   "sha256": "49b0600ccfe8812af939df55af235c222f4bb55f727b101ba2ac48618d277f81",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/custom_module/index.ipynb#cell-1": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "9648a4035bf95c577924b390c8c38c7f038df18a8f4597b55379f468250b757a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/custom_module/index.ipynb#cell-2": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed secrets.",
+   "reason": "Environment secrets are typed configuration.",
+   "sha256": "2e3e5d4927c1b547770a93583f2a3bf50d5ceaa7b90eaa1b6e4f1265e55847f8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
   "tutorials/customer_service_agent/index.ipynb#cell-1": {
    "example": "examples/docs_getting_started.zig",
    "note": "Typed structs.",
@@ -2345,6 +2713,14 @@
    "sha256": "5a8b3443ad0dc0edf01456d0280b74697c399fc57efe507d994a8c26af4d3a8e",
    "status": "mapped",
    "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/email_extraction/index.md#md-9": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed secrets.",
+   "reason": "Environment secrets are typed configuration.",
+   "sha256": "b8f587861d0f2edfef9ac43217026e43dda9a9fc43d09c2937c9a7814f25a315",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
   },
   "tutorials/entity_extraction/index.ipynb#cell-10": {
    "example": "examples/docs_rag.zig",
@@ -2988,11 +3364,57 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_modules.py"
   },
+  "tutorials/image_generation_prompting/index.ipynb#cell-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Documentation row.",
+   "reason": "Optional import comments are documentation rows.",
+   "sha256": "696f3db9b57d3270fd3ebd08ac35f031337fe1fb66c096498cfc92f7963b5d7a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/image_generation_prompting/index.ipynb#cell-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "4f68817bfd7cfdbb7479e29a52dc6d45cca5e42be9aad2975961a1d674cb0f4a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/image_generation_prompting/index.ipynb#cell-3": {
+   "note": "Deferred: live image API.",
+   "reason": "Image generation requires the live provider image API.",
+   "sha256": "8805bf9d3a2880472e44c21557c80b2769984496b457ec2ad8b0088cf4320645",
+   "status": "deferred"
+  },
+  "tutorials/image_generation_prompting/index.ipynb#cell-4": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed composition.",
+   "reason": "Prompt revision loops are typed composition.",
+   "sha256": "eb41bd77d9a954fd1f3000cbce2dd5e628332731970be31307dfe4f89b01e5d0",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/image_generation_prompting/index.ipynb#cell-5": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed history.",
+   "reason": "inspect_history maps to typed History inspection.",
+   "sha256": "108eb4c31c1dcaa2de7e670ede665fe15a10cf6b6dda952b6af958242fba9067",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "tutorials/jev_decisions/index.md#md-10": {
    "note": "Deferred: ReAnchor unimplemented.",
    "reason": "Loading calibrated artifacts requires the calibration implementation.",
    "sha256": "96c60c18869f693e535a2fb0b81e4e8e709e04de2eb02385a7113fd3a2803372",
    "status": "deferred"
+  },
+  "tutorials/jev_decisions/index.md#md-11": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "Uncalibrated comparison configuration is explicit typed Context.",
+   "sha256": "01e6ebba4272408c6ad0c5f309244fcb6df982905aba1526011ab3b7ef54839b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
   },
   "tutorials/jev_decisions/index.md#md-2": {
    "example": "examples/docs_language_models.zig",
@@ -3049,6 +3471,38 @@
    "reason": "Saving calibrated artifacts requires the calibration implementation.",
    "sha256": "df69da24fb3f716da482985426da44fc0eadbc015ca0ec260540e49116521614",
    "status": "deferred"
+  },
+  "tutorials/llms_txt_generation/index.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "ac7b375a8b82ce400e72d74e2db200e748f0bcfb75f1be929f1049927b48762c",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/llms_txt_generation/index.md#md-2": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed composition.",
+   "reason": "Repository-analyzer module composition is typed module composition.",
+   "sha256": "3cd6e6b66655d3acc0530360d0593f43192bf725636f1def75c144478b377dc1",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/llms_txt_generation/index.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed HTTP.",
+   "reason": "requests-based fetching is typed HTTP.",
+   "sha256": "99af2645e87c1aa3b7790f957e574445774c8a3b68043395b3462e8e5897a3c4",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/llms_txt_generation/index.md#md-4": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed composition.",
+   "reason": "End-to-end pipeline composition is typed composition.",
+   "sha256": "76b71f5d5112c484d198f23d367b741fd8cb8b886e2037f850938704ebac0b34",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
   },
   "tutorials/math/index.ipynb#cell-1": {
    "example": "examples/docs_rag.zig",
@@ -3172,6 +3626,38 @@
    "sha256": "7d43fe97e5fabc7a3a07025c4d95773ee30c7b36cf8d111c8268d78f591950df",
    "status": "deferred"
   },
+  "tutorials/mem0_react_agent/index.md#md-2": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "ca8ce1a3b7b9b270f2a9135ba80a47db72fd9976d0abdf3dc520047da976d29d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/mem0_react_agent/index.md#md-3": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed time.",
+   "reason": "Datetime handling is plain Zig stdlib.",
+   "sha256": "ee24fa3d39040580487929face9b4af0cccb0e3db611cb1e8d84c8d2de110e54",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/mem0_react_agent/index.md#md-4": {
+   "example": "examples/docs_agents.zig",
+   "note": "Memory agent.",
+   "reason": "Memory-QA signatures with ReAct memory tools follow the demonstrated agents pattern.",
+   "sha256": "089d5cb2a94c0ca9341dffcc3a73ca6c5d05a7c5050aee089c8abbd3be5f9cb9",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/mem0_react_agent/index.md#md-5": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed time.",
+   "reason": "time usage is plain Zig stdlib.",
+   "sha256": "751d344c65cd3671fbfd62c98f29a1330389874d1d4c31d214bf4664e90c3e7d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
   "tutorials/multihop_search/index.ipynb#cell-1": {
    "example": "examples/docs_multihop.zig",
    "note": "LM configuration is explicit typed Context construction.",
@@ -3282,6 +3768,14 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_multihop.py"
   },
+  "tutorials/observability/index.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "a78508afbf1625fdd70553faf5d43f1cadc8b55b6dba37c495d357e55aff9a5f",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "tutorials/observability/index.md#md-11": {
    "example": "examples/self_improving.zig",
    "note": "CallbackStats receives module, LM, evaluation and compile events; the checker validates every counter.",
@@ -3290,6 +3784,22 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_self_improving.py"
   },
+  "tutorials/observability/index.md#md-2": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed output.",
+   "reason": "Agent prediction inspection is typed output access.",
+   "sha256": "c34f74890b857b16276e89c3fe31a745b766024ac0548772cbec0ab3fba41e8a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/observability/index.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed history.",
+   "reason": "Printing LLM calls maps to typed History inspection.",
+   "sha256": "37f87cf3bdb179826cc2233f7b47b38b9ba2ae41d570b6167cece8e9e84b2cd4",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "tutorials/observability/index.md#md-8": {
    "example": "examples/self_improving.zig",
    "note": "The example enables callbacks, exports OTLP spans to a sink, captures request traces and validates span/frame counts.",
@@ -3297,6 +3807,12 @@
    "sha256": "09dc2429188bf15ea5ed6db4b3720baf954a0f595bcd61dffccd30e8a110bf31",
    "status": "mapped",
    "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/observability/index.md#md-9": {
+   "note": "Deferred: external search API.",
+   "reason": "Tavily search requires the external live search API.",
+   "sha256": "bbf12bf0358d1caa5774826655b456dada28d4383436ddd0f86ac15f54bac913",
+   "status": "deferred"
   },
   "tutorials/optimizer_tracking/index.md#md-3": {
    "example": "examples/self_improving.zig",
@@ -3359,6 +3875,14 @@
    "note": "Typed configuration.",
    "reason": "LM configuration is explicit typed Context.",
    "sha256": "610c76b4c545ea1b3edda4212fb9554898ef7dd35ce835c13db01021a26c2ec3",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/output_refinement/best-of-n-and-refine.md#md-6": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "b48276a9d08f7f1e17d2ed00188cb3a745b0ce2a3b77cd34c8d83bdf65f4036b",
    "status": "represented",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
@@ -3664,6 +4188,36 @@
    "sha256": "602d43aa15a8292a93477e439b07517c4c9180223e056e41128da548f1e98b71",
    "status": "deferred"
   },
+  "tutorials/sample_code_generation/index.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "a259fc4dfe2214fb19bcf09795ca5674da713168c9194cbb4f9772fb577b928e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/sample_code_generation/index.md#md-3": {
+   "note": "Deferred: network fetch.",
+   "reason": "URL documentation fetching requires live network access.",
+   "sha256": "33e32958be70267cce0c9c3f47a1c361f0589c8aed004f821674cb3e2d11fffd",
+   "status": "deferred"
+  },
+  "tutorials/sample_code_generation/index.md#md-4": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed composition.",
+   "reason": "Example-generation module composition is typed composition.",
+   "sha256": "60221ff56401ce76744da39a74ba9d05471af2bb8d9f9ae05498420c96112e15",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/sample_code_generation/index.md#md-5": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed composition.",
+   "reason": "End-to-end library learning composition is typed composition.",
+   "sha256": "6f050514d8ffde1733fcf184c6ebf2c25c07afeaa3a3d1904ad2bfc1c3c02131",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
   "tutorials/saving/index.md#md-1": {
    "example": "examples/docs_saving.zig",
    "note": "Compiles a ChainOfThought with BootstrapFewShot and one demo exactly as in the tutorial flow, using a deterministic offline example instead of the external GSM8K dataset/provider so CI can verify the save/load behavior.",
@@ -3858,6 +4412,36 @@
    "reason": "Optimization of the agent follows the demonstrated compile flow.",
    "sha256": "ab3ac4e150c0d35439c253479d94d7defa54a1af30359f85e80c048fe6dd877d",
    "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/yahoo_finance_react/index.md#md-2": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "5e720c3493dd677684d28a81a32b0dc5fcd6cc733c6921c9abc8fd5d84b7535d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/yahoo_finance_react/index.md#md-3": {
+   "note": "Deferred: external finance API.",
+   "reason": "Live stock price fetching requires the external finance API.",
+   "sha256": "30fcc7d1bc6f80bcf3c95dffa9b669a1212ddf0fcd765fe0799b03a400d46d0a",
+   "status": "deferred"
+  },
+  "tutorials/yahoo_finance_react/index.md#md-4": {
+   "example": "examples/docs_agents.zig",
+   "note": "Agent module.",
+   "reason": "Financial analysis agent module composition follows the demonstrated agents pattern.",
+   "sha256": "556b97e8943432923e2c0fc6d2a6e62047670e652e6f8d6ded8f352b8a02e8b2",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/yahoo_finance_react/index.md#md-5": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed composition.",
+   "reason": "Demo orchestration is typed composition.",
+   "sha256": "200f7c512fa3bee3ac48389a355fcd68247f221162f19dde1bc37a0ff04a1c7c",
+   "status": "represented",
    "test": "tools/docs_examples/check_agents.py"
   }
  }
