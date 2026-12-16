@@ -195,6 +195,60 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "diving-deeper/tools.md#md-1": {
+   "example": "examples/docs_tools.zig",
+   "note": "Constructs a search tool from a typed Zig function with explicit query argument schema.",
+   "reason": "Python wraps functions dynamically via type hints and docstrings; Zig tools are typed structs with explicit argument schemas \u2014 same invocation behavior, compile-time checked.",
+   "sha256": "7e5505df4c9defb02ef5fe6dd9b1d903a315150c6a938a7307993ef2834750a5",
+   "status": "represented",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/tools.md#md-2": {
+   "example": "examples/docs_tools.zig",
+   "note": "Runs a ReAct agent with the search tool through search plus submit.",
+   "reason": "ReAct with a tool list is the same typed module construction in Zig.",
+   "sha256": "5ac7310f8931a917a666c86c420e7adfa09e6641d83902b73b34c2317e5d6607",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/tools.md#md-3": {
+   "example": "examples/docs_tools.zig",
+   "note": "Verifies the custom tool name 'search_docs' and description reach the agent.",
+   "reason": "Custom name/desc are typed struct fields in Zig with the same prompt visibility.",
+   "sha256": "6f44a2ea1437c350ba0865c3ae17411bb836561a7d6153522b6b8bfda8e377c9",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/tools.md#md-4": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "No async coloring in Zig; conversion unnecessary.",
+   "reason": "Python async tools need allow_tool_async_sync_conversion bridging; Zig functions are not async-colored, so tools are directly callable \u2014 the conversion row is unnecessary by construction.",
+   "sha256": "4ee5009562464166959b00f9c799e3969f8a321bb04de2a6570781305dfa5185",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "diving-deeper/tools.md#md-5": {
+   "example": "examples/docs_tools.zig",
+   "note": "Runs the ReAct agent with use_native_function_calling enabled.",
+   "reason": "ChatAdapter(use_native_function_calling=True) maps to the typed Context flag in Zig with the same native tool-call behavior.",
+   "sha256": "0d12dd3808266e521d79a2efa193d3b4338d1f359a3f63b09b752f0b91510e4a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/tools.md#md-6": {
+   "example": "examples/docs_tools.zig",
+   "note": "Parses a dict-list tool call payload into typed ToolCalls and verifies the first call name.",
+   "reason": "ToolCalls.from_dict_list maps to typed ToolCalls.fromValue in Zig.",
+   "sha256": "5dc95095098c403655355b64e0670c2a271d7b7bcceaf38587942338acf1dbcc",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/tools.md#md-7": {
+   "note": "Deferred: live MCP session required.",
+   "reason": "from_mcp_tool requires a live MCP session; the MCP client integration is not offline-verifiable.",
+   "sha256": "0046ad1b0842c852e0a3c56c1696289aa1fe1e503dc78b5bda89b41a188649c4",
+   "status": "deferred"
+  },
   "getting-started/changing-modules.md#md-1": {
    "example": "examples/docs_getting_started.zig",
    "note": "Runs the ChainOfThought haiku example and validates both answer and reasoning.",
