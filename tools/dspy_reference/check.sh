@@ -110,7 +110,18 @@ python3 "$root/tools/docs_examples/check_multihop.py"
 python3 "$root/tools/docs_examples/check_agents.py"
 python3 "$root/tools/docs_examples/check_audio.py"
 python3 "$root/tools/docs_examples/check_gepa.py"
-python3 "$root/tools/docs_examples/inventory.py" --out "$tmp/docs_examples_inventory.json"
+docs_src="/home/ubuntu/repos/dspy-upstream/docs/docs"
+if [[ ! -d "$docs_src" ]]; then
+  docs_pin="4e9db7a83e71e4c36315a2402ae7ffd0c6493404"
+  git init -q "$tmp/dspy-upstream"
+  git -C "$tmp/dspy-upstream" remote add origin https://github.com/stanfordnlp/dspy.git
+  git -C "$tmp/dspy-upstream" fetch -q --depth 1 --filter=blob:none origin "$docs_pin"
+  git -C "$tmp/dspy-upstream" sparse-checkout init --cone
+  git -C "$tmp/dspy-upstream" sparse-checkout set docs/docs
+  git -C "$tmp/dspy-upstream" checkout -q "$docs_pin"
+  docs_src="$tmp/dspy-upstream/docs/docs"
+fi
+python3 "$root/tools/docs_examples/inventory.py" "$docs_src" --out "$tmp/docs_examples_inventory.json"
 diff <(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),sort_keys=True))' "$root/site/data/docs-examples.json") <(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),sort_keys=True))' "$tmp/docs_examples_inventory.json") >/dev/null
 echo "ok: site docs-example inventory matches tools/docs_examples inventory"
 uv run --locked auto_evaluation_oracle.py --out "$tmp/auto_evaluation.json"
