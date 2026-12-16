@@ -135,6 +135,30 @@
    "status": "represented",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "cheatsheet.md#md-20": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "COPRO compile.",
+   "reason": "COPRO compile with breadth/depth is demonstrated end-to-end in the cheatsheet example with candidate scoring.",
+   "sha256": "895e5aa8cd87c714c936328fbbdf98e2bde580f0bdb5fd9431674cbcc48bfd42",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-21": {
+   "example": "examples/docs_rag.zig",
+   "note": "MIPROv2 compile.",
+   "reason": "MIPROv2 compile with typed options is demonstrated end-to-end in the RAG tutorial example, including optimized evaluation.",
+   "sha256": "19d21281c728cbbc6bb39a1c879fb80914780cf094e5e0b786e7d248958a65ba",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "cheatsheet.md#md-22": {
+   "example": "examples/docs_rag.zig",
+   "note": "MIPROv2 compile.",
+   "reason": "Same MIPROv2 compile demonstration as the auto=light row; auto preset selection maps to typed num_candidates/trials options in Zig.",
+   "sha256": "a633f5879046e9745b7bcb3cfe0564d646ebbc796a742be726723de70f8f7d81",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
   "cheatsheet.md#md-23": {
    "note": "Deferred: external embedding model dependency.",
    "reason": "The sentence-transformers KNN row depends on an external Python embedding model; it is not offline-verifiable behavior and embedding inference is outside the zero-dependency scope.",
@@ -248,6 +272,14 @@
    "sha256": "cb7b573f1c1e561262dbfba4ed785d7166b459e7fb3ea8c340058ab766d66ddc",
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-9": {
+   "example": "examples/docs_metrics.zig",
+   "note": "LLM-judge signature metric.",
+   "reason": "The fact-judge signature pattern \u2014 an assessment signature invoked inside a metric \u2014 is demonstrated end-to-end in the metrics example with the judge answering through a typed Predict.",
+   "sha256": "201d798bdbbf060959c297c3ee9eb40727eb426a371097c2b588dbd61692067a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
   },
   "deep-dive/data-handling/examples.md#md-1": {
    "example": "examples/docs_evaluation_data.zig",

@@ -291,6 +291,27 @@ pub fn main(init: std.process.Init) !void {
         try out.print("bootstrap-random-search: candidates={d} best_score={d:.1}\n", .{ result.candidates.len, result.candidates[0].score });
     }
 
+    // --- COPRO ----------------------------------------------------------------------
+    // Cheatsheet: copro_teleprompter = COPRO(prompt_model=..., metric=..., breadth=..., depth=...)
+    {
+        const copro_rules = [_]dszig.lm.KeywordLM.Rule{
+            .{ .needle = "proposed_instruction", .scope = .any, .response = "<proposed_instruction>\nAnswer questions with short factoid answers.\n</proposed_instruction>\n<proposed_prefix_for_output_field>\nAnswer:\n</proposed_prefix_for_output_field>" },
+            .{ .needle = "question", .scope = .any, .response = "<answer>\nBlue\n</answer>" },
+        };
+        var model: dszig.lm.KeywordLM = .{ .rules = &copro_rules, .default = "<answer>\nBlue\n</answer>" };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const trainset = try arena.alloc(dszig.Example, 1);
+        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const optimizer: dszig.COPRO = .{
+            .metric = metric,
+            .breadth = 2,
+            .depth = 1,
+        };
+        const student: QAProgram = .{};
+        const result = try optimizer.compile(QAProgram, arena, ctx, null, student, trainset);
+        try out.print("copro: candidates={d} best_score={d:.1}\n", .{ result.candidates.len, result.candidates[0].score });
+    }
+
     try out.writeAll("summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok bootstrap=ok\n");
     try out.flush();
 }
