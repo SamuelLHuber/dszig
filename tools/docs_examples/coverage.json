@@ -1137,6 +1137,36 @@
    "sha256": "84d9ed1614bb3ff1b8fcb00b85e45ab5c9f4c54c031e31b786299e43c76e7eba",
    "status": "deferred"
   },
+  "learn/programming/mcp.md#md-2": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "1abb94aa71e950d035fe20ce18fa90ce0546930c31fa0b960a4226f994857e0d",
+   "status": "deferred"
+  },
+  "learn/programming/mcp.md#md-3": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "c7536df54b1b8cfe6b0e8ece85165f9126f5b78a7d79c0d97b2cc5092a894df1",
+   "status": "deferred"
+  },
+  "learn/programming/mcp.md#md-4": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "0a7c3b7382084b22661dac8f113ca240a1d7a2c4102e15b6618ef5c403ec4cda",
+   "status": "deferred"
+  },
+  "learn/programming/mcp.md#md-5": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "a1a66e5a2100eece67cde346a79ba24a4e14c5c24baf22e728eb9adc7d18912f",
+   "status": "deferred"
+  },
+  "learn/programming/mcp.md#md-6": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "f3ead0526442d50603958b8af8084d78d44eba3aeb85c44ccd6d0c769e5a3cf4",
+   "status": "deferred"
+  },
   "learn/programming/modules.md#md-1": {
    "example": "examples/docs_modules.zig",
    "note": "Runs declare/call/access for Predict sentiment classification and verifies true.",
@@ -1782,6 +1812,46 @@
    "status": "represented",
    "test": "tools/docs_examples/check_agents.py"
   },
+  "tutorials/email_extraction/index.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed OTLP observability.",
+   "reason": "MLflow autologging is a Python observability integration; the Zig equivalent is typed trace capture with OTLP export demonstrated in production examples.",
+   "sha256": "89cb578bebff548dd8b37aacf6603251fb108f992a898721c5f2577054b973c2",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/email_extraction/index.md#md-5": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed tracing.",
+   "reason": "mlflow.dspy.autolog maps to typed callback/tracing hooks.",
+   "sha256": "af9dccb3fa7f9a40c7c84e08a46abde5b7a65981867d20df55068a42d518bfc1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/email_extraction/index.md#md-6": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "c0dc54b5bf22889a75d7c635c090e3fbe49959080a95eb2e3d059263658a95cc",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/email_extraction/index.md#md-7": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed signatures.",
+   "reason": "Email classification signatures are typed signatures demonstrated in getting started.",
+   "sha256": "ce1b4062708b3300aa0da66fc8a525dc2237f5f4603e408ceb2de62355a5a3c3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/email_extraction/index.md#md-8": {
+   "example": "examples/docs_modules.zig",
+   "note": "Typed composition.",
+   "reason": "EmailProcessor module composition is typed module composition.",
+   "sha256": "5a8b3443ad0dc0edf01456d0280b74697c399fc57efe507d994a8c26af4d3a8e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
+  },
   "tutorials/entity_extraction/index.ipynb#cell-10": {
    "example": "examples/docs_rag.zig",
    "note": "Typed usage tracking.",
@@ -2142,6 +2212,68 @@
    "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
+  "tutorials/jev_decisions/index.md#md-10": {
+   "note": "Deferred: ReAnchor unimplemented.",
+   "reason": "Loading calibrated artifacts requires the calibration implementation.",
+   "sha256": "96c60c18869f693e535a2fb0b81e4e8e709e04de2eb02385a7113fd3a2803372",
+   "status": "deferred"
+  },
+  "tutorials/jev_decisions/index.md#md-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "cb3500495ef2af61d7060b4f76dcf523f7a20b64ac710ef6bd9c80ad71616f16",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/jev_decisions/index.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed decision fields.",
+   "reason": "Decision-typed signature fields are typed Noul/Score/Choice types in Zig signatures.",
+   "sha256": "a1ac04f8bc5b57d65c09e5e069019c27370be408a0592c704b4ffa67aa0c9006",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/jev_decisions/index.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "Python-global configure maps to explicit typed Context.",
+   "sha256": "b1bb7eda1ade65714d6bf66ca2fcbca61bcdfcebd00ccf0b9517a0844e68b7c2",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/jev_decisions/index.md#md-5": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed construction.",
+   "reason": "Runtime field mutation (triage.fields[...]) is a Python dynamic-typing pattern; Zig uses typed construction-time field options.",
+   "sha256": "fab2e6115a75be8c46cb1df376fd0c21324e6993b3f7ae37bf1cd7e7898f560b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/jev_decisions/index.md#md-6": {
+   "note": "Deferred: ReAnchor unimplemented.",
+   "reason": "dspy.experimental.ReAnchor calibration is not yet implemented in DSZig.",
+   "sha256": "983a55f55d0cd3e00ac71d44fb79f9ac6a398bb6f1c30a4f53edcb9a0433020e",
+   "status": "deferred"
+  },
+  "tutorials/jev_decisions/index.md#md-7": {
+   "note": "Deferred: ReAnchor unimplemented.",
+   "reason": "ReAnchor compile requires the calibration implementation.",
+   "sha256": "d3b149fe758203d46e3f89c2fb03d4bb4b5b27a4a6917d7016843882131e1800",
+   "status": "deferred"
+  },
+  "tutorials/jev_decisions/index.md#md-8": {
+   "note": "Deferred: ReAnchor unimplemented.",
+   "reason": "Calibrated inference requires the calibration implementation.",
+   "sha256": "439b8539e670ee542997910e31bda0820da4444305e3d6670c8dc3d4255dae48",
+   "status": "deferred"
+  },
+  "tutorials/jev_decisions/index.md#md-9": {
+   "note": "Deferred: ReAnchor unimplemented.",
+   "reason": "Saving calibrated artifacts requires the calibration implementation.",
+   "sha256": "df69da24fb3f716da482985426da44fc0eadbc015ca0ec260540e49116521614",
+   "status": "deferred"
+  },
   "tutorials/math/index.ipynb#cell-1": {
    "example": "examples/docs_rag.zig",
    "note": "Typed configuration.",
@@ -2203,6 +2335,66 @@
    "sha256": "7342fda4bae93212313ff74d8a09bfa60dca32a7541cfdab649655b178f11dfa",
    "status": "represented",
    "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/mcp/index.md#md-10": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "e700681ec809f5f0789b04f23dc8e4688bb9dbc59b3ee0932071907339b1ac3c",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-11": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "aa4c55a9f5fa73233f94a6874832824b4753b29650b9040647aad5b91d583c1d",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-2": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "893faa4c69be68c82d89b7453fc0709923072e41ce39f252aaffbe25699ed990",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-3": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "2c1b83b7c629e6d814e99b3fbcb4b6514aba9ce24ce9969f9ace5f411c400d05",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-4": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "1c710b6e76608618745855bce93d415f36bffd22699b7fd9679af56240d8aad4",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-5": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "931453b58489ab479e705ce80b67414faa125eb2eb8f28d154e9d2eaf05e63d7",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-6": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "2c43b01b7c26e45e8b66e5881d45dfce76ed16442d87f05e8d7d42b859a90a5e",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-7": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "8d939f45a21d4a94f802a52aae29605a29d00ac233b7d4a92a306bf226ca193e",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-8": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "15cf594d47ffd6f7d5ffa826395131fb1cbc9d6dc4b6bad3cee5b51345433fb5",
+   "status": "deferred"
+  },
+  "tutorials/mcp/index.md#md-9": {
+   "note": "Deferred: MCP client unimplemented.",
+   "reason": "MCP requires a live MCP server client integration, not yet implemented in DSZig.",
+   "sha256": "7d43fe97e5fabc7a3a07025c4d95773ee30c7b36cf8d111c8268d78f591950df",
+   "status": "deferred"
   },
   "tutorials/multihop_search/index.ipynb#cell-1": {
    "example": "examples/docs_multihop.zig",
@@ -2677,6 +2869,66 @@
    "sha256": "8fb0690f07d1a58d9202915a739692fc4fdfa6a2bdd913aae4be080f3881cc67",
    "status": "represented",
    "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/tool_use/index.ipynb#cell-1": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "9507957d00d929dc9ec6fa037410344825943203fa6f0f1e2171e146f945d049",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/tool_use/index.ipynb#cell-2": {
+   "note": "Deferred: network download.",
+   "reason": "dspy.utils.download requires network fetch of external files; offline examples embed data.",
+   "sha256": "4a51368af00ad58e9169df32badadb2d30efec5f4165a2cfd3fe2cddbe8862cb",
+   "status": "deferred"
+  },
+  "tutorials/tool_use/index.ipynb#cell-3": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed parsing.",
+   "reason": "Regex extraction is plain Zig stdlib.",
+   "sha256": "0087ab13adedb19df8aa617cb6c6856776780c32fd81f6344223ce096ef35bf4",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/tool_use/index.ipynb#cell-4": {
+   "note": "Deferred: external dependency.",
+   "reason": "func_timeout is an external Python timeout helper; Zig uses explicit typed timeouts.",
+   "sha256": "e15891698698ecb68f7a22681ef9e5e731cd7543e94ae054819c397caec58399",
+   "status": "deferred"
+  },
+  "tutorials/tool_use/index.ipynb#cell-5": {
+   "example": "examples/docs_agents.zig",
+   "note": "Custom agent module.",
+   "reason": "Custom Agent modules with ReAct-style loops are demonstrated in the agents/modules examples.",
+   "sha256": "495de786bc6286dcdb4d5984b62180379646ffa02bad746ba228b0213f6112af",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/tool_use/index.ipynb#cell-6": {
+   "example": "examples/docs_agents.zig",
+   "note": "Agent invocation.",
+   "reason": "Agent invocation over typed inputs is demonstrated.",
+   "sha256": "ca45cc32d28db42f8f90a9bed49b0be8066d42953050b79f0508d1453d8a6b1a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/tool_use/index.ipynb#cell-7": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed state.",
+   "reason": "Inspecting intermediate outputs is typed state access.",
+   "sha256": "d6584d8bca2dbaea3c234cac6331dbbaf8d021fb2413646f2d69693e4e4955b9",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/tool_use/index.ipynb#cell-8": {
+   "example": "examples/docs_agents.zig",
+   "note": "Compile flow.",
+   "reason": "Optimization of the agent follows the demonstrated compile flow.",
+   "sha256": "ab3ac4e150c0d35439c253479d94d7defa54a1af30359f85e80c048fe6dd877d",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
   }
  }
 }
