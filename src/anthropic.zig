@@ -1897,3 +1897,33 @@ test "Anthropic forcing one function preserves the other declarations" {
     try std.testing.expectEqualStrings("second", text(get(get(value, "tool_choice"), "name")));
     try std.testing.expectEqual(@as(usize, 0), records.items.len);
 }
+
+test "Anthropic prompt_cache bridge reaches the wire from an adapter request" {
+    var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const parse = @import("json_repair.zig").parseJson;
+    const provider: Anthropic = .{ .client = undefined, .model = "fixture" };
+    const messages: []const @import("adapter.zig").Message = &.{
+        .{ .role = .system, .content = .{ .text = "Caller instructions" } },
+        .{ .role = .user, .content = .{ .text = "Pick" } },
+    };
+    const prediction = try provider.predictionRequest(arena, .{
+        .messages = messages,
+        .options = .{ .prompt_cache = .{ .prefix = .stable, .retention = .long } },
+    });
+    defer prediction.release();
+    try std.testing.expect(prediction.fields.config.cache != null);
+    const cache = prediction.fields.config.cache.?;
+    try std.testing.expect(cache.prefix != null and cache.prefix.? == .stable);
+    try std.testing.expect(cache.retention != null and cache.retention.? == .long);
+    var records: std.ArrayList(sdk.Adaptation) = .empty;
+    const body = try parse(arena, try provider.requestBody(arena, prediction, &records, true));
+    const system = get(body, "system");
+    const blocks = if (system == .array) system.array.items else unreachable;
+    var marked = false;
+    for (blocks) |block| {
+        if (get(block, "cache_control") != .null) marked = true;
+    }
+    try std.testing.expect(marked);
+}

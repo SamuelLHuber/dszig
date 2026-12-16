@@ -2871,6 +2871,18 @@ pub const OpenAI = struct {
         if (request.options.user_id) |user| try config.put(arena, "user_id", .{ .string = user });
         if (request.options.service_tier) |tier| try config.put(arena, "service_tier", .{ .string = tier });
         if (request.options.logprobs != .null) try config.put(arena, "logprobs", request.options.logprobs);
+        if (request.options.prompt_cache) |cache| {
+            // The lm15 bridge shape: mode is always present, empty optional
+            // fields are omitted; canonical validation enforces the rest.
+            var cache_object: runtime.ObjectMap = .empty;
+            try cache_object.put(arena, "mode", .{ .string = cache.mode.name() });
+            if (cache.retention) |retention| try cache_object.put(arena, "retention", .{ .string = retention.name() });
+            if (cache.key) |key| try cache_object.put(arena, "key", .{ .string = key });
+            if (cache.prefix_until_index) |index| try cache_object.put(arena, "prefix_until_index", .{ .integer = @intCast(index) });
+            if (cache.prefix) |prefix| try cache_object.put(arena, "prefix", .{ .string = prefix.name() });
+            if (cache.resource) |resource| try cache_object.put(arena, "resource", .{ .string = resource });
+            try config.put(arena, "cache", .{ .object = cache_object });
+        }
         if (request.options.reasoning_effort) |effort| {
             var reasoning: runtime.ObjectMap = .empty;
             const off = std.mem.eql(u8, effort, "none") or std.mem.eql(u8, effort, "off");
