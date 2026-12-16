@@ -24,6 +24,10 @@ def main() -> int:
         "save-load: bytes=",
         "refine: answer='Blue'",
         "best-of-n: answer='Blue'",
+        "bootstrap-few-shot: bootstrapped=1 errors=0",
+        "bootstrap-teacher-settings: bootstrapped=1",
+        "bootstrap-explicit-teacher: bootstrapped=1",
+        "bootstrap-random-search: candidates=5 best_score=100.0",
         "summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok",
     ]
     if negative:

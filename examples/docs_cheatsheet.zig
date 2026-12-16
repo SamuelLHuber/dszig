@@ -199,6 +199,99 @@ pub fn main(init: std.process.Init) !void {
         try out.print("best-of-n: answer='{s}'\n", .{(output orelse return error.MissingOutput).answer});
     }
 
-    try out.writeAll("summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok\n");
+
+    // --- BootstrapFewShot -------------------------------------------------------------
+    // Cheatsheet: fewshot_optimizer.compile(student=your_dspy_program, trainset=trainset)
+    {
+        var model: dszig.lm.ScriptedLM = .{ .responses = &.{
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+        } };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const trainset = try arena.alloc(dszig.Example, 1);
+        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        var optimizer: dszig.BootstrapFewShot = .{
+            .metric = metric,
+            .max_bootstrapped_demos = 4,
+            .max_labeled_demos = 16,
+            .max_rounds = 1,
+        };
+        const student: QAProgram = .{};
+        const result = try optimizer.compile(QAProgram, arena, ctx, student, null, trainset);
+        try out.print("bootstrap-few-shot: bootstrapped={d} errors={d}\n", .{ result.report.bootstrapped, result.report.errors });
+    }
+
+    // --- BootstrapFewShot with teacher_settings ------------------------------------------
+    // Cheatsheet: teacher_settings=dict(lm=gpt4)
+    {
+        var student_model: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>\nBlue\n</answer>"} };
+        var teacher_model: dszig.lm.ScriptedLM = .{ .responses = &.{
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+        } };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = student_model.lm(), .adapter = .xml, .json_fallback = false };
+        const trainset = try arena.alloc(dszig.Example, 1);
+        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        var optimizer: dszig.BootstrapFewShot = .{
+            .metric = metric,
+            .max_bootstrapped_demos = 4,
+            .max_labeled_demos = 16,
+            .max_rounds = 1,
+            .teacher_settings = .{ .lm = teacher_model.lm() },
+        };
+        const student: QAProgram = .{};
+        const result = try optimizer.compile(QAProgram, arena, ctx, student, null, trainset);
+        try out.print("bootstrap-teacher-settings: bootstrapped={d}\n", .{result.report.bootstrapped});
+    }
+
+    // --- compile with an explicit teacher program ------------------------------------------
+    // Cheatsheet: teleprompter.compile(program, teacher=compiled, trainset=trainset)
+    {
+        var model: dszig.lm.ScriptedLM = .{ .responses = &.{
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+        } };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const trainset = try arena.alloc(dszig.Example, 1);
+        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        var optimizer: dszig.BootstrapFewShot = .{
+            .metric = metric,
+            .max_bootstrapped_demos = 4,
+            .max_labeled_demos = 16,
+            .max_rounds = 1,
+        };
+        const student: QAProgram = .{};
+        const teacher_program: QAProgram = .{};
+        const result = try optimizer.compile(QAProgram, arena, ctx, student, teacher_program, trainset);
+        try out.print("bootstrap-explicit-teacher: bootstrapped={d}\n", .{result.report.bootstrapped});
+    }
+
+    // --- BootstrapFewShotWithRandomSearch -----------------------------------------------------
+    {
+        var model: dszig.lm.ScriptedLM = .{ .responses = &.{
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+        } };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const trainset = try arena.alloc(dszig.Example, 1);
+        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const optimizer: dszig.BootstrapFewShotWithRandomSearch = .{
+            .metric = metric,
+            .max_bootstrapped_demos = 2,
+            .num_candidate_programs = 2,
+        };
+        const student: QAProgram = .{};
+        const result = try optimizer.compile(QAProgram, arena, arena, ctx, student, null, trainset, null, .{});
+        try out.print("bootstrap-random-search: candidates={d} best_score={d:.1}\n", .{ result.candidates.len, result.candidates[0].score });
+    }
+
+    try out.writeAll("summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok bootstrap=ok\n");
     try out.flush();
 }

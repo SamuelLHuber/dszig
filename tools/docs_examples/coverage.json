@@ -25,6 +25,30 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "cheatsheet.md#md-12": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Compiles BootstrapFewShot with max_bootstrapped_demos=4, max_labeled_demos=16, max_rounds=1 and verifies bootstrapped=1 with no errors.",
+   "reason": "BootstrapFewShot is the same optimizer in Zig with identical constructor parameters and compile semantics.",
+   "sha256": "1288bf7f8092dbe9e3fa98ad1e38b79f7513dd0b64853fc510007a86e0a1e947",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-13": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Compiles BootstrapFewShot with teacher_settings carrying a separate teacher LM.",
+   "reason": "teacher_settings=dict(lm=...) maps to the typed TeacherSettings struct in Zig with the same override behavior.",
+   "sha256": "0f6b09b371f2b79458cfc198296e5181cd55aeb3222c1e971d1dc73239250547",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-14": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Compiles with an explicit teacher program and verifies bootstrapped demos.",
+   "reason": "Passing teacher=program maps to the typed teacher parameter in Zig compile.",
+   "sha256": "faecddfe91aad0695cdbe8c9bd665c15a0cabdd9919b7adacaeeee0d65a70fe6",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "cheatsheet.md#md-15": {
    "example": "examples/docs_cheatsheet.zig",
    "note": "Saves program state to a JSON artifact and verifies the byte length.",
@@ -38,6 +62,14 @@
    "note": "Loads the saved artifact into a fresh program and verifies the answer.",
    "reason": "Loading constructs typed program state from JSON in Zig; no pickle or arbitrary object graphs.",
    "sha256": "e4a0a71c3bc48592fca5131aaf1368f4d5f6fd7563512f3e291f0f0f43898f67",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-17": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Compiles BootstrapFewShotWithRandomSearch with num_candidate_programs=2 and verifies the candidate set plus best score.",
+   "reason": "The random-search optimizer is the same in Zig; the candidate set includes the fixed seeds -3/-2/-1 exactly as DSPy.",
+   "sha256": "45b94dc5f25d42b7a5ee14643eb7741b803985626b6b910bb76be2c8f91bc86f",
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
