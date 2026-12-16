@@ -607,6 +607,36 @@
    "status": "represented",
    "test": "tools/docs_examples/check_language_models.py"
   },
+  "deep-dive/data-handling/built-in-datasets.md#md-1": {
+   "note": "Deferred: external datasets.",
+   "reason": "Built-in dataset loaders require the external datasets ecosystem.",
+   "sha256": "ea85cec96f5b1d41c52a3a795d7a3753a5e7a786443706ae6a0f0b480cad1e27",
+   "status": "deferred"
+  },
+  "deep-dive/data-handling/built-in-datasets.md#md-3": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed inputs.",
+   "reason": "with_inputs marking is typed input_keys on Examples.",
+   "sha256": "48f91da01fee9b3c4f038b13726214bc5ac3c4f9694db54af37514ed06f002f9",
+   "status": "represented",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "deep-dive/data-handling/built-in-datasets.md#md-5": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed construction.",
+   "reason": "Dataset property overrides are typed construction.",
+   "sha256": "54b50e8fed362824945c5f85c70dd71a35ab3248a4ebd2992badd68e87263b00",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "deep-dive/data-handling/built-in-datasets.md#md-6": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed sampling.",
+   "reason": "Shuffle/sample helpers are plain Zig iteration with seeded randomness.",
+   "sha256": "a0dc3208e5fbb41ff1a638150d6c74339f6157f0f29e87576d947c82e2316b9a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "deep-dive/data-handling/examples.md#md-1": {
    "example": "examples/docs_evaluation_data.zig",
    "note": "Typed Example construction.",
@@ -2004,6 +2034,94 @@
    "status": "represented",
    "test": "tools/docs_examples/check_agents.py"
   },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-10": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "2c77777c7d02abac8ca66d4f4ab802927e41fe27fcfc70fffbe1e1085af0eb32",
+   "status": "deferred"
+  },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-2": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "b58bb692085f73aeb666a2fe35559adfea33f468266e8345ef0a881c1c33acc6",
+   "status": "deferred"
+  },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-3": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "08959b597d8c6c5edcc9c478e4ed9581e6a81201734c2bff21381623b27c7f2f",
+   "status": "deferred"
+  },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-4": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "81331032ab64490889e7211158edcde3764ac07fe72e7ac4216aa85525d86ad7",
+   "status": "deferred"
+  },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-5": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "b2828a46ea372028cee893607832341f7d2ad01979a9c761989e246c2e4e7b0d",
+   "status": "deferred"
+  },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-6": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "6960c5f3b19a22ce3d8ef25686f525f865c0656ca734bb03525fbab988ef81f7",
+   "status": "deferred"
+  },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-7": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "8ae40f529d64df0551d0ab12165312460ce7c4b3c281156f1363e9755679e30a",
+   "status": "deferred"
+  },
+  "tutorials/dataframe_rlm/cohort_analysis/cohort_analysis_demo.ipynb#cell-8": {
+   "note": "Deferred: external data/RLM dependencies.",
+   "reason": "pandas parquet loading requires the external data ecosystem; the RLM cohort demo also requires the Python interpreter.",
+   "sha256": "3b60dac7e8f494d4025323622fa6d0aae9d50174b2e1afa9bf6745bc30803884",
+   "status": "deferred"
+  },
+  "tutorials/deployment/index.md#md-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "52cf832ec64bb36d65eb135be4d9b003c3e1d6582ad31a71de0d216a3c5e1f9b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/deployment/index.md#md-10": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "e5f1d5c543999b7fa861706e09aa4fa922912265eb89a5d9e0cd9b47c5def06a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/deployment/index.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed serving.",
+   "reason": "FastAPI serving is Python-framework-specific; Zig deployment uses explicit typed servers.",
+   "sha256": "5aa1430cbdfbba563b9f834ba099311c8ab4af045fca7afc6da7e5fd7c61f491",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/deployment/index.md#md-4": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Typed streaming.",
+   "reason": "Streaming responses in deployment are the typed streaming surface.",
+   "sha256": "13fa3086c6ffa7efcdf2ce7760a01bd4fc2673d24cfcd0f5b380a4d8e5ff7cb0",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "tutorials/deployment/index.md#md-6": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed HTTP.",
+   "reason": "requests-based client calls are typed HTTP.",
+   "sha256": "14744c0526d7195501c044c116fff8e9ca022d315fdf6ed676952b207ee98301",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "tutorials/email_extraction/index.md#md-4": {
    "example": "examples/docs_language_models.zig",
    "note": "Typed OTLP observability.",
@@ -3019,6 +3137,46 @@
    "sha256": "da6fe163490439d7cb57776579cda5b221082303e2b1aa6bbd7fb9d292238c8a",
    "status": "mapped",
    "test": "tools/docs_examples/check_self_improving.py"
+  },
+  "tutorials/output_refinement/best-of-n-and-refine.md#md-1": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "ee3e224681db6b74168afaa53e2dbd5596e8dd787db35e4780ae9dd7d3ecd19e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/output_refinement/best-of-n-and-refine.md#md-2": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "BestOfN.",
+   "reason": "BestOfN construction with N=3 and a reward function is demonstrated end-to-end in the cheatsheet.",
+   "sha256": "b33a986f13cef6b688b7063100e6b85ecc0d7ed835fe1d7d44c329aa946c344a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/output_refinement/best-of-n-and-refine.md#md-3": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "9b1a83bad986f7de263895904f364e0e84db521bac00f104d6530baecb5d7e0f",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/output_refinement/best-of-n-and-refine.md#md-4": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Refine.",
+   "reason": "Refine with early-stop reward thresholds is demonstrated in the cheatsheet refine section.",
+   "sha256": "00fc1eb9bfc475200c12f3faf3a6d0a711649246e6ea59959a9a2f77e8850d8a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/output_refinement/best-of-n-and-refine.md#md-5": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "610c76b4c545ea1b3edda4212fb9554898ef7dd35ce835c13db01021a26c2ec3",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
   },
   "tutorials/rag/index.ipynb#cell-1": {
    "example": "examples/docs_rag.zig",
