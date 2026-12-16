@@ -145,6 +145,30 @@
    "sha256": "bed19516aa1bb45dc24c9b4adbda1642e211616f10f5f53af6984d61ee3a4e6b",
    "status": "deferred"
   },
+  "api/optimizers/BetterTogether.md#md-1": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed BetterTogether construction.",
+   "reason": "BetterTogether construction is typed optimizer construction; fewshot-only offline compile is oracle-proven in the differential suite (finetune strategies need a live training backend).",
+   "sha256": "6a9475e51ba7b85d343f98d84379ce18ba725bba0b3ed93697d75a3bf56d4b71",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "api/optimizers/BetterTogether.md#md-2": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed BetterTogether construction.",
+   "reason": "compile over typed trainsets follows the demonstrated compile flow; exact candidate selection is oracle-proven.",
+   "sha256": "ebedba880a209a9a2ffcb47fa42ea59d2f3206282705c9f26866203148d5ae60",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "api/optimizers/BetterTogether.md#md-3": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed BetterTogether construction.",
+   "reason": "Strategy mixing is typed optimizer construction; finetune legs require a live training backend.",
+   "sha256": "68bf3034463af78345d7bd3e1ab71c8f225f550ec81cc509e18425a940152f47",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "api/optimizers/GEPA/GEPA_Advanced.md#md-1": {
    "example": "examples/docs_gepa.zig",
    "note": "Default proposer represented.",
