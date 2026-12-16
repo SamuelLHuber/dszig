@@ -2239,6 +2239,10 @@ pub const OpenAI = struct {
     /// Bearer token; never logged.
     api_key: ?[]const u8 = null,
     max_tokens: ?u32 = null,
+    /// Constructor-level provider-side prompt-cache policy (`dspy.LM(prompt_cache=...)`).
+    /// A call-time `Options.prompt_cache` overrides this default; `cache=false`
+    /// answer-cache control stays independent, matching DSPy.
+    prompt_cache: ?@import("prompt_cache.zig").CacheConfig = null,
     /// Upper bound enforced while reading each response body.
     max_response_bytes: usize = 4 * 1024 * 1024,
     /// Local-media reads have an explicit bound, unlike Source read_bytes.
@@ -2824,6 +2828,9 @@ pub const OpenAI = struct {
     ) Error!*const sdk.Request {
         if (request.decision != null or request.options.n != 1) return error.LMFailure;
         const runtime = @import("runtime_value.zig");
+        // A call-time policy overrides the constructor default, matching DSPy.
+        const effective_cache: ?@import("prompt_cache.zig").CacheConfig = request.options.prompt_cache orelse
+            if (openai) |engine| engine.prompt_cache else null;
         var fields: runtime.ObjectMap = .empty;
         try fields.put(arena, "model", .{ .string = model });
         const has_system = request.messages.len != 0 and request.messages[0].role == .system;
@@ -2871,7 +2878,7 @@ pub const OpenAI = struct {
         if (request.options.user_id) |user| try config.put(arena, "user_id", .{ .string = user });
         if (request.options.service_tier) |tier| try config.put(arena, "service_tier", .{ .string = tier });
         if (request.options.logprobs != .null) try config.put(arena, "logprobs", request.options.logprobs);
-        if (request.options.prompt_cache) |cache| {
+        if (effective_cache) |cache| {
             // The lm15 bridge shape: mode is always present, empty optional
             // fields are omitted; canonical validation enforces the rest.
             var cache_object: runtime.ObjectMap = .empty;

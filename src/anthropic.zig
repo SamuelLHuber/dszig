@@ -24,6 +24,9 @@ pub const Anthropic = struct {
     api_key: ?[]const u8 = null,
     api_version: []const u8 = "2023-06-01",
     max_tokens: ?u32 = null,
+    /// Constructor-level provider-side prompt-cache policy (`dspy.LM(prompt_cache=...)`);
+    /// a call-time `Options.prompt_cache` overrides this default.
+    prompt_cache: ?@import("prompt_cache.zig").CacheConfig = null,
     max_response_bytes: usize = 4 * 1024 * 1024,
     max_retries: u8 = 3,
     retry_base_ms: u32 = 1000,
@@ -205,9 +208,12 @@ pub const Anthropic = struct {
         request: lm_mod.Request,
     ) Error!*const sdk.Request {
         for (request.tools) |tool| if (tool.strict != null) return error.LMFailure;
+        var overridden = request;
+        if (request.options.prompt_cache == null and self.prompt_cache != null)
+            overridden.options.prompt_cache = self.prompt_cache;
         return lm_mod.OpenAI.canonicalPredictionRequest(
             arena,
-            request,
+            overridden,
             self.model,
             self.max_tokens,
             null,
@@ -1896,6 +1902,31 @@ test "Anthropic forcing one function preserves the other declarations" {
     try std.testing.expectEqualStrings("first", text(get(tools.array.items[0], "name")));
     try std.testing.expectEqualStrings("second", text(get(get(value, "tool_choice"), "name")));
     try std.testing.expectEqual(@as(usize, 0), records.items.len);
+}
+
+test "Anthropic constructor prompt_cache default applies and call-time overrides" {
+    var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const provider: Anthropic = .{
+        .client = undefined,
+        .model = "fixture",
+        .prompt_cache = .{ .prefix = .stable },
+    };
+    const messages: []const @import("adapter.zig").Message = &.{
+        .{ .role = .user, .content = .{ .text = "Pick" } },
+    };
+    const defaulted = try provider.predictionRequest(arena, .{ .messages = messages });
+    defer defaulted.release();
+    try std.testing.expect(defaulted.fields.config.cache != null);
+    try std.testing.expect(defaulted.fields.config.cache.?.prefix.? == .stable);
+
+    const overridden = try provider.predictionRequest(arena, .{
+        .messages = messages,
+        .options = .{ .prompt_cache = .{ .prefix = .history } },
+    });
+    defer overridden.release();
+    try std.testing.expect(overridden.fields.config.cache.?.prefix.? == .history);
 }
 
 test "Anthropic prompt_cache bridge reaches the wire from an adapter request" {

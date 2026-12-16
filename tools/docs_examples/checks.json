@@ -224,5 +224,15 @@
    "tool-calls: count=1 first='search_docs'",
    "summary: tool=ok react-tools=ok native-function-calling=ok tool-calls=ok"
   ]
+ },
+ "cache": {
+  "lines": [
+   "cache-lm: constructor default prefix=stable engine=anthropic answer-cache=independent",
+   "call-time-override: prefix=history mode=auto",
+   "call-time-none: prompt_cache present=false",
+   "validation: off+prefix rejected=true",
+   "validation: stable accepted=true",
+   "summary: constructor-default=ok call-time-override=ok none-removal=ok validation=ok"
+  ]
  }
 }

@@ -4467,6 +4467,30 @@
    "sha256": "200f7c512fa3bee3ac48389a355fcd68247f221162f19dde1bc37a0ff04a1c7c",
    "status": "represented",
    "test": "tools/docs_examples/check.py"
+  },
+  "tutorials/cache/index.md#md-3": {
+   "status": "represented",
+   "example": "examples/docs_cache.zig",
+   "note": "Constructor-level prompt_cache default on typed providers.",
+   "reason": "dspy.LM(prompt_cache=CacheConfig(prefix=\"stable\")) is a typed provider-construction field in Zig; engine=\"lm15\" has no meaning in a zero-dependency build because the native engine is the only engine, and cache=False is the independent use_cache execution knob rather than a constructor flag. The constructor default attaching to every ordinary call is demonstrated and unit-tested end-to-end into the Anthropic cache_control wire markers.",
+   "sha256": "e13e55ddbcdd0ef8ccc5561d8280162e228a1fd1814e8a4987a9b424d9b64d74",
+   "test": "tools/docs_examples/check.py"
+  },
+  "tutorials/cache/index.md#md-4": {
+   "status": "represented",
+   "example": "examples/docs_cache.zig",
+   "note": "Call-time override and removal through typed request options.",
+   "reason": "Call-time prompt_cache rides in typed Zig request options and overrides the constructor default with the same precedence as DSPy; prompt_cache=None removal is the absent optional, and lm.copy(prompt_cache=None) is plain struct construction in Zig because providers are values, not Python objects \u2014 the copy() validation TypeError is a compile-time impossibility rather than a runtime check.",
+   "sha256": "34d68c5c38489f3430993ab45af978dc14e4bf70aa7fd5b7aba6242d4b31ecff",
+   "test": "tools/docs_examples/check.py"
+  },
+  "tutorials/cache/index.md#md-5": {
+   "status": "represented",
+   "example": "examples/docs_cache.zig",
+   "note": "LiteLLM is a Python-ecosystem compatibility engine.",
+   "reason": "engine=\"litellm\" with cache_control_injection_points is DSPy's optional Python-compatibility path for provider-shaped options; DSZig is zero-dependency and has no LiteLLM shim, so the native CacheConfig(prefix=\"stable\") policy demonstrated in the example is the only \u2014 and upstream-recommended \u2014 path, matching the migration guidance in the same tutorial section.",
+   "sha256": "34d0cf0740bb6a15c1ff46d7fecff3c782b978b1083c61c02724b59b98eb9f7c",
+   "test": "tools/docs_examples/check.py"
   }
  }
 }
