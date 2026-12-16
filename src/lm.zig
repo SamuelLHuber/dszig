@@ -85,6 +85,10 @@ pub const Options = struct {
     max_tokens: ??u32 = null,
     /// Ordered stop sequences; an empty slice disables stops.
     stop: []const []const u8 = &.{},
+    /// Provider-side prompt-cache intent (`dspy.lm15.CacheConfig`), distinct
+    /// from the client answer cache. Null attaches no hint and, matching DSPy,
+    /// keeps the answer-cache key bytes of a policy-less request unchanged.
+    prompt_cache: ?@import("prompt_cache.zig").CacheConfig = null,
 
     // Execution controls are not part of physical request identity.
     pub fn jsonStringify(self: Options, writer: *std.json.Stringify) Writer.Error!void {
@@ -93,6 +97,7 @@ pub const Options = struct {
             if (comptime std.mem.eql(u8, name, "cache")) continue;
             const value = @field(self, name);
             const omit_unset = comptime std.mem.eql(u8, name, "prediction") or
+                std.mem.eql(u8, name, "prompt_cache") or
                 std.mem.eql(u8, name, "max_tokens") or std.mem.eql(u8, name, "top_p") or
                 std.mem.eql(u8, name, "frequency_penalty") or std.mem.eql(u8, name, "presence_penalty") or
                 std.mem.eql(u8, name, "store") or std.mem.eql(u8, name, "user_id") or std.mem.eql(u8, name, "service_tier");

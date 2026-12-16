@@ -40,7 +40,7 @@ pub const CacheConfig = struct {
     mode: Mode = .auto,
     retention: ?Retention = null,
     key: ?[]const u8 = null,
-    prefix_until_index: ?i64 = null,
+    prefix_until_index: ?u64 = null,
     prefix: ?Prefix = null,
     resource: ?[]const u8 = null,
 
@@ -78,6 +78,36 @@ pub const CacheConfig = struct {
         return self.rejection(&storage) == null;
     }
 
+    /// JSON form of the lm15 wire dict, used inside canonical request and
+    /// cache-key serialization. `mode` is always present; empty optional
+    /// fields are omitted in lm15's fixed field order.
+    pub fn jsonStringify(self: CacheConfig, jws: *std.json.Stringify) error{WriteFailed}!void {
+        try jws.beginObject();
+        try jws.objectField("mode");
+        try jws.write(self.mode.name());
+        if (self.retention) |retention| {
+            try jws.objectField("retention");
+            try jws.write(retention.name());
+        }
+        if (self.key) |key| {
+            try jws.objectField("key");
+            try jws.write(key);
+        }
+        if (self.prefix_until_index) |index| {
+            try jws.objectField("prefix_until_index");
+            try jws.write(index);
+        }
+        if (self.prefix) |prefix| {
+            try jws.objectField("prefix");
+            try jws.write(prefix.name());
+        }
+        if (self.resource) |resource| {
+            try jws.objectField("resource");
+            try jws.write(resource);
+        }
+        try jws.endObject();
+    }
+
     /// lm15 `cache_config_to_dict`: insertion-ordered fields with empty
     /// optional values omitted. `mode` is always present.
     pub fn toValue(self: CacheConfig, arena: Allocator) Allocator.Error!Value {
@@ -85,7 +115,7 @@ pub const CacheConfig = struct {
         try object.put(arena, "mode", .{ .string = self.mode.name() });
         if (self.retention) |retention| try object.put(arena, "retention", .{ .string = retention.name() });
         if (self.key) |key| try object.put(arena, "key", .{ .string = key });
-        if (self.prefix_until_index) |index| try object.put(arena, "prefix_until_index", .{ .integer = index });
+        if (self.prefix_until_index) |index| try object.put(arena, "prefix_until_index", .{ .integer = @intCast(index) });
         if (self.prefix) |prefix| try object.put(arena, "prefix", .{ .string = prefix.name() });
         if (self.resource) |resource| try object.put(arena, "resource", .{ .string = resource });
         return .{ .object = object };
@@ -178,14 +208,14 @@ pub fn fromValue(value: Value, storage: *[CacheConfig.rejection_max_bytes]u8) un
             .null => {},
             .integer => |index| {
                 if (index < 0) return .{ .rejection = "ValueError: prefix_until_index must be >= 0" };
-                out.prefix_until_index = index;
+                out.prefix_until_index = @intCast(index);
             },
             .float => |index| {
                 // lm15 coerces same-valued floats (2.0 -> 2) and rejects the rest.
                 if (@floor(index) == index and index >= -9.007199254740992e15 and index <= 9.007199254740992e15) {
                     const coerced: i64 = @intFromFloat(index);
                     if (coerced < 0) return .{ .rejection = "ValueError: prefix_until_index must be >= 0" };
-                    out.prefix_until_index = coerced;
+                    out.prefix_until_index = @intCast(coerced);
                 } else {
                     return .{ .rejection = "TypeError: prefix_until_index must be an int" };
                 }
@@ -284,7 +314,7 @@ test "fromValue reproduces lm15 cache_config_from_dict validation" {
     var coerced: runtime_value.ObjectMap = .empty;
     try coerced.put(arena, "prefix_until_index", .{ .float = 2.0 });
     switch (fromValue(.{ .object = coerced }, &storage)) {
-        .config => |config| try std.testing.expectEqual(@as(i64, 2), config.prefix_until_index.?),
+        .config => |config| try std.testing.expectEqual(@as(u64, 2), config.prefix_until_index.?),
         else => return error.TestUnexpectedResult,
     }
 
