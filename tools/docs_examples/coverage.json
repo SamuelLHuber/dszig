@@ -1161,6 +1161,48 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "learn/programming/7-assertions.md#md-1": {
+   "note": "Deferred: assertions unimplemented.",
+   "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
+   "sha256": "a51a65e096a43fcacd4715bfdac6f5ffcb8049cb832b1dc9618ffe2bf226b9d6",
+   "status": "deferred"
+  },
+  "learn/programming/7-assertions.md#md-2": {
+   "note": "Deferred: assertions unimplemented.",
+   "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
+   "sha256": "f9fcbcf52808aaa4d823a20e1bdcdb1a906dae60fb20e2fad636d605bb623148",
+   "status": "deferred"
+  },
+  "learn/programming/7-assertions.md#md-3": {
+   "note": "Deferred: assertions unimplemented.",
+   "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
+   "sha256": "a8aa1e41b8f530a32c266514ead415366e15621427d944eb0abc486b2b85fd4e",
+   "status": "deferred"
+  },
+  "learn/programming/7-assertions.md#md-4": {
+   "note": "Deferred: assertions unimplemented.",
+   "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
+   "sha256": "098f8ff80a839816866e3626baa003b766df9753e17ac9e59100135b099f9a20",
+   "status": "deferred"
+  },
+  "learn/programming/7-assertions.md#md-5": {
+   "note": "Deferred: assertions unimplemented.",
+   "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
+   "sha256": "8b8379f079019428005490e87ef1faedd4074e8277f3bccfea5174e25e7010d3",
+   "status": "deferred"
+  },
+  "learn/programming/7-assertions.md#md-6": {
+   "note": "Deferred: assertions unimplemented.",
+   "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
+   "sha256": "a8ae048cd50100bded942f724da0d6fecb70697597f48801e80b4add09aaf615",
+   "status": "deferred"
+  },
+  "learn/programming/7-assertions.md#md-8": {
+   "note": "Deferred: assertions unimplemented.",
+   "reason": "dspy.Suggest/Assert backtracking is not yet implemented in DSZig \u2014 tracked as a real feature gap.",
+   "sha256": "81c27c4b06bbe6ff5da95d0b42edbc014971ecfdb1c555d289c23b0f7e05eb79",
+   "status": "deferred"
+  },
   "learn/programming/adapters.md#md-1": {
    "example": "examples/docs_cheatsheet.zig",
    "note": "Explicit typed adapter selection.",
@@ -1953,6 +1995,148 @@
    "sha256": "cbfc9ccc33a9d530d773b54f1521bad0703ccf88862fd68dfe11c8bd2d23ad7c",
    "status": "represented",
    "test": "tools/docs_examples/check_modules.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "6c505fc20b2d51d65a9003a12869f5211cf3eb86fb332ad4294988a4810532b1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-10": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Classification invocation.",
+   "reason": "Classification invocation over typed inputs is demonstrated in getting started.",
+   "sha256": "207a4fc696c3830afcaf9c167cb39c2bf4f1cb81d9723567f6ca03a7ecf8e0a3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-11": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed splitting.",
+   "reason": "Devset slicing is typed slice construction.",
+   "sha256": "e2be912c61a0839de874ef9ad717f25bd286baa23894c4334c1569f046111d22",
+   "status": "represented",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-12": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed metric.",
+   "reason": "Exact-match metrics are typed metric functions.",
+   "sha256": "7537cb3664d363aa0697ce97b6050af2b7eb96bd65494d6f0a0f740ac214b287",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-13": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Evaluation.",
+   "reason": "evaluate of the classifier is demonstrated.",
+   "sha256": "cee0a3817366322c6006274618726f35d1260b9600a03530f6c852513ed8bd17",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-14": {
+   "note": "Deferred: live local model server.",
+   "reason": "lm.kill() requires a live local inference server.",
+   "sha256": "92af9814e91133d16967683df2842c9754ae9231fe86a2da4ef4074a3debd3cc",
+   "status": "deferred"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-15": {
+   "note": "Deferred: live finetuning backend.",
+   "reason": "BootstrapFinetune requires a live training backend (provider fine-tuning API).",
+   "sha256": "3050c3203cc5a8977629641cf4d71a6fae8b185f33946dff3636d78dbf58f052",
+   "status": "deferred"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-16": {
+   "note": "Deferred: live local model server.",
+   "reason": "lm.launch() requires a live local inference server.",
+   "sha256": "ad527c7d5a3c14ad0be14b360c9e52a8640a7f646f7ff55385de62182f705185",
+   "status": "deferred"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-17": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Optimized evaluation.",
+   "reason": "Post-compile evaluation is demonstrated.",
+   "sha256": "cee0a3817366322c6006274618726f35d1260b9600a03530f6c852513ed8bd17",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-18": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Teacher evaluation.",
+   "reason": "Teacher evaluation follows the same demonstrated flow.",
+   "sha256": "d5f2dd531119a9654d949232f789516d1ab157ff157f97ed3607a3d04431adb0",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-19": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Classification invocation.",
+   "reason": "Final classification invocation is demonstrated.",
+   "sha256": "c14960d767f1fef6e85fa66481f16c07dd756a8868fe2b7bb687fcaec8d5e33b",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed data.",
+   "reason": "Class enumeration is typed comptime data.",
+   "sha256": "11c6d3e925cd6c1f861e4e04912784fa483ecf24a367ec876c52280eee3e5483",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-3": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed assembly.",
+   "reason": "Unlabeled example construction is typed Example assembly.",
+   "sha256": "b3316f74bb0b8d056dfc891620a28baede9708a2437de2df9a0f614bf895b1cc",
+   "status": "represented",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-4": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed enums.",
+   "reason": "Literal label typing maps to Zig enum output types enforced at comptime.",
+   "sha256": "1e2ab2324ce756d83c1cb8527b1f5dd3c82a19d83246999ba0ea75c74658f0b5",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-5": {
+   "note": "Deferred: live local model server.",
+   "reason": "LocalProvider/local model launch requires a live local inference server.",
+   "sha256": "6b22ad0147e8fa0539773fc769d23e9e40c8040100425146fb7896ad90efde79",
+   "status": "deferred"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-6": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed copy.",
+   "reason": "deepcopy maps to explicit typed copies.",
+   "sha256": "a68906ade51e5b0f68f46632508b6d8de5d0b3ba59ee260a5e802d1de05a6b71",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-7": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Documentation row.",
+   "reason": "Optional configuration comments are documentation, not behavior.",
+   "sha256": "e87887d2f7d6d47d09b33351695ee6393f32e4f3a8eeda9985622fe33bcf85f9",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-8": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed options.",
+   "reason": "Python-global experimental flags map to explicit typed options.",
+   "sha256": "72a1768e6afac05e27ddda01b9a7799f50626c9ef3245074fd3d12cb41420048",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/classification_finetuning/index.ipynb#cell-9": {
+   "note": "Deferred: live local model server.",
+   "reason": "lm.launch() requires a live local inference server.",
+   "sha256": "ad527c7d5a3c14ad0be14b360c9e52a8640a7f646f7ff55385de62182f705185",
+   "status": "deferred"
   },
   "tutorials/customer_service_agent/index.ipynb#cell-1": {
    "example": "examples/docs_getting_started.zig",
