@@ -199,7 +199,6 @@ pub fn main(init: std.process.Init) !void {
         try out.print("best-of-n: answer='{s}'\n", .{(output orelse return error.MissingOutput).answer});
     }
 
-
     // --- BootstrapFewShot -------------------------------------------------------------
     // Cheatsheet: fewshot_optimizer.compile(student=your_dspy_program, trainset=trainset)
     {
