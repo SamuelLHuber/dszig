@@ -81,11 +81,73 @@
    "status": "represented",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "cheatsheet.md#md-23": {
+   "note": "Deferred: external embedding model dependency.",
+   "reason": "The sentence-transformers KNN row depends on an external Python embedding model; it is not offline-verifiable behavior and embedding inference is outside the zero-dependency scope.",
+   "sha256": "4cbc1c63af1dd04e9d7049407f625db63c80c085362dc25377d56f2b4cf59b24",
+   "status": "deferred"
+  },
+  "cheatsheet.md#md-26": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Typed tool construction and invocation.",
+   "reason": "Python wraps plain functions with dspy.Tool dynamically; Zig tools are typed structs with explicit argument schemas, demonstrated by the async tool conversion in the streaming examples.",
+   "sha256": "1f5b786bc9bb8538486d34c00f412afcd2cfa9271650b3f93fe882b6e54a718e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "cheatsheet.md#md-27": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Field streaming with listeners.",
+   "reason": "streamify with a StreamListener over the answer field is demonstrated end-to-end in the async streaming example, including multi-field and duplicate-field disambiguation.",
+   "sha256": "77a971d9e2772da95e2f4ffc517ed051a6febae30fde1f4ed58d7d4ef2a2013e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "cheatsheet.md#md-28": {
+   "example": "examples/docs_async_streaming.zig",
+   "note": "Native Zig concurrency instead of Python async coloring.",
+   "reason": "dspy.asyncify wraps a program in a Python coroutine; Zig has no async coloring, so concurrency is the native typed AsyncProgram pool demonstrated in the same example \u2014 same concurrent execution, superior primitive.",
+   "sha256": "5b86aa88142c51685ab1ffab6759e9b3f0168387a7b8a2d0a6baa9fa50b1029f",
+   "status": "represented",
+   "test": "tools/docs_examples/check_async_streaming.py"
+  },
+  "cheatsheet.md#md-29": {
+   "example": "examples/docs_modules.zig",
+   "note": "Explicit typed usage tracking.",
+   "reason": "dspy.configure(track_usage=True) is process-global state; Zig usage tracking is explicit typed UsageTracker storage threaded through the Context, demonstrated with prompt-token accounting and cache-hit usage dropping to zero.",
+   "sha256": "cda2aa2d09f7b9445e7a402638df8ef46c9841590e01a12e7f714edf81622717",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
   "cheatsheet.md#md-3": {
    "example": "examples/docs_cheatsheet.zig",
    "note": "Runs ChainOfThought on the sky-color question and verifies the answer.",
    "reason": "ChainOfThought is the same typed module in Zig; completions carry plan plus answer fields.",
    "sha256": "0163aab2f5144e89e991a9217f864000a2dcaa68a7e1a9cc8187130da5ad1b7c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-30": {
+   "example": "examples/docs_modules.zig",
+   "note": "Explicit typed cache construction.",
+   "reason": "dspy.configure_cache toggles process-global caches; Zig caching is explicit typed CachedLM construction with the same memory/disk cache behavior, demonstrated by cache-hit usage dropping to zero in the modules example.",
+   "sha256": "96e607f6f803c426c053b8828091a81c92ba776759e9980cd503da873ea9b250",
+   "status": "represented",
+   "test": "tools/docs_examples/check_modules.py"
+  },
+  "cheatsheet.md#md-31": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Best-of-N reward wrapper.",
+   "reason": "BestOfN with N=3, threshold=1.0 and a reward function is demonstrated end-to-end with the best one-word answer selected.",
+   "sha256": "eaf793ef50cd756bb4ae32e8a76131f15b9809f84ee2078478edbc7ad4708e9b",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-32": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Refine reward wrapper.",
+   "reason": "Refine with N=3, threshold=1.0 and a reward function is demonstrated end-to-end refining to the one-word answer.",
+   "sha256": "626dfdab779c783c90f16f66532cd2cf7f7b313b5c7edd5bd3474676b7566967",
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
