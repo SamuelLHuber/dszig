@@ -31,6 +31,7 @@ def main() -> int:
         "copro: candidates=2 best_score=100.0",
         "bootstrap-optuna: trials=2 demos=1",
         "simba: scores=2",
+        "ensemble: answer='Blue'",
         "summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok",
     ]
     if negative:

@@ -381,6 +381,24 @@ pub fn main(init: std.process.Init) !void {
         try out.print("simba: scores={d}\n", .{result.scores.len});
     }
 
+
+    // --- Ensemble ----------------------------------------------------------------------
+    // Cheatsheet: ensembled_program = Ensemble(reduce=reduce_fn)(programs)
+    {
+        var model: dszig.lm.ScriptedLM = .{ .responses = &.{
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+            "<answer>\nBlue\n</answer>",
+        } };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        var rng: dszig.pyrandom.Random = .init(0);
+        const first: QAProgram = .{};
+        const second: QAProgram = .{};
+        const ensemble: dszig.Ensemble(QAProgram, 2) = .{ .programs = .{ first, second }, .rng = &rng };
+        const output = try ensemble.forward(ctx, .{ .question = "What is the color of the sky?" });
+        try out.print("ensemble: answer='{s}'\n", .{output.answer});
+    }
+
     try out.writeAll("summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok bootstrap=ok\n");
     try out.flush();
 }

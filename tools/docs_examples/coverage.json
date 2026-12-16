@@ -127,6 +127,20 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "cheatsheet.md#md-18": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Ensemble over candidate programs.",
+   "reason": "Ensemble with a seeded RNG over compiled candidate programs is demonstrated; reduce functions are typed compile-time composition in Zig.",
+   "sha256": "b2d1eae57adc759b745564cffdbf3a2d6cd09066dcb5562c8da96fa0c94aa078",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-19": {
+   "note": "Deferred: live training backend required.",
+   "reason": "BootstrapFinetune requires a trainable model provider (OpenAI fine-tuning API or local training backend); not offline-verifiable.",
+   "sha256": "36748cc305d606782b5e19906b72278bd857263a62d5d7c576f265ba5b05b242",
+   "status": "deferred"
+  },
   "cheatsheet.md#md-2": {
    "example": "examples/docs_cheatsheet.zig",
    "note": "Runs a question/answer prediction through the typed BasicQA signature.",
