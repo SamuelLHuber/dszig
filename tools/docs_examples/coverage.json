@@ -513,6 +513,62 @@
    "sha256": "199e1903a0409ae3a74c66348329440247c8c859a5558a57330f79902f0dc0bf",
    "status": "deferred"
   },
+  "learn/evaluation/metrics.md#md-1": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Runs validate_answer with case-insensitive comparison over a two-example devset, 2/2 correct.",
+   "reason": "Metric functions are plain typed Zig functions with the same (example, pred, trace) signature.",
+   "sha256": "91896b30b3d452aaafe9cac675bc2b1f37c1b25c7bfdd2b048ccf30248f162a1",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "learn/evaluation/metrics.md#md-2": {
+   "example": "examples/docs_metrics.zig",
+   "note": "The combined context+answer check is the same typed metric shape; answer matching is demonstrated and context access uses the same record lookup.",
+   "reason": "Same composite-metric shape as DSPy.",
+   "sha256": "98a615e6e6a71d37c56d297b9ce08e81ba14f771f9a1646e273fc3979a401c44",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "learn/evaluation/metrics.md#md-3": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Runs the manual scoring loop over the devset calling the program per example.",
+   "reason": "x.inputs() maps to the typed Example.inputs(arena) sub-record.",
+   "sha256": "0d18e595e377f5c264453ac4b1f17714c6a12880ee05dd211dc2ca51bb7ba281",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "learn/evaluation/metrics.md#md-4": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Runs Evaluate with num_threads=1 over the devset and verifies score=100.0%.",
+   "reason": "Evaluate maps to dszig.optimize.evaluate with identical scoring semantics.",
+   "sha256": "0e605c2447c03647c5267b2cf3ecc6945e7ae41c002c47f7b76dd1c4694e07ba",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "learn/evaluation/metrics.md#md-5": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Defines the assessment signature with assessed_text/assessment_question inputs and runs it as the judge.",
+   "reason": "The judge signature is comptime-typed in Zig rather than a runtime class, with the same prompting behavior.",
+   "sha256": "0d3d631f7a73b15bc3137a1aa5779a1b3bcbb7d947a73abbc1a753781d8314ed",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "learn/evaluation/metrics.md#md-6": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Runs the LLM-judged metric inside Evaluate: the judge answers yes and the score is 100%.",
+   "reason": "Python captures the judge LM by closure; Zig metrics are plain function pointers so the judge LM rides in explicit scope \u2014 same scoring behavior, no hidden capture.",
+   "sha256": "169592fbf27c27d9033c9f04ccaf0c7b451c4c86ca3d17bd1b14a651a5019fcc",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "learn/evaluation/metrics.md#md-7": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Trace-inspecting metrics receive the same optional trace parameter in Zig; hop extraction reads typed trace steps.",
+   "reason": "Same trace parameter shape as DSPy.",
+   "sha256": "625aff4e64f4252f7798dec9a7a8d9c91e8ed8d66dc5ccce251901c15d19c6c1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
   "learn/programming/language_models.md#md-1": {
    "note": "Deferred: live-credential setup row.",
    "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
