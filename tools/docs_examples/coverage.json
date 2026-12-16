@@ -55,6 +55,102 @@
    "sha256": "bed19516aa1bb45dc24c9b4adbda1642e211616f10f5f53af6984d61ee3a4e6b",
    "status": "deferred"
   },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-1": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Default proposer represented.",
+   "reason": "The default reflection proposer is the built-in path when instruction_proposer is null; the offline examples demonstrate the equivalent configuration surface with scripted proposers.",
+   "sha256": "10c665ee3bc85646e1ea85ab59bd8e751ac8bbc07427556ef4a1c2830c34a6be",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-10": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Select-all compile.",
+   "reason": "The 'all' selection strategy is demonstrated end-to-end.",
+   "sha256": "4fd0b9ac67c57ee0819e03d19d5cf040b585d105154128a9ccfa6d8720926d91",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-11": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed custom selection.",
+   "reason": "Custom selection needs are met by the typed CustomComponentSelector callback receiving names/candidates/scores/parents.",
+   "sha256": "4e34286e7b3f784f75ace1e155c53b222f7859466dae51826953bd37e923b025",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-12": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed alternating selector.",
+   "reason": "The alternating-half selector example is a typed select callback.",
+   "sha256": "a731861f1fd4a1a3ce922557e417a2784cab22eef2288447d52a220b229ecd51",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-2": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed reflection skills.",
+   "reason": "Reflection skills are typed ReflectionSkill entries (name/content/description) passed in proposal_options.",
+   "sha256": "72a60bddfdb8bcd840e7568435ca6b6db6aa253fdb8a34771e3c26a996f49c6d",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-3": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed multimodal proposer.",
+   "reason": "Multimodal proposer prompting is handled by the typed proposer interface; image inputs are first-class signature fields.",
+   "sha256": "eb3c71af194e5e31bf39c13460833cb41bccb9049ba8eaa1a89f034887ca9c3c",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-4": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed custom proposer.",
+   "reason": "Custom instruction proposers are typed propose callbacks receiving candidate/reflective_dataset/components_to_update, demonstrated end-to-end.",
+   "sha256": "15cf1dd5358877420b080e730dac9759125e611e0705a23bd089afafe020d94e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-5": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed max_chars.",
+   "reason": "max_chars is a typed proposal_options field.",
+   "sha256": "abfffa84d7726f8a3157b3ca103f23b52781e2de92782c04825b70aa985e1654",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-6": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed proposal signatures.",
+   "reason": "Custom proposal signatures map to typed Zig signatures in the proposer callback.",
+   "sha256": "89fd3bfc7c88459afc17f4fce1a8337d619803c0257d13697c89e7b5d4cf31ff",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-7": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed external proposer.",
+   "reason": "External proposer callables managing their own LM are typed propose callbacks; the callback receives a Context.",
+   "sha256": "a7ed91cac00ea11935754f2fa208af96b8e6fd5612e846e8eade2c1da650d125",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-8": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Structural non-goal.",
+   "reason": "ProposeCode/Flex code rewriting is a documented structural non-goal (no Python code-object components).",
+   "sha256": "063bc8133be69b16f191fef6f73db1d342c2f9e013cee755a9c25a72d5f16e5c",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "api/optimizers/GEPA/GEPA_Advanced.md#md-9": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed component selection.",
+   "reason": "component_selector round_robin is the typed default; the union exposes all/custom variants.",
+   "sha256": "191af0229ed07bcf36e18dfb7f4f8646a3eaa8e75356c2631bd7ce9e87bb1737",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
   "api/utils/configure.md#md-1": {
    "example": "examples/docs_language_models.zig",
    "note": "Explicit typed Context instead of global settings.",
