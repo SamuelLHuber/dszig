@@ -90,7 +90,7 @@ const HaikuEnsemble = struct {
     }
 };
 
-fn wikiSearch(_: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn wikiSearch(_: ?*anyopaque, _: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const title = args.get("title") orelse return error.InvalidArguments;
     if (title != .string) return error.InvalidArguments;
     if (!std.mem.eql(u8, title.string, "Redwood National and State Parks")) return .{ .string = "No matching encyclopedia entry." };

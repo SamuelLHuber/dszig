@@ -261,7 +261,7 @@ pub const AgentQA = dszig.Signature(struct {
     pub const Output = struct { answer: []const u8 };
 });
 
-fn corpusSearch(ctx: dszig.Context, args: *const Record) dszig.react.ToolError!Value {
+fn corpusSearch(_: ?*anyopaque, ctx: dszig.Context, args: *const Record) dszig.react.ToolError!Value {
     const query = args.get("query") orelse return error.InvalidArguments;
     const retriever = ctx.retriever orelse return error.ToolFailed;
     const passages = retriever.search(ctx.arena, query.string, 2) catch |err| switch (err) {

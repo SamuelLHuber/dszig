@@ -210,14 +210,14 @@ test "BootstrapFewShot multi-hop artifact picks DSPy's same-predictor traces" {
     try testing.expect(std.mem.indexOf(u8, saved, "highest mountain Everest") != null);
 }
 
-fn reactSearch(ctx: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
+fn reactSearch(_: ?*anyopaque, ctx: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
     var list: dszig.Array = .init(ctx.arena);
     try list.append(.{ .string = "Apollo 11 landed on the Moon in 1969." });
     try list.append(.{ .string = "multi\nline «x»" });
     return .{ .array = list };
 }
 
-fn reactAdd(_: dszig.Context, args: *const Record) dszig.react.ToolError!Value {
+fn reactAdd(_: ?*anyopaque, _: dszig.Context, args: *const Record) dszig.react.ToolError!Value {
     const a = args.get("a") orelse return error.InvalidArguments;
     const b: i64 = if (args.get("b")) |b| b.integer else 2;
     return .{ .integer = a.integer + b };

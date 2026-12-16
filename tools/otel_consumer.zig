@@ -11,7 +11,7 @@ const Signature = dszig.Signature(struct {
     pub const Output = struct { answer: []const u8 };
 });
 
-fn lookup(_: dszig.Context, _: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn lookup(_: ?*anyopaque, _: dszig.Context, _: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     return .{ .string = "Paris" };
 }
 

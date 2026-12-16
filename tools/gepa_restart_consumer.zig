@@ -283,7 +283,7 @@ fn checkCitationRecord(record: *const dz.value.Record) !void {
 
 const pair_tool: dz.Tool = .{ .name = "lookup", .func = lookup };
 
-fn lookup(ctx: dz.Context, _: *const dz.value.Record) dz.react.ToolError!dz.Value {
+fn lookup(_: ?*anyopaque, ctx: dz.Context, _: *const dz.value.Record) dz.react.ToolError!dz.Value {
     const row = .{ .pair = [2]i64{ 7, 9 }, .list = @as([]const i64, &.{ 7, 9 }) };
     return dz.value.toValue(ctx.arena, @TypeOf(row), row);
 }

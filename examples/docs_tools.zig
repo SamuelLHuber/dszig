@@ -9,7 +9,7 @@ const Allocator = std.mem.Allocator;
 
 const QA = common.QA;
 
-fn search(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn search(_: ?*anyopaque, ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const query = (args.get("query") orelse return error.InvalidArguments).string;
     _ = query;
     var list: dszig.Array = .init(ctx.arena);

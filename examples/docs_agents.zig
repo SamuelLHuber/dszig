@@ -21,7 +21,7 @@ fn searchWikipedia(ctx: dszig.Context, args: *const dszig.value.Record) dszig.re
     return .{ .array = list };
 }
 
-fn lookupWikipedia(_: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn lookupWikipedia(_: ?*anyopaque, _: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     _ = args;
     return .{ .string = "David Gregory (1661-1708) was a Scottish physician." };
 }

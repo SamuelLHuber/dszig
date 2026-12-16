@@ -67,7 +67,7 @@ const Log = struct {
     }
 };
 
-fn search(ctx: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
+fn search(_: ?*anyopaque, ctx: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
     var list: dszig.Array = .init(ctx.arena);
     try list.append(.{ .string = "Apollo 11 landed on the Moon in 1969." });
     return .{ .array = list };
