@@ -1,6 +1,8 @@
 //! DSZig: DSPy in Zig.
 
 pub const runtime_value = @import("runtime_value.zig");
+pub const prompt_cache = @import("prompt_cache.zig");
+pub const CacheConfig = prompt_cache.CacheConfig;
 pub const errors = @import("errors.zig");
 pub const DSPyError = errors.DSPyError;
 pub const LMError = errors.LMError;
