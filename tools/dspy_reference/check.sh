@@ -110,6 +110,9 @@ python3 "$root/tools/docs_examples/check_multihop.py"
 python3 "$root/tools/docs_examples/check_agents.py"
 python3 "$root/tools/docs_examples/check_audio.py"
 python3 "$root/tools/docs_examples/check_gepa.py"
+python3 "$root/tools/docs_examples/inventory.py" --out "$tmp/docs_examples_inventory.json"
+diff <(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),sort_keys=True))' "$root/site/data/docs-examples.json") <(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),sort_keys=True))' "$tmp/docs_examples_inventory.json") >/dev/null
+echo "ok: site docs-example inventory matches tools/docs_examples inventory"
 uv run --locked auto_evaluation_oracle.py --out "$tmp/auto_evaluation.json"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/auto_evaluation_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/auto_evaluation_consumer")
 "$tmp/auto_evaluation_consumer" "$tmp/auto_evaluation.json"
