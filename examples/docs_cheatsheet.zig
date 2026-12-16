@@ -381,7 +381,6 @@ pub fn main(init: std.process.Init) !void {
         try out.print("simba: scores={d}\n", .{result.scores.len});
     }
 
-
     // --- Ensemble ----------------------------------------------------------------------
     // Cheatsheet: ensembled_program = Ensemble(reduce=reduce_fn)(programs)
     {
@@ -397,6 +396,46 @@ pub fn main(init: std.process.Init) !void {
         const ensemble: dszig.Ensemble(QAProgram, 2) = .{ .programs = .{ first, second }, .rng = &rng };
         const output = try ensemble.forward(ctx, .{ .question = "What is the color of the sky?" });
         try out.print("ensemble: answer='{s}'\n", .{output.answer});
+    }
+
+    // --- dspy.Parallel ----------------------------------------------------------------------
+    // Cheatsheet: parallel = dspy.Parallel(num_threads=2); parallel([(predict, example), ...])
+    {
+        const parallel_count = 2;
+        const Pool = dszig.Parallel(dszig.parallel.ProgramResult(QAProgram), .{
+            .workers = 2,
+            .tasks = parallel_count,
+            .attempts = parallel_count,
+            .failures = parallel_count,
+        });
+        var pool: Pool = undefined;
+        try pool.init(init.io, .{});
+        defer pool.deinit();
+        var scratch: [parallel_count]std.heap.FixedBufferAllocator = undefined;
+        var buffers: [parallel_count][64 * 1024]u8 = undefined;
+        var models: [parallel_count]dszig.lm.ScriptedLM = undefined;
+        var contexts: [parallel_count]dszig.Context = undefined;
+        var calls: [parallel_count]Pool.Program(QAProgram) = undefined;
+        var tasks: [parallel_count]Pool.Task = undefined;
+        const program: QAProgram = .{};
+        const questions = [parallel_count][]const u8{ "1+1", "2+2" };
+        for (0..parallel_count) |index| {
+            scratch[index] = .init(&buffers[index]);
+            models[index] = .{ .responses = &.{"<answer>\n4\n</answer>"} };
+            contexts[index] = .{ .arena = scratch[index].allocator(), .lm = models[index].lm(), .adapter = .xml, .json_fallback = false };
+            calls[index] = .{
+                .program = &program,
+                .arguments = .{ .input = .{ .question = questions[index] } },
+                .contexts = &contexts,
+            };
+            tasks[index] = calls[index].task();
+        }
+        const report = try pool.forward(&tasks, .{ .straggler_timeout_ns = 0 });
+        var completed: usize = 0;
+        for (report.results) |slot| {
+            if (slot == .value) completed += 1;
+        }
+        try out.print("parallel: completed={d}/{d}\n", .{ completed, parallel_count });
     }
 
     try out.writeAll("summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok bootstrap=ok\n");

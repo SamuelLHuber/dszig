@@ -295,6 +295,14 @@
    "sha256": "8642b0f78f51b7cbb4cca6a62933b3083a5573ca48a3be2fe000fb501fffdf8d",
    "status": "deferred"
   },
+  "cheatsheet.md#md-7": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Parallel batch execution.",
+   "reason": "dspy.Parallel maps to the typed worker-pool Parallel API in Zig: explicit fixed-capacity task/context slots, same batch semantics, no hidden thread spawning.",
+   "sha256": "531a19b5f337058ede12f708d13237943d2543338e5597ce1dc545fb72374ddd",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "cheatsheet.md#md-8": {
    "example": "examples/docs_cheatsheet.zig",
    "note": "Verifies parse_integer_answer returns 42 for a numbered first line and nothing for text without digits.",
