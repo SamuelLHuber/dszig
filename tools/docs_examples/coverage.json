@@ -609,6 +609,22 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_tools.py"
   },
+  "learn/programming/adapters.md#md-3": {
+   "example": "examples/docs_adapters.zig",
+   "note": "Adapter prompt formatting",
+   "reason": "adapter.format(signature, demos, inputs) is demonstrated with the demo and question both present in the formatted messages; the public typed format API matches the Python adapter internals.",
+   "sha256": "989c52f66f7c4c80ac9006db07442bc469c2f78f6688417d532112efd3243b7c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_adapters.py"
+  },
+  "learn/programming/adapters.md#md-4": {
+   "example": "examples/docs_adapters.zig",
+   "note": "System message construction",
+   "reason": "format_system_message output is demonstrated as the first formatted message containing both input and output field descriptions.",
+   "sha256": "8992590809171dbd0ccf8eb9ef190de7eba0291405224abc9554799586de1293",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_adapters.py"
+  },
   "learn/programming/adapters.md#md-5": {
    "example": "examples/docs_signatures.zig",
    "note": "Comptime-typed output fields.",
