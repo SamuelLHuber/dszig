@@ -1702,6 +1702,86 @@
    "status": "represented",
    "test": "tools/docs_examples/check_modules.py"
   },
+  "tutorials/customer_service_agent/index.ipynb#cell-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed structs.",
+   "reason": "pydantic models map to typed Zig structs with enforced field types.",
+   "sha256": "f3bc4a2cdc4665235c14061954dcefdc413ef268edd0d10da401f0c6d37af1b7",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-10": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed extraction.",
+   "reason": "Extracting structured confirmation output is typed field access on the prediction.",
+   "sha256": "58916355ee4bb61f44708af1dbd634d89a7bd1432c122e22d87f01b32a9381e7",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-2": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed data.",
+   "reason": "In-memory databases are typed Zig data structures.",
+   "sha256": "251471a708cbe7c87dad21b8a1532690ee489820733b5ebde0edacb62b2227fa",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-3": {
+   "example": "examples/docs_agents.zig",
+   "note": "Seeded randomness.",
+   "reason": "Randomness is explicit seeded randomness in Zig.",
+   "sha256": "3c291eb03cf1c71b4cbd17ec9ff5dfd6eb1d572d760e6ae41cd767694a2a90d4",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-4": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "039e56cba0c0ae9821bcd80ed28cf5a705132bd9b30dda11cc9fc446d9d81090",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-5": {
+   "example": "examples/docs_agents.zig",
+   "note": "ReAct agent.",
+   "reason": "ReAct agents over typed tools are demonstrated end-to-end in the agents example.",
+   "sha256": "f7771788353e286ddc828039abb5324210d4bd301584dd4512da01840beb4e48",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-6": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed secrets.",
+   "reason": "Environment secrets are typed configuration.",
+   "sha256": "2247e6e3a0a46a562a748b54b5bb150f732e4f3c428a0698589a1c31d2ba1483",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-7": {
+   "example": "examples/docs_agents.zig",
+   "note": "Agent invocation.",
+   "reason": "agent(user_request=...) invocation is demonstrated.",
+   "sha256": "dcc98588535dc5a481a67bb05d13da08407ec5d2a5f95358d7958a267cc84c2a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-8": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed state.",
+   "reason": "Inspecting mutated state is typed data access.",
+   "sha256": "3dc36b3e76bb0fd8326876e2bcd6e1293940eb3d588728185a3a9467e3e5b3f1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/customer_service_agent/index.ipynb#cell-9": {
+   "example": "examples/docs_agents.zig",
+   "note": "Typed history.",
+   "reason": "inspect_history maps to typed History inspection.",
+   "sha256": "4d33d5879d1f630aed3448a02da8fc58154d9ebe7aa8c523ab0e93d3474cc82e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_agents.py"
+  },
   "tutorials/entity_extraction/index.ipynb#cell-10": {
    "example": "examples/docs_rag.zig",
    "note": "Typed usage tracking.",
