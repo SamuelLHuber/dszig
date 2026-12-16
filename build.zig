@@ -67,6 +67,7 @@ pub fn build(b: *std.Build) void {
 
     const examples_step = b.step("examples", "Build and run the examples");
     for ([_][]const u8{ "rag", "bootstrap", "parallel", "self_improving", "docs_getting_started", "docs_installation", "docs_async_streaming", "docs_signatures", "docs_modules", "docs_saving", "docs_language_models", "docs_cheatsheet", "docs_evaluation_data", "docs_tools", "docs_metrics", "docs_adapters", "docs_rag", "docs_multihop", "docs_agents", "docs_audio", "docs_gepa", "docs_cache", "docs_data_loading" }) |name| {
+    for ([_][]const u8{ "rag", "bootstrap", "parallel", "self_improving", "docs_getting_started", "docs_installation", "docs_async_streaming", "docs_signatures", "docs_modules", "docs_saving", "docs_language_models", "docs_cheatsheet", "docs_evaluation_data", "docs_tools", "docs_metrics", "docs_adapters", "docs_rag", "docs_multihop", "docs_agents", "docs_audio", "docs_gepa", "docs_cache", "docs_embedder" }) |name| {
         const exe = b.addExecutable(.{ .name = name, .use_llvm = use_llvm, .root_module = b.createModule(.{
             .root_source_file = b.path(b.fmt("examples/{s}.zig", .{name})),
             .target = target,

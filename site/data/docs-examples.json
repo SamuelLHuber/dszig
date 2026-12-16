@@ -1,11 +1,11 @@
 {
  "counts": {
-  "deferred": 126,
+  "deferred": 123,
   "environment": 16,
   "fragment": 3,
   "mapped": 227,
   "not-applicable": 106,
-  "represented": 253
+  "represented": 256
  },
  "dspy": "3.5.0",
  "format": "dszig-docs-examples-v1",
@@ -220,9 +220,11 @@
    "block_index": 1,
    "bytes": 305,
    "coverage": {
-    "note": "Deferred: live embedding model."
+    "example": "examples/docs_embedder.zig",
+    "note": "Embedder construction, callable embedding, batching and caching.",
+    "test": "tools/docs_examples/check.py"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "import dspy",
    "id": "api/models/Embedder.md#md-1",
@@ -233,7 +235,7 @@
    "path": "api/models/Embedder.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Embedder requires live embedding model access.",
+   "reason": "Hosted OpenAI/Azure wire behavior is unit-tested at the request level in the library (22 tests including endpoint, auth precedence and batch encoding); the executable evidence uses the documented callable pattern offline. Live end-to-end provider verification is untested.",
    "sha256": "b3b526d9980b40b071e8661d70b09a62d8a54e2c715feafe623e2b359d0951c2",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/api/models/Embedder/"
@@ -245,9 +247,11 @@
    "block_index": 2,
    "bytes": 228,
    "coverage": {
-    "note": "Deferred: live embedding model."
+    "example": "examples/docs_embedder.zig",
+    "note": "Embedder construction, callable embedding, batching and caching.",
+    "test": "tools/docs_examples/check.py"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "azure = dspy.Embedder(",
    "id": "api/models/Embedder.md#md-2",
@@ -258,7 +262,7 @@
    "path": "api/models/Embedder.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Embedder requires live embedding model access.",
+   "reason": "Hosted OpenAI/Azure wire behavior is unit-tested at the request level in the library (22 tests including endpoint, auth precedence and batch encoding); the executable evidence uses the documented callable pattern offline. Live end-to-end provider verification is untested.",
    "sha256": "1a722d2f913500a20148de6879da87ad98fa08e1aa785d56aab420efa79638ea",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/api/models/Embedder/"
@@ -272,9 +276,11 @@
    "block_index": 3,
    "bytes": 674,
    "coverage": {
-    "note": "Deferred: live embedding model."
+    "example": "examples/docs_embedder.zig",
+    "note": "Embedder construction, callable embedding, batching and caching.",
+    "test": "tools/docs_examples/check.py"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": false,
    "first_line": "import dspy",
    "id": "api/models/Embedder.md#md-3",
@@ -285,7 +291,7 @@
    "path": "api/models/Embedder.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Embedder requires live embedding model access.",
+   "reason": "Hosted OpenAI/Azure wire behavior is unit-tested at the request level in the library (22 tests including endpoint, auth precedence and batch encoding); the executable evidence uses the documented callable pattern offline. Live end-to-end provider verification is untested.",
    "sha256": "7292da753de0db4799c5f65426ae66a3f1a65cacf98b4f4eb10fe5e58033f958",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/api/models/Embedder/"
