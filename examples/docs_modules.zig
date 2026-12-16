@@ -10,10 +10,7 @@ const Sentiment = dszig.Signature(struct {
     pub const Input = struct { sentence: []const u8 };
     pub const Output = struct { sentiment: bool };
 });
-const QA = dszig.Signature(struct {
-    pub const Input = struct { question: []const u8 };
-    pub const Output = struct { answer: []const u8 };
-});
+const QA = common.QA;
 const MathQA = dszig.Signature(struct {
     pub const Input = struct { question: []const u8 };
     pub const Output = struct { answer: f64 };

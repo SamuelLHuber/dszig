@@ -7,9 +7,6 @@ const Allocator = std.mem.Allocator;
 const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 
-var workspace_buffer: [4 * 1024 * 1024]u8 = undefined;
-var workspace: dszig.Workspace = .init(&workspace_buffer);
-
 const BasicQA = dszig.Signature(struct {
     pub const Input = struct { question: []const u8 };
     pub const Output = struct { answer: []const u8 };
@@ -71,9 +68,8 @@ fn wikiSearch(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.T
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
-    var stdout_buffer: [8192]u8 = undefined;
-    var stdout = std.Io.File.stdout().writer(init.io, &stdout_buffer);
-    const out = &stdout.interface;
+    common.setupOut(init.io);
+    const out = common.out;
 
     // --- Forcing fresh LM outputs -------------------------------------------
     // Cheatsheet: predict(question=..., config={"rollout_id": 1, "temperature": 1.0})
@@ -81,7 +77,7 @@ pub fn main(init: std.process.Init) !void {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>\n2\n</answer>"} };
         const ctx: dszig.Context = .{
             .arena = arena,
-            .workspace = &workspace,
+            .workspace = &common.workspace,
             .lm = model.lm(),
             .adapter = .xml,
             .json_fallback = false,
@@ -96,7 +92,7 @@ pub fn main(init: std.process.Init) !void {
     // Cheatsheet: class BasicQA(dspy.Signature) with input/output fields.
     {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>\nBlue\n</answer>"} };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const program: QAProgram = .{};
         const pred = try program.forward(ctx, .{ .question = "What is the color of the sky?" });
         try out.print("signature: answer='{s}'\n", .{pred.answer});
@@ -105,7 +101,7 @@ pub fn main(init: std.process.Init) !void {
     // --- dspy.ChainOfThought ----------------------------------------------------
     {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<plan>\nObserve the sky on a clear day.\n</plan>\n\n<answer>\nBlue\n</answer>"} };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const cot: dszig.ChainOfThought(BasicQA) = .{};
         const pred = try cot.forward(ctx, .{ .question = "What is the color of the sky?" });
         try out.print("chain-of-thought: answer='{s}'\n", .{pred.answer});
@@ -116,7 +112,7 @@ pub fn main(init: std.process.Init) !void {
         const react_text = "<next_thought>\nLook up why the sky is blue.\n</next_thought>\n<tool_calls>\n{\"tool_calls\":[{\"name\":\"wikipedia_search\",\"args\":{\"title\":\"sky\"}}]}\n</tool_calls>";
         const react_finish = "<next_thought>\nThe entry explains Rayleigh scattering; submit.\n</next_thought>\n<tool_calls>\n{\"tool_calls\":[{\"name\":\"submit\",\"args\":{\"answer\":\"Blue\"}}]}\n</tool_calls>";
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{ react_text, react_finish } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm() };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm() };
         var agent = try dszig.ReAct(BasicQA, &.{searchTool}).init(arena);
         agent.max_iters = 2;
         const output = try agent.forward(ctx, .{ .question = "What is the color of the sky?" });
@@ -137,7 +133,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const devset = try arena.alloc(dszig.Example, 2);
         devset[0] = try common.example2("question", "answer", arena, "What is the color of the sky?", "Blue");
         devset[1] = try common.example2("question", "answer", arena, "What is the color of the sky at noon?", "Blue");
@@ -154,7 +150,7 @@ pub fn main(init: std.process.Init) !void {
         const student: QAProgram = .{};
         const compiled = try optimizer.compile(QAProgram, arena, student, trainset, .{});
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>\nBlue\n</answer>"} };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const pred = try compiled.forward(ctx, .{ .question = "What is the color of the sky?" });
         try out.print("labeled-few-shot: answer='{s}' demos={d}\n", .{ pred.answer, compiled.state.demos.len });
     }
@@ -162,7 +158,7 @@ pub fn main(init: std.process.Init) !void {
     // --- Saving / loading -----------------------------------------------------------
     {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{"<answer>\nBlue\n</answer>"} };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         var program: QAProgram = .{};
         const artifact = try dszig.state.saveAlloc(arena, &program);
         var loaded: QAProgram = .{};
@@ -181,7 +177,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         var refine = dszig.Refine(QAProgram).init(.{}, .{
             .n = 3,
             .reward_fn = oneWordReward,
@@ -198,7 +194,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         var best_of_n = dszig.BestOfN(QAProgram).init(.{}, .{
             .n = 3,
             .reward_fn = oneWordReward,
@@ -216,7 +212,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const trainset = try common.skyTrainset(arena);
         var optimizer: dszig.BootstrapFewShot = .{
             .metric = common.answerMetric,
@@ -237,7 +233,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = student_model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = student_model.lm(), .adapter = .xml, .json_fallback = false };
         const trainset = try common.skyTrainset(arena);
         var optimizer: dszig.BootstrapFewShot = .{
             .metric = common.answerMetric,
@@ -258,7 +254,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const trainset = try common.skyTrainset(arena);
         var optimizer: dszig.BootstrapFewShot = .{
             .metric = common.answerMetric,
@@ -284,7 +280,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.BootstrapFewShotWithRandomSearch = .{
             .metric = common.answerMetric,
@@ -304,7 +300,7 @@ pub fn main(init: std.process.Init) !void {
             .{ .needle = "question", .scope = .any, .response = "<answer>\nBlue\n</answer>" },
         };
         var model: dszig.lm.KeywordLM = .{ .rules = &copro_rules, .default = "<answer>\nBlue\n</answer>" };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.COPRO = .{
             .metric = common.answerMetric,
@@ -332,7 +328,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.BootstrapFewShotWithOptuna = .{
             .metric = common.answerMetric,
@@ -347,7 +343,7 @@ pub fn main(init: std.process.Init) !void {
     // Cheatsheet: simba = SIMBA(metric=..., max_steps=12, max_demos=10)
     {
         var simba_lm: SimbaDemoLM = .{};
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = simba_lm.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = simba_lm.lm(), .adapter = .xml, .json_fallback = false };
         const trainset = try common.skyTrainset(arena);
         const optimizer: dszig.SIMBA = .{
             .metric = common.answerMetric,
@@ -369,7 +365,7 @@ pub fn main(init: std.process.Init) !void {
             "<answer>\nBlue\n</answer>",
             "<answer>\nBlue\n</answer>",
         } };
-        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace, .lm = model.lm(), .adapter = .xml, .json_fallback = false };
         var rng: dszig.pyrandom.Random = .init(0);
         const first: QAProgram = .{};
         const second: QAProgram = .{};

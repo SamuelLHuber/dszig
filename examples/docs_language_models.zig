@@ -6,10 +6,7 @@ const std = @import("std");
 const dszig = @import("dszig");
 const common = @import("docs_common.zig");
 
-const QA = dszig.Signature(struct {
-    pub const Input = struct { question: []const u8 };
-    pub const Output = struct { answer: []const u8 };
-});
+const QA = common.QA;
 
 pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();

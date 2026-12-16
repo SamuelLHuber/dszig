@@ -18,6 +18,13 @@ pub fn setupOut(io: std.Io) void {
     out = &stdout_writer.interface;
 }
 
+/// Plain question/answer signature shared by examples where the signature
+/// itself is scaffolding rather than the documented content.
+pub const QA = dszig.Signature(struct {
+    pub const Input = struct { question: []const u8 };
+    pub const Output = struct { answer: []const u8 };
+});
+
 pub fn example2(comptime key1: []const u8, comptime key2: []const u8, arena: Allocator, value1: []const u8, value2: []const u8) !dszig.Example {
     var record: dszig.value.Record = .empty;
     try record.put(arena, key1, .{ .string = value1 });
