@@ -838,10 +838,12 @@
    "status": "deferred"
   },
   "deep-dive/data-handling/loading-custom-data.md#md-3": {
-   "note": "Deferred: pandas/DataLoader.",
-   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
+   "example": "examples/docs_data_loading.zig",
+   "note": "Manual CSV-to-Example list construction.",
+   "reason": "The documented loop pattern (load CSV rows, construct Examples with input keys) maps to DataLoader.fromCsv plus typed records; pandas itself is Python-external.",
+   "test": "tools/docs_examples/check.py",
    "sha256": "96c4334e06ef0b962c8c0b52e4e276e965897a581102b2cb79043dcbe2d73e53",
-   "status": "deferred"
+   "status": "represented"
   },
   "deep-dive/data-handling/loading-custom-data.md#md-4": {
    "note": "Deferred: pandas/DataLoader.",
@@ -1288,10 +1290,12 @@
    "test": "tools/docs_examples/check.py"
   },
   "learn/evaluation/data.md#md-8": {
-   "note": "Deferred: DataLoader not yet implemented.",
-   "reason": "DataLoader is not yet implemented in DSZig; CSV/JSON dataset loading is a planned parity addition.",
+   "example": "examples/docs_data_loading.zig",
+   "note": "DataLoader CSV/JSON loading, sampling and train/test splitting.",
+   "reason": "CSV/JSON loading, sampling and splitting match the reference exactly; the oracle proves type inference, seed ordering and error semantics. from_huggingface/from_pandas/from_parquet require the external Python data ecosystem.",
+   "test": "tools/docs_examples/check.py",
    "sha256": "4dc6c753d7b7c73367b4d40c1e87be711c7b466c4b039e89da72019be7f400e2",
-   "status": "deferred"
+   "status": "mapped"
   },
   "learn/evaluation/data.md#md-9": {
    "note": "Deferred: pandas is Python-specific.",

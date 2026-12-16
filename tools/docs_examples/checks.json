@@ -234,5 +234,16 @@
    "validation: stable accepted=true",
    "summary: constructor-default=ok call-time-override=ok none-removal=ok validation=ok"
   ]
+ },
+ "data_loading": {
+  "lines": [
+   "csv: rows=2 first_instruction='Summarize' response='A blue sky'",
+   "csv-inputs: is_instruction=true is_response=false",
+   "csv-inference: score_is_int=true value=10",
+   "json: rows=2 first_context='The sky is blue'",
+   "sample: n=3 first=3",
+   "split: train=15 test=5",
+   "summary: csv=ok json=ok sample=ok split=ok"
+  ]
  }
 }

@@ -1,11 +1,11 @@
 {
  "counts": {
-  "deferred": 128,
+  "deferred": 126,
   "environment": 16,
   "fragment": 3,
-  "mapped": 226,
+  "mapped": 227,
   "not-applicable": 106,
-  "represented": 252
+  "represented": 253
  },
  "dspy": "3.5.0",
  "format": "dszig-docs-examples-v1",
@@ -3753,9 +3753,11 @@
    "block_index": 3,
    "bytes": 196,
    "coverage": {
-    "note": "Deferred: pandas/DataLoader."
+    "example": "examples/docs_data_loading.zig",
+    "note": "Manual CSV-to-Example list construction.",
+    "test": "tools/docs_examples/check.py"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": false,
    "first_line": "dataset = []",
    "id": "deep-dive/data-handling/loading-custom-data.md#md-3",
@@ -3766,7 +3768,7 @@
    "path": "deep-dive/data-handling/loading-custom-data.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
+   "reason": "The documented loop pattern (load CSV rows, construct Examples with input keys) maps to DataLoader.fromCsv plus typed records; pandas itself is Python-external.",
    "sha256": "96c4334e06ef0b962c8c0b52e4e276e965897a581102b2cb79043dcbe2d73e53",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/deep-dive/data-handling/loading-custom-data/"
@@ -5782,9 +5784,11 @@
    "block_index": 8,
    "bytes": 55,
    "coverage": {
-    "note": "Deferred: DataLoader not yet implemented."
+    "example": "examples/docs_data_loading.zig",
+    "note": "DataLoader CSV/JSON loading, sampling and train/test splitting.",
+    "test": "tools/docs_examples/check.py"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "mapped",
    "external_dependency": true,
    "first_line": "from dspy.datasets import DataLoader",
    "id": "learn/evaluation/data.md#md-8",
@@ -5795,7 +5799,7 @@
    "path": "learn/evaluation/data.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "DataLoader is not yet implemented in DSZig; CSV/JSON dataset loading is a planned parity addition.",
+   "reason": "CSV/JSON loading, sampling and splitting match the reference exactly; the oracle proves type inference, seed ordering and error semantics. from_huggingface/from_pandas/from_parquet require the external Python data ecosystem.",
    "sha256": "4dc6c753d7b7c73367b4d40c1e87be711c7b466c4b039e89da72019be7f400e2",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/evaluation/data/"
