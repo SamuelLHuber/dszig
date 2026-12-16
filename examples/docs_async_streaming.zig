@@ -241,20 +241,24 @@ fn provideDocsStatus(ptr: *anyopaque, event: dszig.stream_status.Event) ?dszig.S
 const stream_chunks = [_][]const u8{ "<ans", "wer>To get", " to the other", " side of the frying pan!</ans", "wer>" };
 const stream_full = "<answer>To get to the other side of the frying pan!</answer>";
 
+fn ListenerStorage(comptime fields_len: usize) type {
+    return struct {
+        pending: [1024]u8 = undefined,
+        output: [1024]u8 = undefined,
+        marker: [160]u8 = undefined,
+        xml_fields: [fields_len]dszig.lm.XmlStreamListener.Field = undefined,
+
+        fn listener(self: *@This(), field_name: []const u8) dszig.StreamListener {
+            return .{ .field_name = field_name, .marker_storage = &self.marker, .pending_storage = &self.pending, .output_storage = &self.output, .xml_fields = self.xml_fields[0..] };
+        }
+    };
+}
+
 fn fieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer, label: []const u8) !void {
     var model: common.ChunkedStreamModel("docs-stream") = .{ .fixed = .{ .chunks = &stream_chunks, .full = stream_full } };
     var program: Program = .{};
-    var pending: [512]u8 = undefined;
-    var output: [512]u8 = undefined;
-    var marker: [128]u8 = undefined;
-    var xml_fields: [QA.output_fields_list.len]dszig.lm.XmlStreamListener.Field = undefined;
-    var listeners = [_]dszig.StreamListener{.{
-        .field_name = "answer",
-        .marker_storage = &marker,
-        .pending_storage = &pending,
-        .output_storage = &output,
-        .xml_fields = xml_fields[0..],
-    }};
+    var storage: ListenerStorage(QA.output_fields_list.len) = .{};
+    var listeners = [_]dszig.StreamListener{storage.listener("answer")};
     var bindings: [1]dszig.stream.Binding = undefined;
     var source: dszig.AsyncProgram(Program) = .{};
     try source.start(io, &program, .{ .arena = arena, .lm = model.handle(), .adapter = .xml }, .{ .question = "Why did a chicken cross the kitchen?" }, .{
@@ -279,18 +283,13 @@ fn fieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer, label: []const
 fn duplicateFieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
     var model: common.ChunkedStreamModel("docs-dup-stream") = .{ .pick = dupPick };
     var program: DuplicateProgram = .{};
-    var pending1: [512]u8 = undefined;
-    var output1: [512]u8 = undefined;
-    var marker1: [128]u8 = undefined;
-    var xml_fields1: [QA.output_fields_list.len]dszig.lm.XmlStreamListener.Field = undefined;
-    var pending2: [512]u8 = undefined;
-    var output2: [512]u8 = undefined;
-    var marker2: [128]u8 = undefined;
-    var xml_fields2: [AnswerScore.output_fields_list.len]dszig.lm.XmlStreamListener.Field = undefined;
-    var listeners = [_]dszig.StreamListener{
-        .{ .field_name = "answer", .predictor = &program.predict1.state, .predictor_name = "predict1", .marker_storage = &marker1, .pending_storage = &pending1, .output_storage = &output1, .xml_fields = xml_fields1[0..] },
-        .{ .field_name = "answer", .predictor = &program.predict2.state, .predictor_name = "predict2", .marker_storage = &marker2, .pending_storage = &pending2, .output_storage = &output2, .xml_fields = xml_fields2[0..] },
-    };
+    var storage1: ListenerStorage(QA.output_fields_list.len) = .{};
+    var storage2: ListenerStorage(AnswerScore.output_fields_list.len) = .{};
+    var listeners = [_]dszig.StreamListener{ storage1.listener("answer"), storage2.listener("answer") };
+    listeners[0].predictor = &program.predict1.state;
+    listeners[0].predictor_name = "predict1";
+    listeners[1].predictor = &program.predict2.state;
+    listeners[1].predictor_name = "predict2";
     var bindings: [2]dszig.stream.Binding = undefined;
     var source: dszig.AsyncProgram(DuplicateProgram) = .{};
     try source.start(io, &program, .{ .arena = arena, .lm = model.handle(), .adapter = .xml }, .{ .question = "why did a chicken cross the kitchen?" }, .{
@@ -318,18 +317,9 @@ fn reactStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
     var model: common.ChunkedStreamModel("docs-react-stream") = .{ .pick = reactPick };
     var program = try dszig.ReAct(QA, &.{ fetch_user_tool, sports_news_tool }).init(arena);
     program.max_iters = 3;
-    var pending: [1024]u8 = undefined;
-    var output: [1024]u8 = undefined;
-    var marker: [160]u8 = undefined;
-    var xml_fields: [8]dszig.lm.XmlStreamListener.Field = undefined;
-    var listeners = [_]dszig.StreamListener{.{
-        .field_name = "next_thought",
-        .allow_reuse = true,
-        .marker_storage = &marker,
-        .pending_storage = &pending,
-        .output_storage = &output,
-        .xml_fields = xml_fields[0..],
-    }};
+    var storage: ListenerStorage(8) = .{};
+    var listeners = [_]dszig.StreamListener{storage.listener("next_thought")};
+    listeners[0].allow_reuse = true;
     var bindings: [1]dszig.stream.Binding = undefined;
     var source: dszig.AsyncProgram(@TypeOf(program)) = .{};
     try source.start(io, &program, .{ .arena = arena, .lm = model.handle(), .adapter = .xml }, .{ .question = "What sports news happened in the year Adam was born?" }, .{
@@ -358,18 +348,9 @@ fn reactStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
 fn multiFieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
     var model: common.ChunkedStreamModel("docs-multi-stream") = .{ .pick = multiPick };
     var program: MultiProgram = .{};
-    var pending1: [512]u8 = undefined;
-    var output1: [512]u8 = undefined;
-    var marker1: [128]u8 = undefined;
-    var xml_fields1: [QA.output_fields_list.len]dszig.lm.XmlStreamListener.Field = undefined;
-    var pending2: [512]u8 = undefined;
-    var output2: [512]u8 = undefined;
-    var marker2: [160]u8 = undefined;
-    var xml_fields2: [Simplify.output_fields_list.len]dszig.lm.XmlStreamListener.Field = undefined;
-    var listeners = [_]dszig.StreamListener{
-        .{ .field_name = "answer", .marker_storage = &marker1, .pending_storage = &pending1, .output_storage = &output1, .xml_fields = xml_fields1[0..] },
-        .{ .field_name = "simplified_answer", .marker_storage = &marker2, .pending_storage = &pending2, .output_storage = &output2, .xml_fields = xml_fields2[0..] },
-    };
+    var storage1: ListenerStorage(QA.output_fields_list.len) = .{};
+    var storage2: ListenerStorage(Simplify.output_fields_list.len) = .{};
+    var listeners = [_]dszig.StreamListener{ storage1.listener("answer"), storage2.listener("simplified_answer") };
     var bindings: [2]dszig.stream.Binding = undefined;
     var source: dszig.AsyncProgram(MultiProgram) = .{};
     try source.start(io, &program, .{ .arena = arena, .lm = model.handle(), .adapter = .xml }, .{ .question = "why did a chicken cross the kitchen?" }, .{
@@ -395,17 +376,8 @@ fn multiFieldStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
 fn statusStream(io: std.Io, arena: Allocator, out: *std.Io.Writer) !void {
     var model: common.ChunkedStreamModel("docs-stream") = .{ .fixed = .{ .chunks = &stream_chunks, .full = stream_full } };
     var program: ToolLMProgram = .{};
-    var pending: [512]u8 = undefined;
-    var output: [512]u8 = undefined;
-    var marker: [128]u8 = undefined;
-    var xml_fields: [QA.output_fields_list.len]dszig.lm.XmlStreamListener.Field = undefined;
-    var listeners = [_]dszig.StreamListener{.{
-        .field_name = "answer",
-        .marker_storage = &marker,
-        .pending_storage = &pending,
-        .output_storage = &output,
-        .xml_fields = xml_fields[0..],
-    }};
+    var storage: ListenerStorage(QA.output_fields_list.len) = .{};
+    var listeners = [_]dszig.StreamListener{storage.listener("answer")};
     var bindings: [1]dszig.stream.Binding = undefined;
     var status_state: StatusState = .{};
     var source: dszig.AsyncProgram(ToolLMProgram) = .{};
