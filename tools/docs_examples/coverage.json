@@ -1446,6 +1446,86 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_async_streaming.py"
   },
+  "tutorials/audio/index.ipynb#cell-1": {
+   "example": "examples/docs_audio.zig",
+   "note": "Dataset construction is typed Example assembly.",
+   "reason": "Typed dataset.",
+   "sha256": "83a9d08ece0ba75665d98a6eed66ffb9509ae1402145d5bcb403f1a5c585cedf",
+   "status": "represented",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-10": {
+   "note": "Deferred: external DSP dependency.",
+   "reason": "torch/TTS/IPython audio playback rows are external Python DSP dependencies outside the zero-dependency scope.",
+   "sha256": "4556f70f5f2799aee79b1eceae6df1bdab7532d41454e0c35b42d2e435ad0440",
+   "status": "deferred"
+  },
+  "tutorials/audio/index.ipynb#cell-12": {
+   "note": "Deferred: external DSP dependency.",
+   "reason": "torch/TTS/IPython audio playback rows are external Python DSP dependencies outside the zero-dependency scope.",
+   "sha256": "be3df4632f99844c127465627e4b0f99d10ac974d805717687138ad32a9e981a",
+   "status": "deferred"
+  },
+  "tutorials/audio/index.ipynb#cell-15": {
+   "note": "Deferred: external DSP dependency.",
+   "reason": "torch/TTS/IPython audio playback rows are external Python DSP dependencies outside the zero-dependency scope.",
+   "sha256": "be3df4632f99844c127465627e4b0f99d10ac974d805717687138ad32a9e981a",
+   "status": "deferred"
+  },
+  "tutorials/audio/index.ipynb#cell-2": {
+   "example": "examples/docs_audio.zig",
+   "note": "preprocess with Audio construction and input marking demonstrated with a real WAV byte payload.",
+   "reason": "Typed audio preprocessing.",
+   "sha256": "e14ec5a7c1847e85b6f7be0bfeb0426ffaef60da60bc5c501a83c8ae7e1383ba",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-3": {
+   "example": "examples/docs_audio.zig",
+   "note": "SpokenQASignature with a dspy.Audio input field is demonstrated end-to-end \u2014 audio is a first-class typed signature field in Zig.",
+   "reason": "Typed audio signature.",
+   "sha256": "d8722947262fc4082d34cb67b26b28ce4228f4abc0aca0e31bbbe31394bcb81d",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-4": {
+   "example": "examples/docs_audio.zig",
+   "note": "Evaluate over the audio-input program at 100%.",
+   "reason": "Audio evaluation.",
+   "sha256": "6d3acadbb821f153b4f8a1289f6044e8d46839319c54952d2e193b3ee1cea391",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-5": {
+   "example": "examples/docs_audio.zig",
+   "note": "BootstrapFewShotWithRandomSearch compile is demonstrated in the cheatsheet example; the same optimizer applies to audio-input programs.",
+   "reason": "Compile evidence.",
+   "sha256": "ef5af9268075d17d6a2da68a4edf616f4e1c389be0295e2ed427ac33c914cb93",
+   "status": "represented",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-6": {
+   "example": "examples/docs_audio.zig",
+   "note": "prompt_model selection maps to typed optimizer configuration.",
+   "reason": "Typed configuration.",
+   "sha256": "9be6ba06e156eb837d993f60032919da2d071e966b524da74a4faef1363415d1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-7": {
+   "example": "examples/docs_audio.zig",
+   "note": "Result grouping is plain Zig iteration.",
+   "reason": "Typed grouping.",
+   "sha256": "ae8ef2c73911afe0e921a99d1b923bf411c9dca8300b4b2e2f7f2b51c503d1b8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_audio.py"
+  },
+  "tutorials/audio/index.ipynb#cell-8": {
+   "note": "Deferred: external DSP dependency.",
+   "reason": "torch/TTS/IPython audio playback rows are external Python DSP dependencies outside the zero-dependency scope.",
+   "sha256": "ac2565f35798216c52a8eb8846a83ec6a4a6123c12eb7eb4fbf62aba40e0df50",
+   "status": "deferred"
+  },
   "tutorials/cache/index.md#md-1": {
    "example": "examples/docs_modules.zig",
    "note": "Cache hit behavior with usage dropping to zero.",
