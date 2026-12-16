@@ -1,6 +1,106 @@
 {
  "format": "dszig-docs-example-coverage-v1",
  "mappings": {
+  "cheatsheet.md#md-1": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Runs Predict with rollout_id=1 and temperature=1.0 and verifies the fresh answer.",
+   "reason": "The per-call config dict maps to typed Context lm_options in Zig with identical cache-bypass semantics.",
+   "sha256": "0a7906b945fe0c8a3844138c76d6ccecdc74281e839015fe84d5aca0123fc8e1",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-10": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Evaluates a two-example devset with the custom metric and verifies score=100.0%.",
+   "reason": "dspy.Evaluate maps to dszig.optimize.evaluate with the same metric/dataset/score semantics.",
+   "sha256": "640dd9b6c0a654a5513051cfe1007c314ea9cc2c696d82d57c5fb17154a45852",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-11": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Compiles LabeledFewShot with k=4 on one labeled example and verifies the demo is attached and the answer correct.",
+   "reason": "LabeledFewShot is the same optimizer in Zig; compile returns the typed student with selected demos.",
+   "sha256": "38809a9dc1f3048d02b1e8254baac71ed82b8d707a35c3cb866da6e3dd275108",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-15": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Saves program state to a JSON artifact and verifies the byte length.",
+   "reason": "program.save maps to dszig.state.saveAlloc producing a versioned immutable JSON artifact rather than a pickle-adjacent file.",
+   "sha256": "1337216d48c44d2b6e35e0a4fa3fccda343495fa7f0cd2af067c108b91c27cf3",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-16": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Loads the saved artifact into a fresh program and verifies the answer.",
+   "reason": "Loading constructs typed program state from JSON in Zig; no pickle or arbitrary object graphs.",
+   "sha256": "e4a0a71c3bc48592fca5131aaf1368f4d5f6fd7563512f3e291f0f0f43898f67",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-2": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Runs a question/answer prediction through the typed BasicQA signature.",
+   "reason": "Python signatures are runtime classes with dspy.InputField/OutputField descriptors; Zig signatures are comptime-typed structs with field descriptions, giving compile-time field checking with the same prompting behavior.",
+   "sha256": "1bd1dc2aa130fb1411400797b0ec8e743b0f10a618f7bc5d3e302e11749ab103",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-3": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Runs ChainOfThought on the sky-color question and verifies the answer.",
+   "reason": "ChainOfThought is the same typed module in Zig; completions carry plan plus answer fields.",
+   "sha256": "0163aab2f5144e89e991a9217f864000a2dcaa68a7e1a9cc8187130da5ad1b7c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-33": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Runs Refine with N=3, threshold=1.0 and a one-word reward, verifying the refined one-word answer.",
+   "reason": "Refine is the same typed wrapper module in Zig; reward functions are typed function pointers.",
+   "sha256": "c27f7de5593205c9be1c636348dbec95d7301c8bdc4a8e825f5c9ae02d1b1e78",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-34": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Runs BestOfN with N=3 and the one-word reward, verifying the best one-word answer.",
+   "reason": "BestOfN is the same typed wrapper module in Zig with identical trial/reward/threshold behavior.",
+   "sha256": "3ecb9e2fb621fbf00fc7949e7b73869aac7de584eb5e3f80fe335ed46f59d0b2",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-4": {
+   "note": "Deferred: Python-interpreter feature.",
+   "reason": "dspy.RLM executes sandboxed Python code, which is part of the excluded Python-interpreter family; DSZig does not implement interpreter-backed modules.",
+   "sha256": "158ee3cf2563d4846063b6b9fb7bf3b778571502f816075920961411a7a77e26",
+   "status": "deferred"
+  },
+  "cheatsheet.md#md-5": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Runs a ReAct agent with a wikipedia_search tool through search plus submit and verifies the answer.",
+   "reason": "ReAct is the same typed module in Zig; tools are typed structs with explicit argument schemas.",
+   "sha256": "71b739e50447f713b013229f99940ce731236660065831bc597b7c5beb5f48f4",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "cheatsheet.md#md-6": {
+   "note": "Deferred: live retrieval server required.",
+   "reason": "ColBERTv2 rows require a live retrieval server; retrieval client configuration is environment setup rather than offline-verifiable behavior.",
+   "sha256": "8642b0f78f51b7cbb4cca6a62933b3083a5573ca48a3be2fe000fb501fffdf8d",
+   "status": "deferred"
+  },
+  "cheatsheet.md#md-8": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Verifies parse_integer_answer returns 42 for a numbered first line and nothing for text without digits.",
+   "reason": "Custom metric helper functions are plain Zig functions with identical parsing semantics.",
+   "sha256": "cb7b573f1c1e561262dbfba4ed785d7166b459e7fb3ea8c340058ab766d66ddc",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "getting-started/changing-modules.md#md-1": {
    "example": "examples/docs_getting_started.zig",
    "note": "Runs the ChainOfThought haiku example and validates both answer and reasoning.",
