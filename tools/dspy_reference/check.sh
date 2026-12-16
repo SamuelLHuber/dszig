@@ -92,7 +92,7 @@ uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer"
 uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer" --negative
 (cd "$root" && zig build self_improving >/dev/null)
 python3 "$root/tools/docs_examples/check_self_improving.py"
-(cd "$root" && zig build docs_getting_started docs_installation docs_async_streaming docs_signatures docs_modules docs_saving docs_language_models docs_cheatsheet >/dev/null)
+(cd "$root" && zig build docs_getting_started docs_installation docs_async_streaming docs_signatures docs_modules docs_saving docs_language_models docs_cheatsheet docs_evaluation_data >/dev/null)
 python3 "$root/tools/docs_examples/check_getting_started.py"
 python3 "$root/tools/docs_examples/check_installation.py"
 python3 "$root/tools/docs_examples/check_async_streaming.py"
@@ -101,6 +101,7 @@ python3 "$root/tools/docs_examples/check_modules.py"
 python3 "$root/tools/docs_examples/check_saving.py"
 python3 "$root/tools/docs_examples/check_language_models.py"
 python3 "$root/tools/docs_examples/check_cheatsheet.py"
+python3 "$root/tools/docs_examples/check_evaluation_data.py"
 uv run --locked auto_evaluation_oracle.py --out "$tmp/auto_evaluation.json"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/auto_evaluation_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/auto_evaluation_consumer")
 "$tmp/auto_evaluation_consumer" "$tmp/auto_evaluation.json"

@@ -403,6 +403,62 @@
    "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
   },
+  "learn/evaluation/data.md#md-1": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Constructs an Example with question/answer fields and verifies typed field access.",
+   "reason": "dspy.Example keyword construction maps to a typed record plus input_keys in Zig with the same field access behavior.",
+   "sha256": "b8424ed8a1ae821b6fe54c83f7ccc8e52f0a4eb9b67548a016219131ca59aeb9",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "learn/evaluation/data.md#md-10": {
+   "note": "Deferred: live HuggingFace hub required.",
+   "reason": "from_huggingface requires network access to the HuggingFace hub and the datasets library; not offline-verifiable.",
+   "sha256": "36f9f1f5e4983c521e45d4c546155599bd390aa25d8a3456c4aa0741cb9ed9f1",
+   "status": "deferred"
+  },
+  "learn/evaluation/data.md#md-11": {
+   "note": "Deferred: follows the HuggingFace rows.",
+   "reason": "Dataset splitting follows the HuggingFace loading rows; deferred with them.",
+   "sha256": "4361e9d8bab2bde7f6b734c8d1d9d1dfb8a3be63977400fd995d96fc46c71316",
+   "status": "deferred"
+  },
+  "learn/evaluation/data.md#md-4": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Builds a two-example trainset of report/summary examples.",
+   "reason": "Trainsets are plain slices of typed Examples in Zig.",
+   "sha256": "3b4a4135e9a761a4ed0845b71e0f3666a8c3524ceb081caa7f5eb06b80168909",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "learn/evaluation/data.md#md-5": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Marks article as the single input key and verifies inputs/labels partitioning.",
+   "reason": "with_inputs maps to the explicit input_keys slice; inputs() returns the input-keyed sub-record.",
+   "sha256": "2b5bee9b58b5eb9a31d344edc7dd4d421e760073f6e5007adbd7ccd68d3595b2",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "learn/evaluation/data.md#md-6": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Verifies inputs() yields only the article key and the summary remains a label.",
+   "reason": "Same input/label partitioning semantics as DSPy.",
+   "sha256": "4c50cfc2cf06271acbf38592791e78b0f043a9d33ce3211f88c58eeecf876356",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "learn/evaluation/data.md#md-8": {
+   "note": "Deferred: DataLoader not yet implemented.",
+   "reason": "DataLoader is not yet implemented in DSZig; CSV/JSON dataset loading is a planned parity addition.",
+   "sha256": "4dc6c753d7b7c73367b4d40c1e87be711c7b466c4b039e89da72019be7f400e2",
+   "status": "deferred"
+  },
+  "learn/evaluation/data.md#md-9": {
+   "note": "Deferred: pandas is Python-specific.",
+   "reason": "pandas DataFrame conversion is Python-specific; the Zig CSV/JSON loader rows are deferred with the DataLoader implementation.",
+   "sha256": "199e1903a0409ae3a74c66348329440247c8c859a5558a57330f79902f0dc0bf",
+   "status": "deferred"
+  },
   "learn/programming/language_models.md#md-1": {
    "note": "Deferred: live-credential setup row.",
    "reason": "Provider authentication rows require live provider credentials and network access; they are environment setup rather than offline-verifiable behavior. Zig configures the same providers as typed clients with environment-variable authentication.",
