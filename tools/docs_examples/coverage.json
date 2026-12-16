@@ -1164,6 +1164,116 @@
    "status": "represented",
    "test": "tools/docs_examples/check_modules.py"
   },
+  "tutorials/multihop_search/index.ipynb#cell-1": {
+   "example": "examples/docs_multihop.zig",
+   "note": "LM configuration is explicit typed Context construction.",
+   "reason": "Explicit typed configuration.",
+   "sha256": "eeaaace66bc4dcce2dfdd228b5bf2aebe000e51abc679269641f047a57db9bea",
+   "status": "represented",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-10": {
+   "example": "examples/docs_multihop.zig",
+   "note": "prompt_model/teacher_settings dict maps to typed TeacherSettings and MIPROv2 typed options; MIPROv2 compile is demonstrated in the RAG tutorial example.",
+   "reason": "Typed optimizer configuration.",
+   "sha256": "6a720de391eb2ea684c0d75995277f7c438fab23999bbb63b7b82b482b0158bf",
+   "status": "represented",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-11": {
+   "example": "examples/docs_multihop.zig",
+   "note": "evaluate(optimized) after compile at 80.0%.",
+   "reason": "Optimized evaluation.",
+   "sha256": "dec6925e8084efada8c5c0c6a3e795be1ef3d46a120af108a2e2153f1be54154",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-12": {
+   "example": "examples/docs_multihop.zig",
+   "note": "The optimized program runs through the compiled artifact flow.",
+   "reason": "Optimized invocation.",
+   "sha256": "29370948042424adac32e87006fd224e41a6159720ce2103932858be97e16794",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-13": {
+   "example": "examples/docs_multihop.zig",
+   "note": "inspect_history maps to typed History inspection.",
+   "reason": "Typed history inspection.",
+   "sha256": "0aab6db01f047a4d87f3978d941a50f7e680695ac4a05365907fcf14f83bfb90",
+   "status": "represented",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-14": {
+   "example": "examples/docs_multihop.zig",
+   "note": "optimized.save demonstrated as a versioned JSON artifact.",
+   "reason": "Artifact saving.",
+   "sha256": "8f6db63c6009d4312669834c36413ee080e317abc5fe7adb5654d54ee706c67e",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-2": {
+   "example": "examples/docs_multihop.zig",
+   "note": "orjson file loading maps to embedded typed Examples in the offline example.",
+   "reason": "Typed dataset construction.",
+   "sha256": "99e18baa68a09e889cd3f9b355332a5efbf4e2a1631c066b0c0a553c2743812a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-3": {
+   "note": "Deferred: external retrieval dependency.",
+   "reason": "bm25s is an external Python retrieval dependency; the offline example uses the zero-dependency in-memory retriever.",
+   "sha256": "88097499fa8039ea3ceb0e5539b0505b4a9c2d2cdf6f821db766cfe5322e5939",
+   "status": "deferred"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-4": {
+   "example": "examples/docs_multihop.zig",
+   "note": "Dataset splitting is typed slice construction.",
+   "reason": "Typed splitting.",
+   "sha256": "01b3663e3b3a00c5df3c446d1c12465a18e8f0d82d36804a364fad5471e3026f",
+   "status": "represented",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-5": {
+   "example": "examples/docs_multihop.zig",
+   "note": "Datapoint inspection through typed Example field access.",
+   "reason": "Typed Example access.",
+   "sha256": "705c00df4230f0fdfc65c2644aac5104b051212d48923e1b124e05b66eabe390",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-6": {
+   "example": "examples/docs_multihop.zig",
+   "note": "The search function over a corpus maps to the typed in-memory retriever interface.",
+   "reason": "Typed retrieval.",
+   "sha256": "c9ccaf2259ecc053f781dc8380545dc46820dd00428f0d49c63a60ea3d0fadd9",
+   "status": "represented",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-7": {
+   "example": "examples/docs_multihop.zig",
+   "note": "The tutorial Hop module composes retrieval with query generation; the same composition pattern is demonstrated with the typed MultiHop module (claim/notes signature details differ, composition semantics identical).",
+   "reason": "Typed composed module.",
+   "sha256": "52ad8bb6b85518e7b3243dde41cf8e0666c72d3aa47fe42308a10ff683df71e7",
+   "status": "represented",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-8": {
+   "example": "examples/docs_multihop.zig",
+   "note": "The recall metric with strict bootstrapping behavior at trace != null is demonstrated.",
+   "reason": "Recall metric with trace semantics.",
+   "sha256": "f1eab66bb6abf2fdbe1630a61356b7d38eabec7c29330e2e46e5b0af3a114849",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
+  "tutorials/multihop_search/index.ipynb#cell-9": {
+   "example": "examples/docs_multihop.zig",
+   "note": "evaluate(Hop()) baseline at 80.0%.",
+   "reason": "Baseline evaluation.",
+   "sha256": "9e90b245c602eac6bdb9f04ac259ea038fde6642aafd24a987f256d9e6a095ee",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_multihop.py"
+  },
   "tutorials/observability/index.md#md-11": {
    "example": "examples/self_improving.zig",
    "note": "CallbackStats receives module, LM, evaluation and compile events; the checker validates every counter.",
