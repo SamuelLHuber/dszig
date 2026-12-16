@@ -575,6 +575,38 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_language_models.py"
   },
+  "community/upgrading-to-3-5.md#md-1": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed reasoning.",
+   "reason": "Reasoning-field migration notes are Python-upgrade guidance; Zig exposes typed reasoning fields directly.",
+   "sha256": "910619a7280a34e921ae5fc32d98682ab49b4cad30e02f083911818387f8c302",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "community/upgrading-to-3-5.md#md-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Canonical adapters.",
+   "reason": "Adapter defaults migration is Python-upgrade guidance; Zig uses the canonical XML/JSON adapter surface.",
+   "sha256": "d13e9b021254e49c9e5264bf2278159ed6c9fa2cfb4b4e9d738f7fa68dc1a0cd",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "community/upgrading-to-3-5.md#md-3": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Python-specific.",
+   "reason": "API migration notes are Python-upgrade guidance with no Zig analog.",
+   "sha256": "c0f53b4a49bfb1373cbe2e66729a5d4732d29a6a8689cfe139381432544b5f5b",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "community/upgrading-to-3-5.md#md-4": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed history.",
+   "reason": "History inspection is typed History access.",
+   "sha256": "a050b0aff555dc6b62b3431910cd9b21d5d756f2458da3d7ace8edbf81ba6535",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
   "deep-dive/data-handling/examples.md#md-1": {
    "example": "examples/docs_evaluation_data.zig",
    "note": "Typed Example construction.",
@@ -628,6 +660,38 @@
    "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
    "sha256": "8253c38feeb07ca8a8659549640119c7b132bf1d7d9c06e81b0d7a2ab07c733c",
    "status": "deferred"
+  },
+  "diving-deeper/react.md#md-1": {
+   "example": "examples/docs_tools.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "fc24f78230d3e6cf148e229150ecd846660ed41ff6c7cf8d8940680918db600a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/react.md#md-2": {
+   "example": "examples/docs_tools.zig",
+   "note": "Typed signatures.",
+   "reason": "Inline signature construction for ReAct is typed signature composition.",
+   "sha256": "3565596cfbea254021880731fc9fcd42c8ab9d7156ad79f26cad84f68c42b3cd",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
+  },
+  "diving-deeper/react.md#md-4": {
+   "example": "examples/docs_adapters.zig",
+   "note": "Typed adapter inspection.",
+   "reason": "ChatAdapter inspection of ReAct formatting is the typed adapter.format flow demonstrated in the adapters example.",
+   "sha256": "99692dde794e4fcdb0048b354d8072eea3ae4e8c469ed371a0580fa30da46af4",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_adapters.py"
+  },
+  "diving-deeper/react.md#md-5": {
+   "example": "examples/docs_tools.zig",
+   "note": "ReAct invocation.",
+   "reason": "ReAct LM invocation is demonstrated end-to-end in the tools example.",
+   "sha256": "2cf4e5f5d41e869a9a6890d67caba54a4afc40dde0fd84ccff65a358deb3d753",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_tools.py"
   },
   "diving-deeper/tools.md#md-1": {
    "example": "examples/docs_tools.zig",
@@ -3143,6 +3207,120 @@
    "sha256": "23308e6e5263e872415456b65474f7aba01c70b80e69c1a72ed18c16ccb58fad",
    "status": "mapped",
    "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "12f5c045673aff675f813c13026da660ab6496ed0ae39e439049acda3edc4a88",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed JSON.",
+   "reason": "orjson usage maps to typed canonical JSON.",
+   "sha256": "e63c328a2d4dce76feb9988400ab72f0ede510c10cbae0331a27161f95ac1834",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-3": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Seeded randomness.",
+   "reason": "Randomness is explicit seeded randomness.",
+   "sha256": "3f8f0ca87569f7e741e71cc2741bfce83484490f3e3c47a23dce7afa7a465bcb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-4": {
+   "example": "examples/docs_agents.zig",
+   "note": "Retrieval tools.",
+   "reason": "search/lookup retrieval tools are typed tools demonstrated in the agents example.",
+   "sha256": "9b9c519cd12a130d32a8470c2a45da94c4f5c6c2842c704743b69217e3119031",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_agents.py"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-5": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed instructions.",
+   "reason": "Instruction strings are typed signature instructions.",
+   "sha256": "8360d24ad12f01df61d4f034627084baca0d4b2a8277677957dc30b5d49c8a3e",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-6": {
+   "note": "Deferred: RL infrastructure.",
+   "reason": "RL training rows require the experimental GRPO/RL infrastructure with live reward backends.",
+   "sha256": "88f885cb49e21aa78c73b537b865cb20bbf83102a491fc3d9a57ec8209824651",
+   "status": "deferred"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-7": {
+   "note": "Deferred: RL infrastructure.",
+   "reason": "RL training configuration requires the RL infrastructure.",
+   "sha256": "cf43c00bdf225d968e98da44acf9165b45ac0b0ca084d2fe5a2a040c9926afde",
+   "status": "deferred"
+  },
+  "tutorials/rl_multihop/index.ipynb#cell-8": {
+   "note": "Deferred: RL infrastructure.",
+   "reason": "RL evaluation requires the RL infrastructure.",
+   "sha256": "1ae176b2615c68fb4a459c07d87844345466185d3fe180402b2ffa6c152e84e1",
+   "status": "deferred"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "7e6094c80cd280d7224ab69de018312220cd6892fe976a0d2dab126dfe9aadc2",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-2": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed signatures.",
+   "reason": "Redaction signatures are typed signatures.",
+   "sha256": "a9b77bf79f0dbf34e6a655833ff83547e1b74bed2cd0aa12a8f0fc85a20a2769",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-3": {
+   "note": "Deferred: external dataset.",
+   "reason": "The PAPILLON dataset load requires the external datasets package.",
+   "sha256": "39876abd4ab9b55186a8ab2b8f768004bb2285c9a2bf184515514401edc23a31",
+   "status": "deferred"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-4": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Judge signatures.",
+   "reason": "Judge signatures are typed LLM-judged metric inputs.",
+   "sha256": "8ab0e43cf085e83fc95331311d0c75124954965f9a9326c045921f70af9e88b2",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-5": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed metrics.",
+   "reason": "compute_metrics pairs are typed metric functions.",
+   "sha256": "24f8d4a215812b17645c0a254d408d20b3ecc5651d3e6d69922af2434ed12fd4",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-6": {
+   "note": "Deferred: RL infrastructure.",
+   "reason": "RL training rows require the experimental RL infrastructure.",
+   "sha256": "9334e073089186ac280a543761defea5c87e44931d1f61e8ac6b05386bd1edb9",
+   "status": "deferred"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-7": {
+   "note": "Deferred: RL infrastructure.",
+   "reason": "RL training configuration requires the RL infrastructure.",
+   "sha256": "2668c7ff4d2ea404223d1a56b417cee55ab862121e55d060328b431976c35744",
+   "status": "deferred"
+  },
+  "tutorials/rl_papillon/index.ipynb#cell-8": {
+   "note": "Deferred: RL infrastructure.",
+   "reason": "RL evaluation requires the RL infrastructure.",
+   "sha256": "602d43aa15a8292a93477e439b07517c4c9180223e056e41128da548f1e98b71",
+   "status": "deferred"
   },
   "tutorials/saving/index.md#md-1": {
    "example": "examples/docs_saving.zig",
