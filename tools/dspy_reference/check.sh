@@ -92,6 +92,22 @@ uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer"
 uv run --locked stream_status_oracle.py "$tmp/stream_status_consumer" --negative
 (cd "$root" && zig build self_improving >/dev/null)
 python3 "$root/tools/docs_examples/check_self_improving.py"
+python3 "$root/tools/docs_examples/check.py" --all
+(cd "$root" && zig build docs_getting_started docs_installation docs_async_streaming docs_signatures docs_modules docs_saving docs_language_models docs_cheatsheet docs_evaluation_data docs_tools docs_metrics docs_adapters docs_rag docs_multihop docs_agents docs_audio docs_gepa >/dev/null)
+docs_src="/home/ubuntu/repos/dspy-upstream/docs/docs"
+if [[ ! -d "$docs_src" ]]; then
+  docs_pin="4e9db7a83e71e4c36315a2402ae7ffd0c6493404"
+  git init -q "$tmp/dspy-upstream"
+  git -C "$tmp/dspy-upstream" remote add origin https://github.com/stanfordnlp/dspy.git
+  git -C "$tmp/dspy-upstream" fetch -q --depth 1 --filter=blob:none origin "$docs_pin"
+  git -C "$tmp/dspy-upstream" sparse-checkout init --cone
+  git -C "$tmp/dspy-upstream" sparse-checkout set docs/docs
+  git -C "$tmp/dspy-upstream" checkout -q "$docs_pin"
+  docs_src="$tmp/dspy-upstream/docs/docs"
+fi
+python3 "$root/tools/docs_examples/inventory.py" "$docs_src" --out "$tmp/docs_examples_inventory.json"
+diff <(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),sort_keys=True))' "$root/site/data/docs-examples.json") <(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])),sort_keys=True))' "$tmp/docs_examples_inventory.json") >/dev/null
+echo "ok: site docs-example inventory matches tools/docs_examples inventory"
 uv run --locked auto_evaluation_oracle.py --out "$tmp/auto_evaluation.json"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/auto_evaluation_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/auto_evaluation_consumer")
 "$tmp/auto_evaluation_consumer" "$tmp/auto_evaluation.json"

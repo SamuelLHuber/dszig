@@ -792,3 +792,49 @@ footer {
     font-size: 1.7rem;
   }
 }
+
+.compat-count.docs-mapped::before,
+.compat-count.docs-represented::before {
+  background: #0f7b3d;
+}
+
+.compat-count.docs-uncovered::before {
+  background: #b42318;
+}
+
+.compat-count.docs-deferred::before,
+.compat-count.docs-fragment::before,
+.compat-count.docs-environment::before {
+  background: #b7791f;
+}
+
+.compat-count.docs-not-applicable::before {
+  background: #77746d;
+}
+
+.compat-badge.docs-mapped,
+.compat-badge.docs-represented {
+  color: #0f7b3d;
+  border-color: #9ed7b5;
+  background: #effaf3;
+}
+
+.compat-badge.docs-uncovered {
+  color: #b42318;
+  border-color: #efb4ae;
+  background: #fff1f0;
+}
+
+.compat-badge.docs-deferred,
+.compat-badge.docs-fragment,
+.compat-badge.docs-environment {
+  color: #8a5a10;
+  border-color: #ead09a;
+  background: #fff9e8;
+}
+
+.compat-badge.docs-not-applicable {
+  color: #65625c;
+  border-color: #d7d4cc;
+  background: #f4f2ed;
+}

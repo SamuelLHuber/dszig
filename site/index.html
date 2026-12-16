@@ -67,6 +67,23 @@
   </div>
 </section>
 
+<section class="panel wide docs-examples-panel" id="docs-examples">
+  <div class="section-title"><p class="eyebrow">docs parity</p><h2>DSPy example map</h2></div>
+  <p class="lead">Every fenced documentation block and notebook code cell in the DSPy 3.5.0 docs is tracked as its own row. Green rows have executable DSZig sample evidence; yellow rows are fragments, environment setup, or deliberately deferred Python-interpreter features; gray rows are output/configuration rather than program logic; red rows still need a verified mapping. Select a status for the exact reason and links.</p>
+  <div id="docsSummary" class="compat-summary"></div>
+  <div class="compat-controls">
+    <label class="compat-search">Search <input id="docsSearch" type="search" placeholder="RAG, streaming, GEPA…" autocomplete="off"></label>
+    <label>Section <select id="docsSection"><option value="all">all</option></select></label>
+    <label>Status <select id="docsFilter"><option value="all">all</option><option value="mapped">mapped</option><option value="represented">represented</option><option value="uncovered">uncovered</option><option value="deferred">deferred</option><option value="fragment">fragment</option><option value="environment">environment</option><option value="not-applicable">not applicable</option></select></label>
+  </div>
+  <div class="compat-table-wrap table-wrap">
+    <table class="compat-table docs-table">
+      <thead><tr><th>upstream example</th><th>status</th><th>inspect</th></tr></thead>
+      <tbody id="docsRows"><tr><td colspan="3">loading…</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
 <section class="panel wide">
   <div class="section-title"><p class="eyebrow">releases</p><h2>Release performance and conformance</h2></div>
   <p class="lead">DSZig tracks upstream DSPy with semantic patch releases. Select any release to inspect its verification posture. Publishing a new release reruns the media gym on the tagged commit, appends a fresh compatibility/performance row, preserves prior release history, commits the refreshed data to main, and deploys this page. Rows before media-gym automation remain selectable as historical conformance context.</p>
