@@ -249,6 +249,60 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "deep-dive/data-handling/examples.md#md-1": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed Example construction.",
+   "reason": "Example construction and field access demonstrated verbatim.",
+   "sha256": "b8424ed8a1ae821b6fe54c83f7ccc8e52f0a4eb9b67548a016219131ca59aeb9",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "deep-dive/data-handling/examples.md#md-4": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed record copy.",
+   "reason": "Copying inputs to a new example is typed record construction in Zig.",
+   "sha256": "2b5bee9b58b5eb9a31d344edc7dd4d421e760073f6e5007adbd7ccd68d3595b2",
+   "status": "represented",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "deep-dive/data-handling/examples.md#md-5": {
+   "example": "examples/docs_evaluation_data.zig",
+   "note": "Typed record mutation.",
+   "reason": "In-place field mutation is typed record put in Zig.",
+   "sha256": "4c50cfc2cf06271acbf38592791e78b0f043a9d33ce3211f88c58eeecf876356",
+   "status": "represented",
+   "test": "tools/docs_examples/check_evaluation_data.py"
+  },
+  "deep-dive/data-handling/loading-custom-data.md#md-1": {
+   "note": "Deferred: pandas/DataLoader.",
+   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
+   "sha256": "54c18287285a9cecccea9a0815437bf7c74cedf46b00406dadb490a51a8d68d1",
+   "status": "deferred"
+  },
+  "deep-dive/data-handling/loading-custom-data.md#md-3": {
+   "note": "Deferred: pandas/DataLoader.",
+   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
+   "sha256": "96c4334e06ef0b962c8c0b52e4e276e965897a581102b2cb79043dcbe2d73e53",
+   "status": "deferred"
+  },
+  "deep-dive/data-handling/loading-custom-data.md#md-4": {
+   "note": "Deferred: pandas/DataLoader.",
+   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
+   "sha256": "ff7507bcc357139c91c5a0b755c1dec4ea8dec2b87c12e34a3ff2408b510cd38",
+   "status": "deferred"
+  },
+  "deep-dive/data-handling/loading-custom-data.md#md-5": {
+   "note": "Deferred: pandas/DataLoader.",
+   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
+   "sha256": "dab61bfcf7a59289f859b0ac69cc17e720c09632c7ff1cf86447b6d95026989f",
+   "status": "deferred"
+  },
+  "deep-dive/data-handling/loading-custom-data.md#md-7": {
+   "note": "Deferred: pandas/DataLoader.",
+   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
+   "sha256": "8253c38feeb07ca8a8659549640119c7b132bf1d7d9c06e81b0d7a2ab07c733c",
+   "status": "deferred"
+  },
   "diving-deeper/tools.md#md-1": {
    "example": "examples/docs_tools.zig",
    "note": "Constructs a search tool from a typed Zig function with explicit query argument schema.",
