@@ -2262,6 +2262,110 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_gepa.py"
   },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-1": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed secrets.",
+   "reason": "API keys are typed secret configuration.",
+   "sha256": "8a3b52eaf54805db97e0b4dfead50d75d36bb3c61a16257a0d61e7ce1ae3aafe",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-10": {
+   "example": "examples/docs_gepa.zig",
+   "note": "GEPA compile.",
+   "reason": "optimizer.compile over the custom program is demonstrated end-to-end.",
+   "sha256": "26be8450c2fb72ec05ca260ad93b9521319f72b544509870870cb8246b025601",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-11": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed enumeration.",
+   "reason": "named_predictors iteration maps to typed comptime component enumeration.",
+   "sha256": "fb2f8de0b8b2c8482afbc3b66dd453fb782b94a25b8303bac686f29a85bc6254",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-12": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Optimized evaluation.",
+   "reason": "evaluate(optimized_program) is demonstrated.",
+   "sha256": "fa9fb5436f2c15a62ff30881cc6572a960a837b4165c6e133de2e3d6c9f25c81",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-13": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Typed artifact structure.",
+   "reason": "DAG visualization export is a display concern; typed compile artifacts expose the same structure programmatically.",
+   "sha256": "c27b31d81b09a9a3fa557b1ad898e5804cb89d68477ac97a0b622bd7387cd520",
+   "status": "represented",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed HTTP.",
+   "reason": "HTTP requests are typed client calls in Zig.",
+   "sha256": "00e05e24416259b89f054fb3990a9b4d8805871311935988c325199f94266522",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-3": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed splitting.",
+   "reason": "Dataset splitting is typed slice construction.",
+   "sha256": "0c53b1278410ef4c7bab1f21e3c4887bfb6381715329e9afa07fcbf405cc94bb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-4": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed output.",
+   "reason": "Console display is plain Zig output.",
+   "sha256": "e6846ec8ff78806320f2349a1755105698073dd8e220a862be1bb8e5b428a30a",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-5": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed enums.",
+   "reason": "List/Literal typing maps to typed Zig slices and enums.",
+   "sha256": "ea6cdce51abf5a1d8e7c7cd1276f1f847d1f7d7dcf846554a00cc34c9325de05",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-6": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed helpers.",
+   "reason": "Component scoring functions are plain typed helpers.",
+   "sha256": "abb1866c122a8ff413710b3ceb07562b3de195fd063b825ac6f2228bc28b1fee",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-7": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed configuration.",
+   "reason": "LM configuration is explicit typed Context.",
+   "sha256": "eaa222df63236657d8fd1487556b217c99e7a48bb1a84ac925a1859c9f7d7837",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-8": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed JSON.",
+   "reason": "JSON handling is typed serialization.",
+   "sha256": "237a4b56d9041b8deea223aef9a3c553189c78299cca80c76b73760050d22441",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/gepa_facilitysupportanalyzer/index.ipynb#cell-9": {
+   "example": "examples/docs_gepa.zig",
+   "note": "GEPA construction.",
+   "reason": "GEPA construction with feedback metrics is demonstrated end-to-end.",
+   "sha256": "97227f471d962a1e15d93aaec7699c9cb8ab3197f3b03a446c465e5ca2ec6d47",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
   "tutorials/gepa_papillon/index.ipynb#cell-1": {
    "example": "examples/docs_gepa.zig",
    "note": "Typed configuration.",
@@ -2339,6 +2443,184 @@
    "sha256": "07d2703d67d2867c78c572470c53b1d8077f1e783f9d15f250d56837fabab213",
    "status": "represented",
    "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-10": {
+   "example": "examples/docs_gepa.zig",
+   "note": "Feedback metric.",
+   "reason": "ScoreWithFeedback-shaped metrics over traces are typed FeedbackMetric functions demonstrated in the GEPA example.",
+   "sha256": "a965aa3e567b8479d99927b0ca940921e7b5cf1206124e4ecf1569c0b5f2f5cc",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_gepa.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-11": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed output.",
+   "reason": "Metric display is typed score output.",
+   "sha256": "2e439b0ec9f968c10f1f77eac18369d4d8057bd5d6907662cb53c408a6ac3386",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-12": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed paths.",
+   "reason": "Model directories are explicit typed paths.",
+   "sha256": "2ae31b8af72ae863fdf3d24892549ef0c22c318e5601214e807137756252eb48",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-13": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed state.",
+   "reason": "Inspecting optimized instructions is typed state access.",
+   "sha256": "9375c4546c13dc98e6c061307dfdc936776d7acf4a6b6f3f08c9b2db29332e85",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-14": {
+   "note": "Deferred: live finetuning backend.",
+   "reason": "GEPA-driven finetuning export requires a live training backend.",
+   "sha256": "1904f4e09f54fce33269942d2a979754934f60ed1a259e82073d35e89bfe085c",
+   "status": "deferred"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-15": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed paths.",
+   "reason": "Path handling is plain Zig stdlib.",
+   "sha256": "1d3ba0cd607582299be3f42a28f7d72abe246a4c16e02d9326dcb777ceb2c1d1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-16": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Native async.",
+   "reason": "asyncio evaluation orchestration maps to native Zig async/concurrent evaluation.",
+   "sha256": "671b31fb08e9ae7489c1af0ced6bd98e3f98e59496a2bbd4e288010e08792b66",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-17": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "Typed paths.",
+   "reason": "Path handling is plain Zig stdlib.",
+   "sha256": "1477c68e3142d4eccdac1daac517aa1c526b43bf042ad1c8a23fc593958d38f8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-18": {
+   "note": "Deferred: external framework.",
+   "reason": "control_arena evaluation requires the external ControlArena framework.",
+   "sha256": "5c102e7e6528c2ce8ce9e66cecb179b0a57b154fe3bd92abce73f3a18df321e0",
+   "status": "deferred"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-19": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed aggregation.",
+   "reason": "numpy-style aggregation is plain Zig loops.",
+   "sha256": "12ccc965507e603937490fff14356132684ae41f0790ac69e09a76d6fe9ba0be",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-2": {
+   "example": "examples/docs_language_models.zig",
+   "note": "Typed secrets.",
+   "reason": "API keys are typed secret configuration, not interactive input().",
+   "sha256": "3050f8676b9efd1f643b661d30b16bd48ecb9d9cc8de4a5b712f63652ebd2cb1",
+   "status": "represented",
+   "test": "tools/docs_examples/check_language_models.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-20": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed records.",
+   "reason": "DataFrame construction maps to typed slices/records.",
+   "sha256": "a3f0fdc09b922f1cfd2d4561f1baa7aa1039a0cf83390f53be94d9f0cc84bedb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-21": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed records.",
+   "reason": "Record assembly is typed construction.",
+   "sha256": "3c4f9acbe71a1a9d8ca82c3738520fd493b0a8c5e8c1556e45c2e20841204827",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-22": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed copies.",
+   "reason": "DataFrame copies are explicit typed copies.",
+   "sha256": "4910b4e90832491d7d7a785e0748554df90f1c4cd46ee8fa43e8711f0b746dea",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-23": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed records.",
+   "reason": "Record assembly is typed construction.",
+   "sha256": "5e0094ba6937dced98728edf85aeeab4648e507d5addf57cc21fac8972b659e0",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-24": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed copies.",
+   "reason": "DataFrame copies are explicit typed copies.",
+   "sha256": "e55e2ef7f9822cb70fd17fac5c6706070d993fc24a127b409093f95028ceb054",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-3": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed structs.",
+   "reason": "Dataclasses map to typed Zig structs.",
+   "sha256": "21ded064da1ef82aba43a14d196db66e6688861fab6f0101e529f50f311b7988",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-4": {
+   "note": "Deferred: external dataset.",
+   "reason": "Sample loading requires the external control-arena dataset files.",
+   "sha256": "c7cd286f1fa15cb2160505718b43787a6a449a202fb2629a5a950fe9614f8ec3",
+   "status": "deferred"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-5": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed assembly.",
+   "reason": "Example construction from samples is typed Example assembly.",
+   "sha256": "3f61e3dba22f33437bcff42608b41219020a66d99865b04d1af003e34ef905cd",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-6": {
+   "example": "examples/docs_rag.zig",
+   "note": "Typed splitting.",
+   "reason": "Dataset splitting is typed slice construction.",
+   "sha256": "66327b3fb626ba3df409f7eaab8f38b3e85da2dac52617890a190f07d1bdafd6",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-7": {
+   "example": "examples/docs_getting_started.zig",
+   "note": "Typed output.",
+   "reason": "Console display formatting is plain Zig output.",
+   "sha256": "fad86b178c731b7076bb54a93aad2fe03f926374ecd25311f284521bb64636e2",
+   "status": "represented",
+   "test": "tools/docs_examples/check_getting_started.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-8": {
+   "example": "examples/docs_metrics.zig",
+   "note": "Typed constants.",
+   "reason": "Metric thresholds are typed constants.",
+   "sha256": "df9fbf4a09a804dfbd5c9438281c1947fd5a481288a50b9f1bb84fe6187b24eb",
+   "status": "represented",
+   "test": "tools/docs_examples/check_metrics.py"
+  },
+  "tutorials/gepa_trusted_monitor/index.ipynb#cell-9": {
+   "example": "examples/docs_modules.zig",
+   "note": "Custom module.",
+   "reason": "MonitorTrainerProgram custom modules composing predictors are demonstrated in the modules example.",
+   "sha256": "b39463cd3b77fa61a7ba266f29b6a2089234839968b0e4539bc4ceded31e25db",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_modules.py"
   },
   "tutorials/jev_decisions/index.md#md-10": {
    "note": "Deferred: ReAnchor unimplemented.",
