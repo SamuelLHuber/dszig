@@ -636,3 +636,60 @@ test "argType mapping matches the reference table" {
     try std.testing.expectEqual(ArgType.any, argType(null));
     try std.testing.expectEqual(ArgType.any, argType("custom"));
 }
+
+// --- ReAct integration: runtime tool conversion ------------------------------
+
+const react = @import("react.zig");
+const predict = @import("predict.zig");
+
+/// Closure backing an MCP-converted `react.Tool`; lives in the caller arena.
+pub const ToolClosure = struct {
+    client: *Client,
+    name: []const u8,
+};
+
+fn toolTrampoline(context: ?*anyopaque, ctx: predict.Context, args: *const Record) react.ToolError!Value {
+    const closure: *ToolClosure = @ptrCast(@alignCast(context orelse return error.ToolFailed));
+    const result = closure.client.callTool(ctx.arena, closure.name, args.*) catch return error.ToolFailed;
+    return convertToolResult(ctx.arena, result, false) catch return error.ToolFailed;
+}
+
+fn schemaTypeName(arg_type: ArgType) []const u8 {
+    return switch (arg_type) {
+        .string => "string",
+        .integer => "integer",
+        .float => "number",
+        .boolean => "boolean",
+        .array => "array",
+        .object => "object",
+        .any => "Any",
+    };
+}
+
+/// `dspy.Tool.from_mcp_tool` equivalent: wrap one server tool as a runtime
+/// `react.Tool` whose invocation calls through the client. Everything lives
+/// in `arena`, which must outlive the tool and the agents using it.
+pub fn toolFromMcp(arena: Allocator, client: *Client, info: ToolInfo) Error!react.Tool {
+    const closure = try arena.create(ToolClosure);
+    closure.* = .{ .client = client, .name = try arena.dupe(u8, info.name) };
+    const converted = try convertInputSchema(arena, info.input_schema);
+    const args = try arena.alloc(react.Arg, converted.len);
+    for (converted, args) |c, *arg| {
+        arg.* = .{ .name = c.name, .schema_type = schemaTypeName(c.arg_type), .description = c.desc };
+    }
+    return .{
+        .name = closure.name,
+        .desc = info.description,
+        .args = args,
+        .context = closure,
+        .func = toolTrampoline,
+    };
+}
+
+/// Convert every server tool, ready for `ReAct.initRuntime`.
+pub fn toolsFromMcp(arena: Allocator, client: *Client) Error![]react.Tool {
+    const infos = try client.listTools(arena);
+    const out = try arena.alloc(react.Tool, infos.len);
+    for (infos, out) |info, *tool| tool.* = try toolFromMcp(arena, client, info);
+    return out;
+}
