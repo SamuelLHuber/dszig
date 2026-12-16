@@ -1204,6 +1204,194 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_self_improving.py"
   },
+  "tutorials/rag/index.ipynb#cell-1": {
+   "example": "examples/docs_rag.zig",
+   "note": "LM configuration is explicit typed Context construction rather than process-global dspy.configure.",
+   "reason": "Explicit typed configuration.",
+   "sha256": "fc2e9dfc41eead2cf4cae8704163cfc458aa41821fe785aae5c75b70a23650c8",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-10": {
+   "example": "examples/docs_rag.zig",
+   "note": "Same typed-history representation as the earlier inspect_history row.",
+   "reason": "Typed history inspection.",
+   "sha256": "8d6c2d6ecd58a3fd7d2ca12f1e05e178d22e1ac6e2d65db883e17142fa2f704d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-11": {
+   "example": "examples/docs_rag.zig",
+   "note": "The evaluator is constructed once and reused across baseline and optimized evaluation.",
+   "reason": "Reusable evaluator.",
+   "sha256": "705a86f5eb2d623367fddefa90a423cbb290bd795184f2361f4a7d2d569f70ed",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-12": {
+   "note": "Deferred: network download.",
+   "reason": "The HuggingFace download row requires network access; the offline example embeds the same dataset shape.",
+   "sha256": "727ef14d7905368f323293a3305107e46d9f709162e324363bb365a94eeb2927",
+   "status": "deferred"
+  },
+  "tutorials/rag/index.ipynb#cell-13": {
+   "note": "Deferred: external vector index.",
+   "reason": "faiss-cpu is an external native dependency; DSZig demonstrates retrieval with the zero-dependency in-memory retriever instead.",
+   "sha256": "9d32915c06023970373f93f6c63924be82a9f9549b7050f0409fa70f08f80d55",
+   "status": "deferred"
+  },
+  "tutorials/rag/index.ipynb#cell-14": {
+   "example": "examples/docs_rag.zig",
+   "note": "Document truncation at max_characters is demonstrated verbatim.",
+   "reason": "Truncation.",
+   "sha256": "b3afe7c5f8e3edee618c9a541387ad0b7df85fce6b78d6608087f09bb8d6a37d",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-15": {
+   "example": "examples/docs_rag.zig",
+   "note": "The RAG module class composes Retrieve plus ChainOfThought exactly as the tutorial.",
+   "reason": "Typed RAG module.",
+   "sha256": "44a65bcb44c764a116bae517eb83956b2fc0f8044f98f0eb339b7c40ea4228d6",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-16": {
+   "example": "examples/docs_rag.zig",
+   "note": "Instantiating and calling RAG() is demonstrated through the baseline evaluation.",
+   "reason": "RAG invocation.",
+   "sha256": "1769e958af6355fdd1eb1cea33a858d401746b387f7ac3b6ed266df797b51f25",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-17": {
+   "example": "examples/docs_rag.zig",
+   "note": "Same typed-history representation.",
+   "reason": "Typed history inspection.",
+   "sha256": "7342fda4bae93212313ff74d8a09bfa60dca32a7541cfdab649655b178f11dfa",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-18": {
+   "example": "examples/docs_rag.zig",
+   "note": "evaluate(RAG()) baseline is demonstrated at 80.0%.",
+   "reason": "Baseline evaluation.",
+   "sha256": "98707597a45e04c7286920cb67736483550adb15b1cc1a16142a7ccf89d2d8d7",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-19": {
+   "example": "examples/docs_rag.zig",
+   "note": "MIPROv2 compiles the RAG program offline with typed options (num_candidates, trials, minibatch) and the optimized program evaluates end-to-end.",
+   "reason": "Oracle-proven MIPROv2 compile.",
+   "sha256": "555951e36343d2970d07410675241ad03600069a1f97f9a5a2f4505466173442",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-2": {
+   "example": "examples/docs_rag.zig",
+   "note": "Runs the zero-shot Predict question-to-response call and verifies the answer.",
+   "reason": "Typed Predict with the same prompt behavior.",
+   "sha256": "e000031f3a76fc6a9f1018c0b212ad618e97855760c85fd9341fbe7500c0cb24",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-20": {
+   "example": "examples/docs_rag.zig",
+   "note": "The baseline question run is part of the evaluation demonstration.",
+   "reason": "Baseline run.",
+   "sha256": "5e436958cd78b1950f7f5446d7859c62d188a4e09ff1f9809b8f7e4cead4abec",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-21": {
+   "example": "examples/docs_rag.zig",
+   "note": "The optimized program runs after compile in the same flow.",
+   "reason": "Optimized run.",
+   "sha256": "2ea4995378d48bd9fed480271987b9a4a9738927e6433840e120f6450fe3c16c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-22": {
+   "example": "examples/docs_rag.zig",
+   "note": "evaluate(optimized_rag) is demonstrated at 80.0%.",
+   "reason": "Optimized evaluation.",
+   "sha256": "f97e24312c51bc258bf861e36be5e2da3e327a90107b91f4eb4d04ca03d2a587",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-23": {
+   "example": "examples/docs_rag.zig",
+   "note": "Cost summation over lm.history is Python-dict bookkeeping; Zig exposes typed usage tracking with prompt-token accounting as demonstrated in the modules example.",
+   "reason": "Typed usage/cost tracking.",
+   "sha256": "d83c4141972ee0d4881284b22c4a3e8078c07e0aaa8a31e58bc9c0095851e3f3",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-24": {
+   "example": "examples/docs_rag.zig",
+   "note": "The optimized program saves to a versioned JSON artifact, verified by byte length.",
+   "reason": "Artifact saving.",
+   "sha256": "2c96c19b843089dcefe03623c5e9cfd6a827095a4d0ef087664991a15e1e11f5",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-3": {
+   "example": "examples/docs_rag.zig",
+   "note": "inspect_history is a process-global print hook in Python; Zig exposes the typed History struct \u2014 demonstrated with calls=2.",
+   "reason": "Typed history inspection.",
+   "sha256": "8d6c2d6ecd58a3fd7d2ca12f1e05e178d22e1ac6e2d65db883e17142fa2f704d",
+   "status": "represented",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-4": {
+   "example": "examples/docs_rag.zig",
+   "note": "Runs the zero-shot ChainOfThought and verifies the answer.",
+   "reason": "Typed ChainOfThought.",
+   "sha256": "15c11d4ad7414af1d18053c03def39989797199a70fbb395f3839a210e6c2011",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-5": {
+   "example": "examples/docs_rag.zig",
+   "note": "Dataset rows are embedded typed Examples rather than orjson file loading; the parsing semantics are identical.",
+   "reason": "Typed dataset construction.",
+   "sha256": "9d62a43369a8b57d0059c3a84caca658ebb9124259814150c50149ae4c8bbb2c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-6": {
+   "example": "examples/docs_rag.zig",
+   "note": "Datapoint inspection verifies the first question text.",
+   "reason": "Typed Example field access.",
+   "sha256": "4e63c799a6d61ded000ebd5f6c7ed78faacdea36b0bfce781d6d03dafbd27e1a",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-7": {
+   "example": "examples/docs_rag.zig",
+   "note": "Examples are constructed with question marked as the input key, matching with_inputs('question').",
+   "reason": "input_keys marking.",
+   "sha256": "6294a801847e686bf26df2f01b7d15869f28fa34093eb65cd1cd9e1d91b23cc1",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-8": {
+   "example": "examples/docs_rag.zig",
+   "note": "The train/dev split is demonstrated with train=3 dev=2.",
+   "reason": "Dataset splitting.",
+   "sha256": "a57be1e0854bdfeedeb6d605b533f3c7cb7197ad7f64afd66169f05f60307fef",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
+  "tutorials/rag/index.ipynb#cell-9": {
+   "example": "examples/docs_rag.zig",
+   "note": "SemanticF1 judges a correct answer at score 1.0 through the same recall/precision judge completions.",
+   "reason": "Oracle-proven SemanticF1 metric.",
+   "sha256": "23308e6e5263e872415456b65474f7aba01c70b80e69c1a72ed18c16ccb58fad",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_rag.py"
+  },
   "tutorials/saving/index.md#md-1": {
    "example": "examples/docs_saving.zig",
    "note": "Compiles a ChainOfThought with BootstrapFewShot and one demo exactly as in the tutorial flow, using a deterministic offline example instead of the external GSM8K dataset/provider so CI can verify the save/load behavior.",
