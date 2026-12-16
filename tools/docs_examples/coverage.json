@@ -173,6 +173,14 @@
    "status": "mapped",
    "test": "tools/docs_examples/check_cheatsheet.py"
   },
+  "cheatsheet.md#md-25": {
+   "example": "examples/docs_cheatsheet.zig",
+   "note": "SIMBA introspective compile.",
+   "reason": "SIMBA compile is demonstrated end-to-end offline with introspection feedback and candidate scoring.",
+   "sha256": "a2cb0b9bef30834b0bf16516d45e862eaefc5c4885222b0223c59a23abb2109c",
+   "status": "mapped",
+   "test": "tools/docs_examples/check_cheatsheet.py"
+  },
   "cheatsheet.md#md-26": {
    "example": "examples/docs_async_streaming.zig",
    "note": "Typed tool construction and invocation.",

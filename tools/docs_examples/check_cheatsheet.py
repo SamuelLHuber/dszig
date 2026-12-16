@@ -30,6 +30,7 @@ def main() -> int:
         "bootstrap-random-search: candidates=5 best_score=100.0",
         "copro: candidates=2 best_score=100.0",
         "bootstrap-optuna: trials=2 demos=1",
+        "simba: scores=2",
         "summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok",
     ]
     if negative:

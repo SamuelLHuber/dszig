@@ -45,6 +45,28 @@ fn parseIntegerAnswer(answer: []const u8) ?i64 {
     return std.fmt.parseInt(i64, trimmed, 10) catch null;
 }
 
+// Compact SIMBA demo mock: feedback for introspection prompts, correct answers otherwise.
+const SimbaDemoLM = struct {
+    const advice = "Answer questions with short factoid answers.";
+    const feedback = "<discussion>\nThe worse run guessed.\n</discussion>\n\n<module_advice>\n<predict>\n" ++ advice ++ "\n</predict>\n</module_advice>";
+
+    fn lm(self: *SimbaDemoLM) dszig.LM {
+        return .{ .ptr = self, .vtable = &.{ .complete = complete } };
+    }
+
+    fn complete(ptr: *anyopaque, arena: Allocator, request: dszig.lm.Request) dszig.lm.Error![]const dszig.lm.Completion {
+        _ = ptr;
+        const out = try arena.alloc(dszig.lm.Completion, 1);
+        const system = request.messages[0].content.text;
+        if (std.mem.indexOf(u8, system, "module_advice") != null) {
+            out[0] = .{ .text = feedback };
+            return out;
+        }
+        out[0] = .{ .text = "<plan>\nr\n</plan>\n\n<answer>\nBlue\n</answer>" };
+        return out;
+    }
+};
+
 const searchTool: dszig.Tool = .{
     .name = "wikipedia_search",
     .desc = "Look up a concise encyclopedia entry.",
@@ -312,7 +334,6 @@ pub fn main(init: std.process.Init) !void {
         try out.print("copro: candidates={d} best_score={d:.1}\n", .{ result.candidates.len, result.candidates[0].score });
     }
 
-
     // --- BootstrapFewShotWithOptuna -------------------------------------------------------
     {
         var model: dszig.lm.ScriptedLM = .{ .responses = &.{
@@ -339,6 +360,25 @@ pub fn main(init: std.process.Init) !void {
         const student: QAProgram = .{};
         const result = try optimizer.compile(QAProgram, arena, init.io, ctx, student, null, 2, trainset, null);
         try out.print("bootstrap-optuna: trials={d} demos={d}\n", .{ result.trials.len, result.program.state.demos.len });
+    }
+
+    // --- SIMBA ----------------------------------------------------------------------
+    // Cheatsheet: simba = SIMBA(metric=..., max_steps=12, max_demos=10)
+    {
+        var simba_lm: SimbaDemoLM = .{};
+        const ctx: dszig.Context = .{ .arena = arena, .workspace = &workspace, .lm = simba_lm.lm(), .adapter = .xml, .json_fallback = false };
+        const trainset = try arena.alloc(dszig.Example, 1);
+        trainset[0] = try makeExample(arena, "What is the color of the sky?", "Blue");
+        const optimizer: dszig.SIMBA = .{
+            .metric = metric,
+            .bsize = 1,
+            .num_candidates = 1,
+            .max_steps = 1,
+            .max_demos = 1,
+        };
+        const student: QAProgram = .{};
+        const result = try optimizer.compile(QAProgram, arena, ctx, student, trainset, .{ .program_code = "predict" });
+        try out.print("simba: scores={d}\n", .{result.scores.len});
     }
 
     try out.writeAll("summary: fresh-outputs=ok signature=ok chain-of-thought=ok react=ok custom-metric=ok evaluate=ok labeled-few-shot=ok save-load=ok refine=ok best-of-n=ok bootstrap=ok\n");
