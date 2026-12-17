@@ -226,6 +226,15 @@ diff "$root/site/data/features.json" "$tmp/features.json"
 echo "ok: site compatibility feature map matches tools/dspy_reference/features.json"
 uv run --locked check_artifact.py "$tmp/dszig_rag.json"
 
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/mcp_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/mcp_consumer")
+uv run --locked mcp_oracle.py --binary "$tmp/mcp_consumer"
+if ! uv run --locked mcp_oracle.py --binary "$tmp/mcp_consumer" --negative >"$tmp/mcp_negative.out" 2>&1; then
+  cat "$tmp/mcp_negative.out"
+  echo "mcp negative control did not pass" >&2
+  exit 1
+fi
+echo "mcp oracle: stdio+streamable-HTTP client exactly matches the python MCP client, negative control passed"
+
 mock_transcript="$root/tests/fixtures/dspy_3_5_0_mock_suite.json"
 (cd "$root" && zig build replay -- "$mock_transcript")
 uv run --locked check_live.py "$mock_transcript"
