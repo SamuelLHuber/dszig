@@ -990,7 +990,7 @@ test "callbacks and OTLP spans follow DSPy nesting for a ReAct tool call" {
         pub const Output = struct { answer: []const u8 };
     });
     const Tools = struct {
-        fn lookup(_: @import("predict.zig").Context, _: *const @import("value.zig").Record) react.ToolError!Value {
+        fn lookup(_: ?*anyopaque, _: @import("predict.zig").Context, _: *const @import("value.zig").Record) react.ToolError!Value {
             return .{ .string = "Paris" };
         }
     };

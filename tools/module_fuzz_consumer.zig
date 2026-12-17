@@ -281,18 +281,18 @@ fn runCot(workspace: *dszig.Workspace, arena: Allocator, case: Value, id: []cons
     }
 }
 
-fn reactSearch(ctx: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
+fn reactSearch(_: ?*anyopaque, ctx: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
     var list: dszig.Array = .init(ctx.arena);
     try list.append(.{ .string = "Apollo 11 landed on the Moon in 1969." });
     try list.append(.{ .string = "multi\nline «x»" });
     return .{ .array = list };
 }
 
-fn reactExplode(_: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
+fn reactExplode(_: ?*anyopaque, _: dszig.Context, _: *const Record) dszig.react.ToolError!Value {
     return error.ToolFailed;
 }
 
-fn reactAdd(_: dszig.Context, args: *const Record) dszig.react.ToolError!Value {
+fn reactAdd(_: ?*anyopaque, _: dszig.Context, args: *const Record) dszig.react.ToolError!Value {
     const a = args.get("a") orelse return error.InvalidArguments;
     if (a != .integer) return error.InvalidArguments;
     const b: i64 = if (args.get("b")) |item| blk: {

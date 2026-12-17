@@ -194,7 +194,7 @@ fn lookup(raw: *anyopaque, argument: []const u8, output: []u8, _: u64) native.Ca
     return @intCast(writer.end);
 }
 
-fn lookupValue(context: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn lookupValue(_: ?*anyopaque, context: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const input = args.get("input") orelse return error.InvalidArguments;
     if (input != .integer) return error.InvalidArguments;
     const answer = std.math.mul(i64, input.integer, 2) catch return error.InvalidArguments;

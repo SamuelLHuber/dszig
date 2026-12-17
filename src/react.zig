@@ -65,14 +65,17 @@ pub const Tool = struct {
     name: []const u8,
     desc: []const u8 = "",
     args: []const Arg = &.{},
-    func: *const fn (ctx: Context, args: *const Record) ToolError!Value,
+    /// Opaque owner data passed back to `func` — runtime closures such as
+    /// MCP-client-bound tools use it; pure functions leave it null.
+    context: ?*anyopaque = null,
+    func: *const fn (context: ?*anyopaque, ctx: Context, args: *const Record) ToolError!Value,
     has_kwargs: bool = false,
     /// Instance callbacks after the settings callbacks; comptime-known storage.
     callbacks: []const callback.Callback = &.{},
 
     /// Shared native invocation, including typed argument normalization.
     /// Status messages run inside the tool call's callbacks.
-    pub fn call(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+    pub fn call(self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const started = callback.start(ctx.callbacks, self.callbacks, ctx.active_call, .{ .tool = .{
             .name = self.name,
             .input = input,
@@ -88,7 +91,7 @@ pub const Tool = struct {
         return result;
     }
 
-    fn callStatus(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+    fn callStatus(self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const sink = ctx.status_sink orelse return self.callCore(ctx, input);
         sink.notify(.{ .tool_start = .{ .name = self.name, .input = input } });
         const result = self.callCore(ctx, input);
@@ -100,22 +103,22 @@ pub const Tool = struct {
         return result;
     }
 
-    fn callCore(comptime self: Tool, ctx: Context, input: *const Record) ToolError!Value {
+    fn callCore(self: Tool, ctx: Context, input: *const Record) ToolError!Value {
         const normalized = try normalizeArgs(self, ctx.arena, input);
-        return self.func(ctx, &normalized);
+        return self.func(self.context, ctx, &normalized);
     }
 
     /// `str(dspy.Tool)`, including full typed argument schemas.
-    pub fn format(comptime self: Tool, arena: Allocator) adapter.Error![]const u8 {
+    pub fn format(self: Tool, arena: Allocator) adapter.Error![]const u8 {
         return tool_protocol.formatToolValue(arena, try self.toValue(arena));
     }
 
     /// Shared typed metadata: rendered as Tool strings for text adapters, or
     /// converted to FunctionTool parameters for a capable native LM.
-    pub fn toValue(comptime self: Tool, arena: Allocator) adapter.Error!Value {
+    pub fn toValue(self: Tool, arena: Allocator) adapter.Error!Value {
         var args: Record = .empty;
         try args.ensureTotalCapacity(arena, self.args.len);
-        inline for (self.args) |arg| {
+        for (self.args) |arg| {
             var schema: Record = .empty;
             if (arg.schema.len > 0) {
                 const parsed = std.json.parseFromSliceLeaky(Value, arena, arg.schema, .{}) catch |err| return switch (err) {
@@ -244,12 +247,63 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
         /// Nonpositive limits skip tool turns and go directly to forced submit.
         max_iters: i128 = default_max_iters,
         compiled: bool = false,
+        /// Runtime-supplied tools (MCP conversions and other dynamic sources);
+        /// null means the comptime tool list. Includes the appended submit tool.
+        runtime_tools: ?[]const Tool = null,
+
+        pub fn activeTools(self: *const Self) []const Tool {
+            return self.runtime_tools orelse tools;
+        }
 
         /// Each agent constructs a fresh derived signature class. Copies retain
         /// that identity; the arena must outlive the agent and its copies.
         pub fn init(arena: Allocator) Allocator.Error!Self {
             var self: Self = .{ .react = .{} };
             try self.react.state.forkSignatureClass(arena);
+            return self;
+        }
+
+        /// Construct with runtime-supplied tools (MCP conversions and other
+        /// dynamic sources): deduplicated last-wins like the comptime path,
+        /// `submit` appended, and the agent instructions rebuilt with the
+        /// actual tool names. State and tools live in `arena`, which must
+        /// outlive the agent.
+        pub fn initRuntime(arena: Allocator, dynamic_tools: []const Tool) Allocator.Error!Self {
+            var unique: std.ArrayList(Tool) = .empty;
+            try unique.ensureTotalCapacity(arena, dynamic_tools.len + 1);
+            for (dynamic_tools) |tool| {
+                std.debug.assert(!std.mem.eql(u8, tool.name, "submit"));
+                var replaced = false;
+                for (unique.items, 0..) |previous, index| {
+                    if (std.mem.eql(u8, previous.name, tool.name)) {
+                        unique.items[index] = tool;
+                        replaced = true;
+                    }
+                }
+                if (!replaced) unique.appendAssumeCapacity(tool);
+            }
+            unique.appendAssumeCapacity(submitTool(Sig));
+
+            var names: std.Io.Writer.Allocating = .init(arena);
+            for (unique.items, 0..) |tool, index| {
+                if (index > 0) names.writer.writeAll(", ") catch return error.OutOfMemory;
+                names.writer.writeAll("`") catch return error.OutOfMemory;
+                names.writer.writeAll(tool.name) catch return error.OutOfMemory;
+                names.writer.writeAll("`") catch return error.OutOfMemory;
+            }
+            const text = try std.fmt.allocPrint(arena, "{s}\nYou are an Agent. Use the supplied tools to produce {s} from {s}.\nCall tools when more information is needed.\nWhen the final answer is ready, call `submit` with {s}.\nThe available tools are: {s}.", .{
+                Sig.instructions,
+                comptime backticked(Sig.output_fields_list),
+                comptime backticked(Sig.input_fields_list),
+                comptime backticked(Sig.output_fields_list),
+                names.written(),
+            });
+            const stripped = value.pyStrip(text);
+
+            var self: Self = .{ .react = .{} };
+            try self.react.state.forkSignatureClass(arena);
+            self.runtime_tools = unique.items;
+            self.react.state.instructions = stripped;
             return self;
         }
 
@@ -293,7 +347,8 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
                     if (inputs.get(field.name)) |item| try pending.put(ctx.arena, field.name, item);
                 }
             }
-            const catalog = try toolCatalog(ctx.arena);
+            const active = self.activeTools();
+            const catalog = try toolCatalog(ctx.arena, active);
             turns: for (0..max_iters) |turn_index| {
                 const turn_inputs = try withBudget(ctx.arena, &pending, try turnBudget(ctx.arena, turn_index, max_iters));
                 const step_inputs = try callInputs(ctx.arena, history.*, catalog, &turn_inputs);
@@ -307,7 +362,7 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
                 };
                 if (calls.tool_calls.len == 0) break :turns; // empty_tool_calls.
                 calls = try calls.ensureIds(ctx.arena, turn_index);
-                const execution = try execute(ctx, calls);
+                const execution = try execute(ctx, calls, active);
                 const event = try historyEvent(ctx.arena, &turn_inputs, &pred, calls, execution);
                 try appendEvent(ctx.arena, &events, history, event);
                 try trace_history.append(ctx, &self.react.state, &event);
@@ -319,10 +374,10 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
                 };
             }
             // Recovery retains history and the as-yet-unpublished inputs.
-            return self.forcedSubmit(ctx, history, &events, &pending, catalog, limit, &trace_history);
+            return self.forcedSubmit(ctx, history, &events, &pending, catalog, limit, &trace_history, active);
         }
 
-        fn forcedSubmit(self: *const Self, ctx_in: Context, history: *History, events: *std.ArrayList(Record), pending: *const Record, catalog: Value, turn_index: i128, trace_history: *TraceHistory) Error!Prediction {
+        fn forcedSubmit(self: *const Self, ctx_in: Context, history: *History, events: *std.ArrayList(Record), pending: *const Record, catalog: Value, turn_index: i128, trace_history: *TraceHistory, active: []const Tool) Error!Prediction {
             var ctx = ctx_in;
             ctx.lm_options.reasoning_effort = null;
             ctx.lm_options.reasoning_effort_present = true;
@@ -337,7 +392,7 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
             calls = try calls.ensureIds(ctx.arena, turn_index);
             calls = try calls.named(ctx.arena, "submit");
             if (calls.tool_calls.len == 0) return error.ReActNoSubmit;
-            const execution = try execute(ctx, calls);
+            const execution = try execute(ctx, calls, active);
             const event = try historyEvent(ctx.arena, &turn_inputs, &pred, calls, execution);
             try appendEvent(ctx.arena, events, history, event);
             try trace_history.append(ctx, &self.react.state, &event);
@@ -348,21 +403,21 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
             };
         }
 
-        fn toolCatalog(arena: Allocator) adapter.Error!Value {
+        fn toolCatalog(arena: Allocator, active: []const Tool) adapter.Error!Value {
             var catalog: @import("runtime_value.zig").Array = .init(arena);
-            try catalog.ensureTotalCapacity(tools.len);
-            inline for (tools) |tool| catalog.appendAssumeCapacity(try tool.toValue(arena));
+            try catalog.ensureTotalCapacity(active.len);
+            for (active) |tool| catalog.appendAssumeCapacity(try tool.toValue(arena));
             return .{ .array = catalog };
         }
 
         const Execution = struct { results: ToolCallResults, final_outputs: ?Record = null };
 
-        fn execute(ctx: Context, calls: ToolCalls) Allocator.Error!Execution {
+        fn execute(ctx: Context, calls: ToolCalls, active: []const Tool) Allocator.Error!Execution {
             const results = try ctx.arena.alloc(ToolCallResult, calls.tool_calls.len);
             var final_outputs: ?Record = null;
             for (calls.tool_calls, results) |call, *result| {
                 result.* = .{ .call_id = call.id, .name = call.name, .value = undefined };
-                const observed = try observe(ctx, call);
+                const observed = try observe(ctx, call, active);
                 result.value = observed.value;
                 result.is_error = observed.is_error;
                 if (!observed.is_error and std.mem.eql(u8, call.name, "submit") and observed.value == .object) final_outputs = observed.value.object;
@@ -372,8 +427,8 @@ pub fn ReActIters(comptime Sig: type, comptime user_tools: []const Tool, comptim
 
         const Observation = struct { value: Value, is_error: bool = false };
 
-        fn observe(ctx: Context, call: ToolCall) Allocator.Error!Observation {
-            inline for (tools) |tool| {
+        fn observe(ctx: Context, call: ToolCall, active: []const Tool) Allocator.Error!Observation {
+            for (active) |tool| {
                 if (std.mem.eql(u8, tool.name, call.name)) {
                     const result = tool.call(ctx, &call.args);
                     return .{ .value = result catch |err| switch (err) {
@@ -425,7 +480,7 @@ fn submitTool(comptime Sig: type) Tool {
         .args = args,
         .has_kwargs = true,
         .func = struct {
-            fn call(ctx: Context, input: *const Record) ToolError!Value {
+            fn call(_: ?*anyopaque, ctx: Context, input: *const Record) ToolError!Value {
                 var outputs: Record = .empty;
                 try outputs.ensureTotalCapacity(ctx.arena, Sig.output_fields_list.len);
                 inline for (Sig.output_fields_list) |field| outputs.putAssumeCapacity(field.name, input.get(field.name) orelse return error.InvalidArguments);
@@ -435,11 +490,11 @@ fn submitTool(comptime Sig: type) Tool {
     };
 }
 
-fn normalizeArgs(comptime tool: Tool, arena: Allocator, input: *const Record) ToolError!Record {
+fn normalizeArgs(tool: Tool, arena: Allocator, input: *const Record) ToolError!Record {
     var out: Record = .empty;
     try out.ensureTotalCapacity(arena, input.count());
     next: for (input.keys(), input.values()) |name, item| {
-        inline for (tool.args) |arg| {
+        for (tool.args) |arg| {
             if (std.mem.eql(u8, arg.name, name)) {
                 if (!schemaAccepts(arg.schema_type, item)) return error.InvalidArguments;
                 const parsed = if (arg.validate) |validate| validate(arena, item) catch |err| return switch (err) {
@@ -453,7 +508,7 @@ fn normalizeArgs(comptime tool: Tool, arena: Allocator, input: *const Record) To
         if (!tool.has_kwargs) return error.InvalidArguments;
         out.putAssumeCapacity(name, item);
     }
-    inline for (tool.args) |arg| {
+    for (tool.args) |arg| {
         if (arg.default == null and !out.contains(arg.name)) {
             const has_default = if (arg.schema.len > 0) blk: {
                 const schema = std.json.parseFromSliceLeaky(Value, arena, arg.schema, .{}) catch |err| return switch (err) {
@@ -808,7 +863,7 @@ test "ReAct submit validates Code models but retains custom string results" {
         .name = "submit",
         .args = &.{ Arg.typed("result", Code), Arg.typed("snippets", []const Code) },
         .func = struct {
-            fn call(_: Context, args: *const Record) ToolError!Value {
+            fn call(_: ?*anyopaque, _: Context, args: *const Record) ToolError!Value {
                 return args.get("result") orelse error.InvalidArguments;
             }
         }.call,
@@ -820,7 +875,7 @@ test "ReAct typed tools and submit preserve exact wide integers" {
     const testing = std.testing;
     const Payload = struct { id: u128 };
     const Callback = struct {
-        fn typed(ctx: Context, args: *const Record) ToolError!Value {
+        fn typed(_: ?*anyopaque, ctx: Context, args: *const Record) ToolError!Value {
             const Args = struct { count: u64, payload: Payload, ratio: f64 };
             const decoded = value.fromRecord(ctx.arena, Args, args) catch return error.InvalidArguments;
             if (decoded.count != std.math.maxInt(u64) or decoded.payload.id != std.math.maxInt(u128) or
@@ -828,7 +883,7 @@ test "ReAct typed tools and submit preserve exact wide integers" {
             return value.toValue(ctx.arena, u64, decoded.count);
         }
 
-        fn basic(_: Context, args: *const Record) ToolError!Value {
+        fn basic(_: ?*anyopaque, _: Context, args: *const Record) ToolError!Value {
             const count = args.get("count") orelse return error.InvalidArguments;
             const ratio = args.get("ratio") orelse return error.InvalidArguments;
             if (count != .number_string or !std.mem.eql(u8, count.number_string, "18446744073709551615") or

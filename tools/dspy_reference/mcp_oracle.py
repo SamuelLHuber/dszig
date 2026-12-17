@@ -112,6 +112,10 @@ def main():
         failures += compare(expected, zig_http, "http")
         zig_stdio = zig_lines(["stdio", sys.executable, SERVER, "stdio"])
         failures += compare(expected, zig_stdio, "stdio")
+        react_lines = zig_lines(["react-stdio", sys.executable, SERVER, "stdio"])
+        want_react = ["react-answer: 'the sum is 5'", "react-termination: submit", "react-tools: count=4"]
+        if sorted(react_lines) != sorted(want_react):
+            failures.append("react")
 
         if negative:
             if failures:
@@ -125,7 +129,7 @@ def main():
                 print("expected:", sorted(l for l in expected if not l.startswith(("session:", "init:"))))
                 print("actual:  ", sorted(l for l in actual if not l.startswith(("session:", "init:"))))
             raise SystemExit(f"mcp oracle failed: {failures}")
-        print("mcp oracle passed: stdio+http exact vs python client")
+        print("mcp oracle passed: stdio+http exact vs python client; react-loop end-to-end exact")
     finally:
         server.terminate()
         try:

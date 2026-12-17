@@ -9,7 +9,7 @@ const Allocator = std.mem.Allocator;
 
 const QA = common.QA;
 
-fn search(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn search(_: ?*anyopaque, ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const query = (args.get("query") orelse return error.InvalidArguments).string;
     _ = query;
     var list: dszig.Array = .init(ctx.arena);
@@ -36,7 +36,7 @@ pub fn main(init: std.process.Init) !void {
         var args: dszig.value.Record = .empty;
         try args.put(arena, "query", .{ .string = "what is DSPy" });
         const ctx: dszig.Context = .{ .arena = arena, .workspace = &common.workspace };
-        const result = try search_tool.func(ctx, &args);
+        const result = try search_tool.func(null, ctx, &args);
         try out.print("tool: name='{s}' results={d} first='{s}'\n", .{ search_tool.name, result.array.items.len, result.array.items[0].string });
     }
 

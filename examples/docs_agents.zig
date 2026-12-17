@@ -14,14 +14,14 @@ const ClaimTitles = dszig.Signature(struct {
     pub const Output = struct { titles: []const []const u8 };
 });
 
-fn searchWikipedia(ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn searchWikipedia(_: ?*anyopaque, ctx: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     _ = args;
     var list: dszig.Array = .init(ctx.arena);
     try list.append(.{ .string = "David Gregory (physician)" });
     return .{ .array = list };
 }
 
-fn lookupWikipedia(_: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn lookupWikipedia(_: ?*anyopaque, _: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     _ = args;
     return .{ .string = "David Gregory (1661-1708) was a Scottish physician." };
 }

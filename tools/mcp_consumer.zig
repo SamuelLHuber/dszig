@@ -46,6 +46,34 @@ fn report(client: *mcp.Client, arena: std.mem.Allocator, w: *std.Io.Writer) !voi
     try w.flush();
 }
 
+var react_workspace_buffer: [4 * 1024 * 1024]u8 = undefined;
+
+fn reactReport(client: *mcp.Client, arena: std.mem.Allocator, w: *std.Io.Writer, init: std.process.Init) !void {
+    try client.initialize(arena);
+    const tools = try mcp.toolsFromMcp(arena, client);
+    try w.print("react-tools: count={d}\n", .{tools.len});
+
+    const Sig = dszig.signature.Signature(struct {
+        pub const instructions = "Answer arithmetic questions.";
+        pub const Input = struct { question: []const u8 };
+        pub const Output = struct { answer: []const u8 };
+    });
+    const turn1 = "{\"next_thought\":\"add them\",\"tool_calls\":{\"tool_calls\":[{\"name\":\"add\",\"args\":{\"a\":2,\"b\":3}}]}}";
+    const turn2 = "{\"next_thought\":\"done\",\"tool_calls\":{\"tool_calls\":[{\"name\":\"submit\",\"args\":{\"answer\":\"the sum is 5\"}}]}}";
+    const responses = [_][]const u8{ turn1, turn2 };
+    const lm_mod = dszig.lm;
+    var script: lm_mod.ScriptedLM = .{ .responses = &responses };
+    const AgentType = dszig.react.ReAct(Sig, &.{});
+    var agent = try AgentType.initRuntime(arena, tools);
+    var ws: dszig.Workspace = .init(&react_workspace_buffer);
+    const ctx: dszig.Context = .{ .workspace = &ws, .arena = arena, .lm = script.lm() };
+    _ = init;
+    const out = try agent.forward(ctx, .{ .question = "what is 2+3?" });
+    try w.print("react-answer: '{s}'\n", .{out.answer});
+    try w.print("react-termination: {s}\n", .{@tagName(out.termination_reason)});
+    try w.flush();
+}
+
 pub fn main(init: std.process.Init) !void {
     var arena_state: std.heap.ArenaAllocator = .init(init.gpa);
     defer arena_state.deinit();
@@ -64,5 +92,9 @@ pub fn main(init: std.process.Init) !void {
         var client = try mcp.Client.connectHttp(init.gpa, init.io, args[2], .{});
         defer client.deinit();
         try report(&client, arena, w);
+    } else if (std.mem.eql(u8, args[1], "react-stdio")) {
+        var client = try mcp.Client.connectStdio(init.gpa, init.io, args[2..]);
+        defer client.deinit();
+        try reactReport(&client, arena, w, init);
     } else return error.Usage;
 }

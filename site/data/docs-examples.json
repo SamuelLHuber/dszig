@@ -1,11 +1,11 @@
 {
  "counts": {
-  "deferred": 106,
+  "deferred": 103,
   "environment": 16,
   "fragment": 3,
-  "mapped": 227,
+  "mapped": 226,
   "not-applicable": 106,
-  "represented": 273
+  "represented": 277
  },
  "dspy": "3.5.0",
  "format": "dszig-docs-examples-v1",
@@ -3759,11 +3759,9 @@
    "block_index": 3,
    "bytes": 196,
    "coverage": {
-    "example": "examples/docs_data_loading.zig",
-    "note": "Manual CSV-to-Example list construction.",
-    "test": "tools/docs_examples/check.py"
+    "note": "Deferred: pandas/DataLoader."
    },
-   "coverage_status": "represented",
+   "coverage_status": "deferred",
    "external_dependency": false,
    "first_line": "dataset = []",
    "id": "deep-dive/data-handling/loading-custom-data.md#md-3",
@@ -3774,7 +3772,7 @@
    "path": "deep-dive/data-handling/loading-custom-data.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "The documented loop pattern (load CSV rows, construct Examples with input keys) maps to DataLoader.fromCsv plus typed records; pandas itself is Python-external.",
+   "reason": "pandas DataFrame loading is Python-specific external machinery; CSV/JSON dataset loading rows are deferred with the unimplemented DataLoader.",
    "sha256": "96c4334e06ef0b962c8c0b52e4e276e965897a581102b2cb79043dcbe2d73e53",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/deep-dive/data-handling/loading-custom-data/"
@@ -5790,11 +5788,9 @@
    "block_index": 8,
    "bytes": 55,
    "coverage": {
-    "example": "examples/docs_data_loading.zig",
-    "note": "DataLoader CSV/JSON loading, sampling and train/test splitting.",
-    "test": "tools/docs_examples/check.py"
+    "note": "Deferred: DataLoader not yet implemented."
    },
-   "coverage_status": "mapped",
+   "coverage_status": "deferred",
    "external_dependency": true,
    "first_line": "from dspy.datasets import DataLoader",
    "id": "learn/evaluation/data.md#md-8",
@@ -5805,7 +5801,7 @@
    "path": "learn/evaluation/data.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "CSV/JSON loading, sampling and splitting match the reference exactly; the oracle proves type inference, seed ordering and error semantics. from_huggingface/from_pandas/from_parquet require the external Python data ecosystem.",
+   "reason": "DataLoader is not yet implemented in DSZig; CSV/JSON dataset loading is a planned parity addition.",
    "sha256": "4dc6c753d7b7c73367b4d40c1e87be711c7b466c4b039e89da72019be7f400e2",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/evaluation/data/"
@@ -7497,7 +7493,7 @@
    "bytes": 291,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -7511,7 +7507,7 @@
    "path": "learn/programming/mcp.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "1abb94aa71e950d035fe20ce18fa90ce0546930c31fa0b960a4226f994857e0d",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/mcp/"
@@ -7527,9 +7523,11 @@
    "block_index": 3,
    "bytes": 1091,
    "coverage": {
-    "note": "Deferred: MCP client unimplemented."
+    "example": "tools/dspy_reference/mcp_oracle.py",
+    "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
+    "test": "tools/dspy_reference/check.sh"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "import asyncio",
    "id": "learn/programming/mcp.md#md-3",
@@ -7540,7 +7538,7 @@
    "path": "learn/programming/mcp.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "MCP client implemented and oracle-proven; rows additionally need runtime-tool ReAct integration, landing in the stacked runtime-react branch.",
+   "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
    "sha256": "c7536df54b1b8cfe6b0e8ece85165f9126f5b78a7d79c0d97b2cc5092a894df1",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/mcp/"
@@ -7551,7 +7549,7 @@
    "bytes": 289,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -7565,7 +7563,7 @@
    "path": "learn/programming/mcp.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "0a7c3b7382084b22661dac8f113ca240a1d7a2c4102e15b6618ef5c403ec4cda",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/mcp/"
@@ -7584,9 +7582,11 @@
    "block_index": 5,
    "bytes": 1625,
    "coverage": {
-    "note": "Deferred: MCP client unimplemented."
+    "example": "tools/dspy_reference/mcp_oracle.py",
+    "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
+    "test": "tools/dspy_reference/check.sh"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "import asyncio",
    "id": "learn/programming/mcp.md#md-5",
@@ -7597,7 +7597,7 @@
    "path": "learn/programming/mcp.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "MCP client implemented and oracle-proven; rows additionally need runtime-tool ReAct integration, landing in the stacked runtime-react branch.",
+   "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
    "sha256": "a1a66e5a2100eece67cde346a79ba24a4e14c5c24baf22e728eb9adc7d18912f",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/mcp/"
@@ -7610,7 +7610,7 @@
    "bytes": 363,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -7624,7 +7624,7 @@
    "path": "learn/programming/mcp.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "f3ead0526442d50603958b8af8084d78d44eba3aeb85c44ccd6d0c769e5a3cf4",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/learn/programming/mcp/"
@@ -10911,7 +10911,7 @@
    "bytes": 4599,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -10925,7 +10925,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "893faa4c69be68c82d89b7453fc0709923072e41ce39f252aaffbe25699ed990",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -10936,7 +10936,7 @@
    "bytes": 32,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -10950,7 +10950,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "2c1b83b7c629e6d814e99b3fbcb4b6514aba9ce24ce9969f9ace5f411c400d05",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -10961,7 +10961,7 @@
    "bytes": 137,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -10975,7 +10975,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "1c710b6e76608618745855bce93d415f36bffd22699b7fd9679af56240d8aad4",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -10986,7 +10986,7 @@
    "bytes": 328,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -11000,7 +11000,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "931453b58489ab479e705ce80b67414faa125eb2eb8f28d154e9d2eaf05e63d7",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -11011,7 +11011,7 @@
    "bytes": 546,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -11025,7 +11025,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "2c43b01b7c26e45e8b66e5881d45dfce76ed16442d87f05e8d7d42b859a90a5e",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -11036,7 +11036,7 @@
    "bytes": 40,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -11050,7 +11050,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "8d939f45a21d4a94f802a52aae29605a29d00ac233b7d4a92a306bf226ca193e",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -11062,9 +11062,11 @@
    "block_index": 8,
    "bytes": 759,
    "coverage": {
-    "note": "Deferred: MCP client unimplemented."
+    "example": "tools/dspy_reference/mcp_oracle.py",
+    "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
+    "test": "tools/dspy_reference/check.sh"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "from mcp import Client, StdioServerParameters",
    "id": "tutorials/mcp/index.md#md-8",
@@ -11075,7 +11077,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "MCP client implemented and oracle-proven; rows additionally need runtime-tool ReAct integration, landing in the stacked runtime-react branch.",
+   "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
    "sha256": "15cf594d47ffd6f7d5ffa826395131fb1cbc9d6dc4b6bad3cee5b51345433fb5",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -11090,7 +11092,7 @@
    "bytes": 534,
    "coverage": {
     "example": "tools/dspy_reference/mcp_oracle.py",
-    "note": "Improvement over DSPy, which requires the external mcp SDK and implements no transport itself.",
+    "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
     "test": "tools/dspy_reference/check.sh"
    },
    "coverage_status": "represented",
@@ -11104,7 +11106,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server.",
+   "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
    "sha256": "7d43fe97e5fabc7a3a07025c4d95773ee30c7b36cf8d111c8268d78f591950df",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -11117,9 +11119,11 @@
    "block_index": 10,
    "bytes": 48,
    "coverage": {
-    "note": "Deferred: MCP client unimplemented."
+    "example": "tools/dspy_reference/mcp_oracle.py",
+    "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
+    "test": "tools/dspy_reference/check.sh"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "dspy.configure(lm=dspy.LM(\"openai/gpt-4o-mini\"))",
    "id": "tutorials/mcp/index.md#md-10",
@@ -11130,7 +11134,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "MCP client implemented and oracle-proven; rows additionally need runtime-tool ReAct integration, landing in the stacked runtime-react branch.",
+   "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
    "sha256": "e700681ec809f5f0789b04f23dc8e4688bb9dbc59b3ee0932071907339b1ac3c",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"
@@ -11148,9 +11152,11 @@
    "block_index": 11,
    "bytes": 1599,
    "coverage": {
-    "note": "Deferred: MCP client unimplemented."
+    "example": "tools/dspy_reference/mcp_oracle.py",
+    "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
+    "test": "tools/dspy_reference/check.sh"
    },
-   "coverage_status": "deferred",
+   "coverage_status": "represented",
    "external_dependency": true,
    "first_line": "from mcp import Client, StdioServerParameters",
    "id": "tutorials/mcp/index.md#md-11",
@@ -11161,7 +11167,7 @@
    "path": "tutorials/mcp/index.md",
    "python_example": true,
    "python_parseable": true,
-   "reason": "MCP client implemented and oracle-proven; rows additionally need runtime-tool ReAct integration, landing in the stacked runtime-react branch.",
+   "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
    "sha256": "aa4c55a9f5fa73233f94a6874832824b4753b29650b9040647aad5b91d583c1d",
    "source_kind": "markdown",
    "upstream_url": "https://dspy.ai/tutorials/mcp/"

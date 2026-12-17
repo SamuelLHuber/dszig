@@ -120,7 +120,7 @@ const ToolAgent = dszig.react.ReActIters(ToolSmoke, &.{.{
     .func = lookupShipment,
 }}, 2);
 
-fn lookupShipment(_: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
+fn lookupShipment(_: ?*anyopaque, _: dszig.Context, args: *const dszig.value.Record) dszig.react.ToolError!dszig.Value {
     const id = args.get("shipment_id") orelse return error.InvalidArguments;
     if (id != .string or !std.mem.eql(u8, id.string, "SHP-314")) return error.InvalidArguments;
     return .{ .string = tool_answer };
