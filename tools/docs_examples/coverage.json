@@ -46,22 +46,28 @@
    "status": "deferred"
   },
   "api/models/Embedder.md#md-1": {
-   "note": "Deferred: live embedding model.",
-   "reason": "Embedder requires live embedding model access.",
+   "example": "examples/docs_embedder.zig",
+   "note": "Embedder construction, callable embedding, batching and caching.",
+   "reason": "Hosted OpenAI/Azure wire behavior is unit-tested at the request level in the library (22 tests including endpoint, auth precedence and batch encoding); the executable evidence uses the documented callable pattern offline. Live end-to-end provider verification is untested.",
    "sha256": "b3b526d9980b40b071e8661d70b09a62d8a54e2c715feafe623e2b359d0951c2",
-   "status": "deferred"
+   "status": "represented",
+   "test": "tools/docs_examples/check.py"
   },
   "api/models/Embedder.md#md-2": {
-   "note": "Deferred: live embedding model.",
-   "reason": "Embedder requires live embedding model access.",
+   "example": "examples/docs_embedder.zig",
+   "note": "Embedder construction, callable embedding, batching and caching.",
+   "reason": "Hosted OpenAI/Azure wire behavior is unit-tested at the request level in the library (22 tests including endpoint, auth precedence and batch encoding); the executable evidence uses the documented callable pattern offline. Live end-to-end provider verification is untested.",
    "sha256": "1a722d2f913500a20148de6879da87ad98fa08e1aa785d56aab420efa79638ea",
-   "status": "deferred"
+   "status": "represented",
+   "test": "tools/docs_examples/check.py"
   },
   "api/models/Embedder.md#md-3": {
-   "note": "Deferred: live embedding model.",
-   "reason": "Embedder requires live embedding model access.",
+   "example": "examples/docs_embedder.zig",
+   "note": "Embedder construction, callable embedding, batching and caching.",
+   "reason": "Hosted OpenAI/Azure wire behavior is unit-tested at the request level in the library (22 tests including endpoint, auth precedence and batch encoding); the executable evidence uses the documented callable pattern offline. Live end-to-end provider verification is untested.",
    "sha256": "7292da753de0db4799c5f65426ae66a3f1a65cacf98b4f4eb10fe5e58033f958",
-   "status": "deferred"
+   "status": "represented",
+   "test": "tools/docs_examples/check.py"
   },
   "api/models/LM.md#md-2": {
    "example": "examples/docs_async_streaming.zig",
