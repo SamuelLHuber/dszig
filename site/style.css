@@ -996,3 +996,57 @@ button.compat-count:hover {
   .cat-bar { width: 4.5rem; }
   .compat-legend-row { flex-wrap: wrap; }
 }
+
+/* --- Simplified bottom sections ----------------------------------------- */
+.release-history {
+  margin-top: 1rem;
+  display: grid;
+  gap: .5rem;
+}
+
+.release-history-title {
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin: .4rem 0 .2rem;
+}
+
+.release-history-item {
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: .55rem .8rem;
+}
+
+.release-history-item summary {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink);
+}
+
+.release-history-body {
+  margin-top: .6rem;
+  border-top: 1px solid var(--divider);
+  padding-top: .6rem;
+}
+
+.release-history-item summary {
+  padding: .1rem 0;
+}
+
+.release-history-item[open] {
+  padding-bottom: .8rem;
+}
+
+/* single-column release presentation: current release first, history below */
+.release-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.release-history {
+  align-content: start;
+}

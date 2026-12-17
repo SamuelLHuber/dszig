@@ -6,7 +6,7 @@
 <title>DSZig — DSPy, but Zig</title>
 <meta name="description" content="DSZig benchmark gym, release conformance, multimodal stress results, and reproduction commands.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -24,17 +24,17 @@
 <main>
 <section id="numbers" class="panel wide">
   <div class="section-title"><p class="eyebrow">performance</p><h2>Multimodal stress gym</h2></div>
-  <p class="lead">Generated high-entropy PNGs, PDFs, documents, and WAV audio are pushed through trivial one-answer pipelines against a local OpenAI-compatible server. Measured here with Zig 0.17.0 ReleaseFast. This removes model latency and measures what DSZig controls: media canonicalization, serialization, transfer, parsing, concurrency, and memory.</p>
+  <p class="lead">What DSZig controls — serialization, parsing, transfer, memory — measured against a local server with model latency removed.</p>
   <div class="controls">
     <label>Size <select id="sizeSelect"><option>small</option><option>large</option><option>huge</option></select></label>
     <label>Pipeline <select id="modeSelect"><option>vision</option><option>document</option><option>mixed</option></select></label>
   </div>
   <div class="metric-grid" id="headlineMetrics"></div>
   <div id="dspyCompare" class="note"></div>
-  <div class="chart-grid">
+  <details class="details"><summary>Throughput and memory curves</summary><div class="chart-grid">
     <article><h3>Throughput</h3><canvas class="chart" id="throughputChart"></canvas><p>calls per second by simultaneous request count</p></article>
     <article><h3>Memory</h3><canvas class="chart" id="memoryChart"></canvas><p>peak requested heap per measured wave</p></article>
-  </div>
+  </div></details>
   <details class="details"><summary>Raw measured data</summary><pre id="rawData">loading…</pre></details>
 </section>
 
@@ -77,7 +77,7 @@
 
 <section class="panel wide">
   <div class="section-title"><p class="eyebrow">releases</p><h2>Release performance and conformance</h2></div>
-  <p class="lead">DSZig tracks upstream DSPy with semantic patch releases. Select any release to inspect its verification posture. Publishing a new release reruns the media gym on the tagged commit, appends a fresh compatibility/performance row, preserves prior release history, commits the refreshed data to main, and deploys this page. Rows before media-gym automation remain selectable as historical conformance context.</p>
+  <p class="lead">The current release, its verification posture, and its measured performance. Earlier releases fold open below.</p>
   <div class="release-layout"><div id="releaseList" class="release-list"></div><article id="releaseDetail" class="release-detail"></article></div>
 </section>
 
@@ -91,14 +91,14 @@ python3 tools/media_gym/run_gym.py zig-out/bin/media_gym \
   tools/media_gym/corpus/manifest.tsv \
   --modes vision,document,mixed \
   --sizes small --counts 1,5,10,20,30,40,50,100,200,1000 --reps 2</pre>
-  <p class="note">The generated corpus is deterministic, ignored by git, and includes small/large/huge images, low/high-fidelity PDFs, text/Markdown/HTML/JSON documents, and WAV audio. Counts are wave sizes, not a provider promise: real providers may impose request, byte, rate, or concurrency limits. The gym uses Chat Completions for image-only calls and the OpenAI Responses dialect for document/audio-bearing calls because DSZig correctly rejects non-image media in the Chat Completions dialect.</p>
+  <details class="details"><summary>What the corpus contains and provider caveats</summary><p class="note">The generated corpus is deterministic and includes small/large/huge images, PDFs, text/Markdown/HTML/JSON documents, and WAV audio. Real providers may impose request, byte, rate, or concurrency limits. The gym uses Chat Completions for image-only calls and the OpenAI Responses dialect for document/audio-bearing calls because DSZig correctly rejects non-image media in the Chat Completions dialect.</p></details>
 </section>
 
 <section class="panel">
   <div class="section-title"><p class="eyebrow">start</p><h2>Getting started</h2></div>
   <pre class="code">zig build examples
 ./zig-out/bin/bootstrap</pre>
-  <p>Then inspect <code>examples/</code> for replay, RAG, parallel execution, live-model suites, media benchmarking, and optimizer examples. For the programming model itself, use the <a href="https://dspy.ai/">DSPy documentation</a>; DSZig keeps the same concepts while exposing them as Zig types.</p>
+  <p>Then inspect <code>examples/</code> — replay, RAG, parallel execution, optimizer examples. Concepts match the <a href="https://dspy.ai/">DSPy documentation</a>, exposed as Zig types.</p>
 </section>
 
 <section class="panel wide cta">
@@ -108,6 +108,6 @@ python3 tools/media_gym/run_gym.py zig-out/bin/media_gym \
 </section>
 </main>
 <footer><p>DSZig is independent Zig infrastructure inspired by DSPy. Use DSPy when Zig is not your runtime.</p></footer>
-<script src="./site.js"></script>
+<script src="./site.js?v=4"></script>
 </body>
 </html>
