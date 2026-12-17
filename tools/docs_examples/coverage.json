@@ -1427,7 +1427,7 @@
       "sha256": "a51a65e096a43fcacd4715bfdac6f5ffcb8049cb832b1dc9618ffe2bf226b9d6",
       "status": "represented",
       "example": "src/assertions.zig",
-      "test": "zig build test"
+      "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-2": {
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
@@ -1435,7 +1435,7 @@
       "sha256": "f9fcbcf52808aaa4d823a20e1bdcdb1a906dae60fb20e2fad636d605bb623148",
       "status": "represented",
       "example": "src/assertions.zig",
-      "test": "zig build test"
+      "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-3": {
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
@@ -1443,7 +1443,7 @@
       "sha256": "a8aa1e41b8f530a32c266514ead415366e15621427d944eb0abc486b2b85fd4e",
       "status": "represented",
       "example": "src/assertions.zig",
-      "test": "zig build test"
+      "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-4": {
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
@@ -1451,7 +1451,7 @@
       "sha256": "098f8ff80a839816866e3626baa003b766df9753e17ac9e59100135b099f9a20",
       "status": "represented",
       "example": "src/assertions.zig",
-      "test": "zig build test"
+      "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-5": {
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
@@ -1459,7 +1459,7 @@
       "sha256": "8b8379f079019428005490e87ef1faedd4074e8277f3bccfea5174e25e7010d3",
       "status": "represented",
       "example": "src/assertions.zig",
-      "test": "zig build test"
+      "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-6": {
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
@@ -1467,7 +1467,7 @@
       "sha256": "a8ae048cd50100bded942f724da0d6fecb70697597f48801e80b4add09aaf615",
       "status": "represented",
       "example": "src/assertions.zig",
-      "test": "zig build test"
+      "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-8": {
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
@@ -1475,7 +1475,7 @@
       "sha256": "81c27c4b06bbe6ff5da95d0b42edbc014971ecfdb1c555d289c23b0f7e05eb79",
       "status": "represented",
       "example": "src/assertions.zig",
-      "test": "zig build test"
+      "test": "src/assertions.zig"
     },
     "learn/programming/adapters.md#md-1": {
       "example": "examples/docs_cheatsheet.zig",

@@ -6298,7 +6298,7 @@
    "coverage": {
     "example": "src/assertions.zig",
     "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
-    "test": "zig build test"
+    "test": "src/assertions.zig"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6325,7 +6325,7 @@
    "coverage": {
     "example": "src/assertions.zig",
     "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
-    "test": "zig build test"
+    "test": "src/assertions.zig"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6352,7 +6352,7 @@
    "coverage": {
     "example": "src/assertions.zig",
     "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
-    "test": "zig build test"
+    "test": "src/assertions.zig"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6383,7 +6383,7 @@
    "coverage": {
     "example": "src/assertions.zig",
     "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
-    "test": "zig build test"
+    "test": "src/assertions.zig"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6412,7 +6412,7 @@
    "coverage": {
     "example": "src/assertions.zig",
     "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
-    "test": "zig build test"
+    "test": "src/assertions.zig"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6437,7 +6437,7 @@
    "coverage": {
     "example": "src/assertions.zig",
     "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
-    "test": "zig build test"
+    "test": "src/assertions.zig"
    },
    "coverage_status": "represented",
    "external_dependency": false,
@@ -6482,7 +6482,7 @@
    "coverage": {
     "example": "src/assertions.zig",
     "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
-    "test": "zig build test"
+    "test": "src/assertions.zig"
    },
    "coverage_status": "represented",
    "external_dependency": false,
