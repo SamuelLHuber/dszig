@@ -81,7 +81,7 @@ async function compatibility(){
   const label={native:'compatible',partial:'partial',missing:'missing'};
   const rowHtml=(r,i)=>{
     const improvedMark=r.improvement?`<span class="improved-mark" title="Verified improvement over DSPy — select the status for details" aria-label="verified improvement over DSPy">*</span>`:'';
-    return `<tr class="compat-row" id="row-${esc(r.name.replace(/[^A-Za-z0-9]+/g,'-'))}" data-status="${r.status}"><td class="compat-name"><code>${qualifiedName(r)}</code>${improvedMark}<small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false"><span>${icon[r.status]}</span><span>${label[r.status]}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" hidden><td colspan="3">${detail(r)}</td></tr>`;
+    return `<tr class="compat-row" id="row-${esc(r.name.replace(/[^A-Za-z0-9]+/g,'-'))}" data-status="${r.status}"><td class="compat-name"><code>${qualifiedName(r)}</code>${improvedMark}</td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false"><span>${icon[r.status]}</span><span>${label[r.status]}</span></button></td></tr><tr class="compat-detail" hidden><td colspan="2">${detail(r)}</td></tr>`;
   };
   function barHtml(list){
     const n=list.filter(r=>r.status==='native').length,p=list.filter(r=>r.status==='partial').length,m=list.filter(r=>r.status==='missing').length,t=list.length||1;
@@ -99,7 +99,7 @@ async function compatibility(){
       if(!visible.length)continue;
       totalShown+=visible.length;
       const open=filtering||openState.get(category)!==false;
-      html+=`<section class="compat-cat" data-category="${esc(category)}"><button type="button" class="cat-header" aria-expanded="${open}"><span class="cat-caret">${open?'▾':'▸'}</span><strong>${esc(category)}</strong>${barHtml(list)}</button><div class="cat-body" ${open?'':'hidden'}><div class="table-wrap compat-table-wrap"><table class="compat-table"><thead><tr><th>feature</th><th>status</th><th>inspect</th></tr></thead><tbody>${visible.map(rowHtml).join('')}</tbody></table></div></div></section>`;
+      html+=`<section class="compat-cat" data-category="${esc(category)}"><button type="button" class="cat-header" aria-expanded="${open}"><span class="cat-caret">${open?'▾':'▸'}</span><strong>${esc(category)}</strong>${barHtml(list)}</button><div class="cat-body" ${open?'':'hidden'}><div class="table-wrap compat-table-wrap"><table class="compat-table"><thead><tr><th>feature</th><th>status</th></tr></thead><tbody>${visible.map(rowHtml).join('')}</tbody></table></div></div></section>`;
     }
     if(!totalShown){html='<p class="compat-empty">No matching features.</p>'}
     body.innerHTML=html;
@@ -139,23 +139,40 @@ async function docsExamples(){
   if(!body||!summary||!search||!filter||!sectionFilter)return;
   const repo='https://github.com/SamuelLHuber/dszig';
   const data=await fetch('data/docs-examples.json').then(r=>r.ok?r.json():null).catch(()=>null);
-  if(!data?.rows){body.innerHTML='<tr><td colspan="3" class="compat-empty">Docs example metadata unavailable.</td></tr>';return}
+  if(!data?.rows){body.innerHTML='<p class="compat-empty">Docs example metadata unavailable.</p>';return}
+  // --- Plain-language legend -------------------------------------------------
+  const legend=document.createElement('div');
+  legend.className='compat-legend';
+  legend.innerHTML=`<p class="compat-legend-title">How to read this map</p>
+    <div class="compat-legend-row"><span class="compat-chip native">covered</span><span>Runs in DSZig — there is executable proof for this example.</span></div>
+    <div class="compat-legend-row"><span class="compat-chip partial">explained</span><span>Not a gap — setup noise, output illustration, or deliberately deferred (open the row for the exact reason).</span></div>
+    <div class="compat-legend-row"><span class="compat-chip missing">uncovered</span><span>A real gap — still needs a verified DSZig example.</span></div>`;
+  summary.before(legend);
   const rows=[...data.rows].sort((a,b)=>a.path.localeCompare(b.path)||a.block_index-b.block_index);
   const sections=[...new Set(rows.map(r=>r.path.split('/')[0]))].sort();
   for(const section of sections){const option=document.createElement('option');option.value=section;option.textContent=section;sectionFilter.appendChild(option)}
-  const order=['mapped','represented','uncovered','deferred','fragment','environment','not-applicable'];
-  const label={mapped:'mapped',represented:'represented',uncovered:'uncovered',deferred:'deferred',fragment:'fragment',environment:'environment','not-applicable':'n/a'};
-  const icon={mapped:'✓',represented:'✓',uncovered:'×',deferred:'!',fragment:'!',environment:'!','not-applicable':'—'};
+  // Display buckets: the first view is green/amber/red, the detail keeps the exact upstream status.
+  const bucket=status=>({mapped:'covered',represented:'covered',uncovered:'uncovered',deferred:'explained',fragment:'explained',environment:'explained','not-applicable':'explained'})[status]||'explained';
+  const exactLabel={mapped:'mapped — executable example',represented:'represented in a larger example',uncovered:'uncovered',deferred:'deferred',fragment:'fragment of a larger example',environment:'environment setup','not-applicable':'not program logic'};
   const title={
-    mapped:'Mapped — executable DSZig example and test evidence',
-    represented:'Represented — this fragment is included in a larger executable DSZig mapping',
-    uncovered:'Uncovered — still needs a verified DSZig mapping',
-    deferred:'Deferred — Python interpreter/RLM/Flex dependency deliberately waits for the core basics',
-    fragment:'Fragment — inspect the surrounding complete example before mapping',
-    environment:'Environment — installation or setup, not DSPy program logic',
-    'not-applicable':'Not applicable — output, configuration, shell invocation, or non-program illustration'
+    covered:'Covered — open for the executable proof',
+    explained:'Explained — open for the exact reason this is not a gap',
+    uncovered:'Uncovered — a real gap, open for details'
   };
-  summary.innerHTML=order.filter(status=>data.counts[status]).map(status=>`<span class="compat-count docs-${status}">${data.counts[status]||0} ${label[status]}</span>`).join('')+`<span class="compat-count">${rows.length} upstream DSPy ${esc(data.dspy)} docs code rows</span>`;
+  const counts={covered:0,explained:0,uncovered:0};
+  for(const r of rows)counts[bucket(r.coverage_status)]++;
+  summary.innerHTML=[['covered','native'],['explained','partial'],['uncovered','missing']].map(([b,cls])=>`<button type="button" class="compat-count ${cls}" data-jump="${b}" title="Filter to ${b}">${counts[b]} ${b}</button>`).join('')+`<span class="compat-count total">${rows.length} upstream DSPy ${esc(data.dspy)} docs examples</span>`;
+  summary.addEventListener('click',event=>{
+    const chip=event.target.closest('[data-jump]');
+    if(!chip)return;
+    filter.value=chip.dataset.jump;
+    sectionFilter.value='all';
+    render();
+  });
+  // sync the filter select to buckets
+  filter.innerHTML='<option value="all">all</option><option value="covered">covered</option><option value="explained">explained</option><option value="uncovered">uncovered</option>';
+  const icon={covered:'✓',explained:'!',uncovered:'×'};
+  const badgeClass={covered:'native',explained:'partial',uncovered:'missing'};
   const fileLink=path=>`<a href="${repo}/blob/main/${encodeURIComponent(path).replaceAll('%2F','/')}">${esc(path)}</a>`;
   const detail=r=>{
     const coverage=r.coverage||{};
@@ -163,28 +180,25 @@ async function docsExamples(){
     if(coverage.example)links.push(`<span><strong>Example:</strong> ${fileLink(coverage.example)}</span>`);
     if(coverage.test)links.push(`<span><strong>Test:</strong> ${fileLink(coverage.test)}</span>`);
     links.push(`<a href="${r.upstream_url}">upstream DSPy doc</a>`);
-    links.push(`<a href="${repo}/blob/main/tools/docs_examples/inventory.py">inventory generator</a>`);
     const apis=r.apis?.length?`<p><strong>APIs:</strong> ${r.apis.map(a=>`<code>${esc(a)}</code>`).join(' ')}</p>`:'';
     const note=coverage.note?`<p><strong>Mapping:</strong> ${esc(coverage.note)}</p>`:'';
-    return `<p><strong>${esc(r.id)}</strong> — ${esc(r.reason)}</p>${note}<p><strong>Upstream shape:</strong> ${esc(r.language)} · ${r.lines} lines · sha256 <code>${esc(r.sha256.slice(0,16))}</code></p><p><strong>First line:</strong> <code>${esc(r.first_line||'(empty)')}</code></p>${apis}<div class="compat-links">${links.join('')}</div>`;
+    return `<p><strong>${esc(r.id)}</strong> — ${esc(r.reason)}</p><p><strong>Exact status:</strong> ${esc(exactLabel[r.coverage_status]||r.coverage_status)}</p>${note}<p><strong>Upstream shape:</strong> ${esc(r.language)} · ${r.lines} lines · sha256 <code>${esc(r.sha256.slice(0,16))}</code></p><p><strong>First line:</strong> <code>${esc(r.first_line||'(empty)')}</code></p>${apis}<div class="compat-links">${links.join('')}</div>`;
   };
   function render(){
     const q=search.value.trim().toLowerCase(),wanted=filter.value,wantedSection=sectionFilter.value;
-    const visible=rows.filter(r=>(wantedSection==='all'||r.path.split('/')[0]===wantedSection)&&(wanted==='all'||r.coverage_status===wanted)&&(!q||[r.id,r.path,r.first_line,r.reason,r.language,r.coverage_status,...(r.apis||[])].join(' ').toLowerCase().includes(q)));
-    if(!visible.length){body.innerHTML='<tr><td colspan="3" class="compat-empty">No matching docs examples.</td></tr>';return}
+    const visible=rows.filter(r=>(wantedSection==='all'||r.path.split('/')[0]===wantedSection)&&(wanted==='all'||bucket(r.coverage_status)===wanted)&&(!q||[r.id,r.path,r.first_line,r.reason,r.language,r.coverage_status,...(r.apis||[])].join(' ').toLowerCase().includes(q)));
+    if(!visible.length){body.innerHTML='<p class="compat-empty">No matching docs examples.</p>';return}
     let currentPath='',html='';
     visible.forEach((r,i)=>{
       if(r.path!==currentPath){
         currentPath=r.path;
         const shown=visible.filter(x=>x.path===currentPath).length,total=rows.filter(x=>x.path===currentPath).length;
-        html+=`<tr class="compat-group"><td colspan="3"><strong>${esc(currentPath)}</strong><span>${shown} of ${total} shown</span></td></tr>`;
+        html+=`<tr class="compat-group"><td colspan="2"><strong>${esc(currentPath)}</strong><span>${shown} of ${total} shown</span></td></tr>`;
       }
-      const status=r.coverage_status;
-      const coverage=r.coverage||{};
-      const target=coverage.example?fileLink(coverage.example):`<a href="${r.upstream_url}">upstream source</a>`;
-      html+=`<tr class="compat-row docs-row" data-status="${status}"><td class="compat-name"><code>${esc(r.id)}</code><span class="compat-category">${esc(r.language)} · ${r.lines} lines</span><small>${esc(r.first_line||'(empty)')}</small></td><td><button type="button" class="compat-badge docs-${status}" title="${esc(title[status]||status)}" aria-expanded="false" aria-controls="docs-detail-${i}"><span>${icon[status]||'?'}</span><span>${label[status]||status}</span></button></td><td class="compat-source">${target}</td></tr><tr class="compat-detail" id="docs-detail-${i}" hidden><td colspan="3">${detail(r)}</td></tr>`;
+      const b=bucket(r.coverage_status);
+      html+=`<tr class="compat-row docs-row" data-status="${b}"><td class="compat-name"><code>${esc(r.id)}</code></td><td><button type="button" class="compat-badge ${badgeClass[b]}" title="${esc(title[b])}" aria-expanded="false" aria-controls="docs-detail-${i}"><span>${icon[b]}</span><span>${b}</span></button></td></tr><tr class="compat-detail" id="docs-detail-${i}" hidden><td colspan="2">${detail(r)}</td></tr>`;
     });
-    body.innerHTML=html;
+    body.innerHTML=`<div class="table-wrap compat-table-wrap"><table class="compat-table docs-table"><thead><tr><th>upstream example</th><th>status</th></tr></thead><tbody>${html}</tbody></table></div>`;
   }
   body.addEventListener('click',event=>{
     const button=event.target.closest('.compat-badge');

@@ -975,9 +975,8 @@ button.compat-count:hover {
   max-height: 26rem;
 }
 
-.cat-body .compat-table th:nth-child(1) { width: 47%; }
-.cat-body .compat-table th:nth-child(2) { width: 29%; }
-.cat-body .compat-table th:nth-child(3) { width: 24%; }
+.cat-body .compat-table th:nth-child(1) { width: 68%; }
+.cat-body .compat-table th:nth-child(2) { width: 32%; }
 
 .improvement-box {
   border: 1px solid #d69e00;
