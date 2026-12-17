@@ -22,6 +22,16 @@ async function compatibility(){
   const repo='https://github.com/SamuelLHuber/dszig';
   const data=await fetch('data/features.json').then(r=>r.ok?r.json():null).catch(()=>null);
   if(!data?.features){body.innerHTML='<tr><td colspan="3" class="compat-empty">Compatibility metadata unavailable.</td></tr>';return}
+  const panel=$('#compatibility');
+  // --- Always-visible legend -------------------------------------------------
+  const legend=document.createElement('div');
+  legend.className='compat-legend';
+  legend.innerHTML=`<p class="compat-legend-title">How to read this matrix</p>
+    <div class="compat-legend-row"><span class="compat-chip native">compatible</span><span>Works like DSPy — proven against real DSPy 3.5.0 output, not just type-checked.</span></div>
+    <div class="compat-legend-row"><span class="compat-chip partial">partial</span><span>Works, but with documented limits — open the row to see exactly what differs before you rely on it.</span></div>
+    <div class="compat-legend-row"><span class="compat-chip missing">missing</span><span>Not available in DSZig.</span></div>
+    <div class="compat-legend-row"><span class="compat-chip improved">improved *</span><span>Better than DSPy itself — open the row for what changes in the API, what the benefit is, and the proof.</span></div>`;
+  summary.before(legend);
   const categories=data.categories?.length?data.categories:[...new Set(data.features.map(r=>r.category).filter(Boolean))];
   for(const category of categories){
     const option=document.createElement('option');
@@ -29,13 +39,18 @@ async function compatibility(){
     option.textContent=category;
     categoryFilter.appendChild(option);
   }
-  const priority=['Predict','ChainOfThought','ReAct','LM','Signature','InputField','OutputField','ChatAdapter','JSONAdapter','XMLAdapter','Evaluate','BootstrapFewShot','COPRO','MIPROv2','GEPA','SIMBA','Ensemble','Refine','BestOfN','Parallel','Module','Example','Prediction','Image','Audio','File'];
-  const rank=new Map(priority.map((name,index)=>[name,index]));
-  const categoryRank=new Map(categories.map((category,index)=>[category,index]));
-  const rows=[...data.features].sort((a,b)=>(categoryRank.get(a.category)??categories.length)-(categoryRank.get(b.category)??categories.length)||(rank.get(a.name)??priority.length)-(rank.get(b.name)??priority.length)||a.name.localeCompare(b.name));
-  const totals=rows.reduce((counts,r)=>({...counts,[r.category]:(counts[r.category]||0)+1}),{});
+  const rows=data.features;
+  for(const r of rows)r.dszig=Array.isArray(r.dszig)?r.dszig:(r.dszig?[r.dszig]:[]);
   const improvedCount=data.counts.improved??rows.filter(r=>r.improvement).length;
-  summary.innerHTML=[['native','compatible'],['partial','partial'],['missing','missing']].map(([status,label])=>`<span class="compat-count ${status}">${data.counts[status]||0} ${label}</span>`).join('')+`<span class="compat-count improved">${improvedCount} improved *</span><span class="compat-count">${rows.length} tracked DSPy ${esc(data.dspy)} API names</span>`;
+  summary.innerHTML=[['native','compatible'],['partial','partial'],['missing','missing']].map(([status,label])=>`<button type="button" class="compat-count ${status}" data-jump="${status}" title="Filter to ${label}">${data.counts[status]||0} ${label}</button>`).join('')+`<button type="button" class="compat-count improved" data-jump="improved" title="Filter to improvements">${improvedCount} improved *</button><span class="compat-count total">${rows.length} tracked DSPy ${esc(data.dspy)} API names</span>`;
+  summary.addEventListener('click',event=>{
+    const chip=event.target.closest('[data-jump]');
+    if(!chip)return;
+    filter.value=chip.dataset.jump==='improved'?'improved':chip.dataset.jump;
+    categoryFilter.value='all';
+    render();
+    panel.scrollIntoView({behavior:'smooth',block:'start'});
+  });
   const sourceLink=file=>`<a href="${repo}/blob/main/src/${encodeURIComponent(file)}">${esc(file)}</a>`;
   const qualifiedName=r=>`dspy.${esc(r.name).replaceAll('.','.<wbr>')}`;
   const primary=r=>r.dszig.length?sourceLink(r.dszig[0]):`<a href="${repo}#feature-map">README status</a>`;
@@ -48,38 +63,62 @@ async function compatibility(){
     const evidence=r.checks||'No committed DSPy oracle yet.';
     const name=`<strong>dspy.${esc(r.name)}</strong>`;
     const paragraphs={
-      native:`<p>${name} — Compatible within the verified interface.</p><p><strong>Evidence:</strong> ${esc(evidence)}</p>`,
-      partial:`<p>${name} — Partial compatibility.</p><p><strong>Watch out:</strong> ${esc(r.warning||'The implemented surface is narrower than DSPy; inspect the linked tracking metadata before relying on it.')}</p><p><strong>Evidence:</strong> ${esc(evidence)}</p>`,
+      native:`<p>${name} — Compatible within the verified interface.</p><p><strong>Proof:</strong> ${esc(evidence)}</p>`,
+      partial:`<p>${name} — Partial compatibility.</p><p><strong>Watch out:</strong> ${esc(r.warning||'The implemented surface is narrower than DSPy; inspect the linked tracking metadata before relying on it.')}</p><p><strong>Proof:</strong> ${esc(evidence)}</p>`,
       missing:`<p>${name} — Not implemented yet.</p>`
     }[r.status];
-    const improvement=r.improvement?`<p><strong>Improved over DSPy:</strong> ${esc(r.improvement.benefit)}</p><p><strong>API/use difference:</strong> ${esc(r.improvement.api)}</p><p><strong>Improvement evidence:</strong> ${esc(r.improvement.evidence)}</p>`:'';
+    const improvement=r.improvement?`<div class="improvement-box"><p class="improvement-title"><span class="improved-mark" aria-hidden="true">*</span> Improved over DSPy</p><p><strong>What is better:</strong> ${esc(r.improvement.benefit)}</p><p><strong>What changes for you:</strong> ${esc(r.improvement.api)}</p><p><strong>Proof:</strong> ${esc(r.improvement.evidence)}</p></div>`:'';
     const files=r.dszig.length?`<span><strong>Implementation:</strong> ${r.dszig.map(sourceLink).join(' ')}</span>`:'';
     return `${paragraphs}${improvement}<div class="compat-links">${files}<a href="${repo}/blob/main/tools/dspy_reference/features.json">tracking metadata</a><a href="${repo}#feature-map">README feature map</a><a href="${repo}#compatibility-limits">compatibility limits</a>${r.upstream?`<span class="note">upstream: <code>${esc(r.upstream)}</code></span>`:''}</div>`;
   };
+  // Per-category grouping data
+  const byCategory=new Map(categories.map(c=>[c,rows.filter(r=>r.category===c)]));
+  const priority=['Predict','ChainOfThought','ReAct','LM','Signature','InputField','OutputField','ChatAdapter','JSONAdapter','XMLAdapter','Evaluate','BootstrapFewShot','COPRO','MIPROv2','GEPA','SIMBA','Ensemble','Refine','BestOfN','Parallel','Module','Example','Prediction','Image','Audio','File'];
+  const rank=new Map(priority.map((name,index)=>[name,index]));
+  for(const list of byCategory.values())list.sort((a,b)=>(rank.get(a.name)??priority.length)-(rank.get(b.name)??priority.length)||a.name.localeCompare(b.name));
+  const openState=new Map();
+  const icon={native:'✓',partial:'!',missing:'×'};
+  const label={native:'compatible',partial:'partial',missing:'missing'};
+  const rowHtml=(r,i)=>{
+    const improvedMark=r.improvement?`<span class="improved-mark" title="Verified improvement over DSPy — select the status for details" aria-label="verified improvement over DSPy">*</span>`:'';
+    return `<tr class="compat-row" id="row-${esc(r.name.replace(/[^A-Za-z0-9]+/g,'-'))}" data-status="${r.status}"><td class="compat-name"><code>${qualifiedName(r)}</code>${improvedMark}<small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false"><span>${icon[r.status]}</span><span>${label[r.status]}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" hidden><td colspan="3">${detail(r)}</td></tr>`;
+  };
+  function barHtml(list){
+    const n=list.filter(r=>r.status==='native').length,p=list.filter(r=>r.status==='partial').length,m=list.filter(r=>r.status==='missing').length,t=list.length||1;
+    const imp=list.filter(r=>r.improvement).length;
+    return `<span class="cat-bar" aria-hidden="true"><span class="cat-bar-native" style="width:${n/t*100}%"></span><span class="cat-bar-partial" style="width:${p/t*100}%"></span><span class="cat-bar-missing" style="width:${m/t*100}%"></span></span><span class="cat-counts">${n} compatible${p?` · ${p} partial`:''}${m?` · ${m} missing`:''}${imp?` · ${imp} *`:''}</span>`;
+  }
   function render(){
     const q=search.value.trim().toLowerCase(),wanted=filter.value,wantedCategory=categoryFilter.value;
-    const visible=rows.filter(r=>(wantedCategory==='all'||r.category===wantedCategory)&&(wanted==='all'||(wanted==='improved'?r.improvement:r.status===wanted))&&(!q||[`dspy.${r.name}`,r.name,r.category,r.status,r.upstream,r.checks,r.warning,r.improvement?.api,r.improvement?.benefit,r.improvement?.evidence,...r.dszig].join(' ').toLowerCase().includes(q)));
-    if(!visible.length){
-      const emptyCategory=wantedCategory!=='all'&&!rows.some(r=>r.category===wantedCategory);
-      const message=emptyCategory?`No tracked rows currently exist in ${wantedCategory}.`:'No matching features.';
-      body.innerHTML=`<tr><td colspan="3" class="compat-empty">${esc(message)}</td></tr>`;
+    const filtering=q!==''||wanted!=='all'||wantedCategory!=='all';
+    const matches=r=>(wantedCategory==='all'||r.category===wantedCategory)&&(wanted==='all'||(wanted==='improved'?r.improvement:r.status===wanted))&&(!q||[`dspy.${r.name}`,r.name,r.category,r.status,r.upstream,r.checks,r.warning,r.improvement?.api,r.improvement?.benefit,r.improvement?.evidence,...r.dszig].join(' ').toLowerCase().includes(q));
+    let totalShown=0;
+    let html='';
+    for(const [category,list] of byCategory){
+      const visible=list.filter(matches);
+      if(!visible.length)continue;
+      totalShown+=visible.length;
+      const open=filtering||openState.get(category)!==false;
+      html+=`<section class="compat-cat" data-category="${esc(category)}"><button type="button" class="cat-header" aria-expanded="${open}"><span class="cat-caret">${open?'▾':'▸'}</span><strong>${esc(category)}</strong>${barHtml(list)}</button><div class="cat-body" ${open?'':'hidden'}><div class="table-wrap compat-table-wrap"><table class="compat-table"><thead><tr><th>feature</th><th>status</th><th>inspect</th></tr></thead><tbody>${visible.map(rowHtml).join('')}</tbody></table></div></div></section>`;
+    }
+    if(!totalShown){html='<p class="compat-empty">No matching features.</p>'}
+    body.innerHTML=html;
+    const counter=$('#compatResultCount');
+    if(counter)counter.textContent=filtering?`${totalShown} of ${rows.length} shown`:'';
+  }
+  // events (delegated on the container)
+  body.addEventListener('click',event=>{
+    const header=event.target.closest('.cat-header');
+    if(header){
+      const cat=header.closest('.compat-cat');
+      const bodyEl=cat.querySelector('.cat-body');
+      const open=bodyEl.hidden;
+      bodyEl.hidden=!open;
+      openState.set(cat.dataset.category,open);
+      header.setAttribute('aria-expanded',String(open));
+      header.querySelector('.cat-caret').textContent=open?'▾':'▸';
       return;
     }
-    const visibleTotals=visible.reduce((counts,r)=>({...counts,[r.category]:(counts[r.category]||0)+1}),{});
-    let currentCategory='',html='';
-    visible.forEach((r,i)=>{
-      if(r.category!==currentCategory){
-        currentCategory=r.category;
-        html+=`<tr class="compat-group"><td colspan="3"><strong>${esc(currentCategory)}</strong><span>${visibleTotals[currentCategory]} of ${totals[currentCategory]||0} shown</span></td></tr>`;
-      }
-      const icon={native:'✓',partial:'!',missing:'×'}[r.status];
-      const label={native:'compatible',partial:'partial',missing:'missing'}[r.status];
-      const improvedMark=r.improvement?`<span class="improved-mark" title="Verified improvement over DSPy — select the status for the API difference, benefit and evidence" aria-label="verified improvement over DSPy">*</span>`:'';
-      html+=`<tr class="compat-row" data-status="${r.status}"><td class="compat-name"><code>${qualifiedName(r)}</code>${improvedMark}<span class="compat-category">${esc(r.category)}</span><small>${esc(r.upstream||'no upstream source path')}</small></td><td><button type="button" class="compat-badge ${r.status}" title="${esc(title(r))}" aria-expanded="false" aria-controls="compat-detail-${i}"><span>${icon}</span><span>${label}</span></button></td><td class="compat-source">${primary(r)}</td></tr><tr class="compat-detail" id="compat-detail-${i}" hidden><td colspan="3">${detail(r)}</td></tr>`;
-    });
-    body.innerHTML=html;
-  }
-  body.addEventListener('click',event=>{
     const button=event.target.closest('.compat-badge');
     if(!button)return;
     const detail=button.closest('tr')?.nextElementSibling;
@@ -91,7 +130,7 @@ async function compatibility(){
   search.addEventListener('input',render);
   filter.addEventListener('change',render);
   categoryFilter.addEventListener('change',render);
-  render();
+  try { render(); } catch(e) { body.innerHTML = '<p class="compat-empty">render error: '+esc(e.message)+' @ '+esc((e.stack||'').split('\n')[1]||'')+'</p>'; }
 }
 compatibility();
 
