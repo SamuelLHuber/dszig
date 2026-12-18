@@ -4,54 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DSZig — DSPy, but Zig</title>
-<meta name="description" content="DSZig benchmark gym, release conformance, multimodal stress results, and reproduction commands.">
+<meta name="description" content="DSPy 3.5.0 reimplemented in Zig: fast, predictable, no Python runtime. Compatibility proof, benchmarks, and release conformance.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./style.css?v=4">
+<link rel="stylesheet" href="./style.css?v=5">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
 <header class="hero">
-  <nav><strong>dszig.</strong><span>DSPy 3.5.0 compatibility / Zig speed</span><a href="./evals.html">Evals</a><a href="https://github.com/SamuelLHuber/dszig">GitHub</a></nav>
+  <nav><strong>dszig.</strong><span>DSPy for Zig — no Python required</span><a href="./evals.html">Evals</a><a href="https://github.com/SamuelLHuber/dszig">GitHub</a></nav>
   <div class="hero-copy">
-    <p class="eyebrow">benchmark gym</p>
+    <p class="eyebrow">DSPy, reimplemented in Zig</p>
     <h1>dszig.</h1>
-    <p class="tagline">DSPy, but Zig.<br>Less noise. More proof.</p>
-    <p class="plain">If you are not using Zig, use <a href="https://dspy.ai/">DSPy</a>. If you are using Zig, you may enjoy this.</p>
-    <a class="jump" href="#numbers" aria-label="jump to performance numbers">↓</a>
+    <p class="tagline">Fast. Predictable.<br>No Python.</p>
+    <p class="plain">The DSPy programming model — signatures, modules, optimizers — as a zero-dependency Zig library. Compile-time checked, exactly compatible where it matters, and hundreds of times less framework overhead. If you are not using Zig, use <a href="https://dspy.ai/">DSPy</a>.</p>
+    <a class="jump" href="#why" aria-label="jump to why dszig">↓</a>
   </div>
 </header>
 
 <main>
-<section id="numbers" class="panel wide">
-  <div class="section-title"><p class="eyebrow">performance</p><h2>Multimodal stress gym</h2></div>
-  <p class="lead">What DSZig controls — serialization, parsing, transfer, memory — measured against a local server with model latency removed.</p>
-  <div class="controls">
-    <label>Size <select id="sizeSelect"><option>small</option><option>large</option><option>huge</option></select></label>
-    <label>Pipeline <select id="modeSelect"><option>vision</option><option>document</option><option>mixed</option></select></label>
-  </div>
-  <div class="metric-grid" id="headlineMetrics"></div>
-  <div id="dspyCompare" class="note"></div>
-  <details class="details"><summary>Throughput and memory curves</summary><div class="chart-grid">
-    <article><h3>Throughput</h3><canvas class="chart" id="throughputChart"></canvas><p>calls per second by simultaneous request count</p></article>
-    <article><h3>Memory</h3><canvas class="chart" id="memoryChart"></canvas><p>peak requested heap per measured wave</p></article>
-  </div></details>
-  <details class="details"><summary>Raw measured data</summary><pre id="rawData">loading…</pre></details>
-</section>
-
-<section class="panel">
-  <div class="section-title"><p class="eyebrow">reference point</p><h2>DSZig versus Python DSPy</h2></div>
+<section class="panel" id="why">
+  <div class="section-title"><p class="eyebrow">why</p><h2>What you get</h2></div>
   <div class="comparison">
-    <div><strong id="speedup">625×</strong><span>less framework time on the DSPy 3.5.0 replay suite</span></div>
+    <div><strong id="speedup">625×</strong><span>less framework time than Python DSPy on the same recorded workload</span></div>
     <div><strong>4.37×</strong><span>less heap memory</span></div>
     <div><strong>6.75×</strong><span>lower process RSS</span></div>
-    <div><strong>945/945</strong><span>DSZig tests passing in the optimization PR</span></div>
+    <div><strong>0</strong><span>runtime dependencies — one static binary, no interpreter, no GC</span></div>
   </div>
-  <p class="note">Measured in <a href="https://github.com/SamuelLHuber/dszig/pull/14">PR #14</a>: 687 recorded DSPy 3.5.0 calls, exact transcript replay, plus live-model transcript parity checks. Framework time excludes network/model latency.</p>
+  <p class="note">Measured in <a href="https://github.com/SamuelLHuber/dszig/pull/14">PR #14</a>: 687 recorded DSPy 3.5.0 calls replayed exactly, plus live-model transcript parity checks. Framework time excludes network and model latency.</p>
   <div id="wireReference" class="note"></div>
 </section>
 
+<section class="panel">
+  <div class="section-title"><p class="eyebrow">start</p><h2>Use it in two commands</h2></div>
+  <pre class="code">zig build examples
+./zig-out/bin/bootstrap</pre>
+  <p>Then inspect <code>examples/</code> — replay, RAG, parallel execution, optimizer examples. Concepts match the <a href="https://dspy.ai/">DSPy documentation</a>, exposed as Zig types.</p>
+</section>
+
 <section class="panel compatibility-panel" id="compatibility">
-  <div class="section-title"><p class="eyebrow">compatibility</p><h2>DSPy feature map</h2></div>
+  <div class="section-title"><p class="eyebrow">compatibility</p><h2>Can you use it? The feature map</h2></div>
   <p class="lead">Every DSPy 3.5.0 API name. Green means it works and is proven against real DSPy output; amber means it works with documented limits — open the row before you rely on it; red means not available. A star means better than DSPy itself — open the row for what changes and why.</p>
   <div id="compatSummary" class="compat-summary"></div>
   <div class="compat-controls">
@@ -64,7 +55,7 @@
 </section>
 
 <section class="panel wide docs-examples-panel" id="docs-examples">
-  <div class="section-title"><p class="eyebrow">docs parity</p><h2>DSPy example map</h2></div>
+  <div class="section-title"><p class="eyebrow">docs parity</p><h2>Every DSPy docs example, tracked</h2></div>
   <p class="lead">Every code example in the DSPy 3.5.0 docs, one row each. Green means it runs in DSZig with proof; amber means there is a reason it is not a gap — open the row to read it; red means real missing work.</p>
   <div id="docsSummary" class="compat-summary"></div>
   <div class="compat-controls">
@@ -75,30 +66,34 @@
   <div id="docsRows" class="compat-sections">loading…</div>
 </section>
 
-<section class="panel wide">
-  <div class="section-title"><p class="eyebrow">releases</p><h2>Release performance and conformance</h2></div>
-  <p class="lead">The current release, its verification posture, and its measured performance. Earlier releases fold open below.</p>
-  <div class="release-layout"><div id="releaseList" class="release-list"></div><article id="releaseDetail" class="release-detail"></article></div>
-</section>
-
-<section class="panel">
-  <div class="section-title"><p class="eyebrow">reproduce</p><h2>Run the gym</h2></div>
-  <pre class="code">git clone https://github.com/SamuelLHuber/dszig
+<section id="numbers" class="panel wide">
+  <div class="section-title"><p class="eyebrow">performance</p><h2>Measured performance</h2></div>
+  <p class="lead">What DSZig controls — serialization, parsing, transfer, memory — measured against a local server with model latency removed.</p>
+  <div class="controls">
+    <label>Size <select id="sizeSelect"><option>small</option><option>large</option><option>huge</option></select></label>
+    <label>Pipeline <select id="modeSelect"><option>vision</option><option>document</option><option>mixed</option></select></label>
+  </div>
+  <div class="metric-grid" id="headlineMetrics"></div>
+  <div id="dspyCompare" class="note"></div>
+  <details class="details"><summary>Throughput and memory curves</summary><div class="chart-grid">
+    <article><h3>Throughput</h3><canvas class="chart" id="throughputChart"></canvas><p>calls per second by simultaneous request count</p></article>
+    <article><h3>Memory</h3><canvas class="chart" id="memoryChart"></canvas><p>peak requested heap per measured wave</p></article>
+  </div></details>
+  <details class="details"><summary>Raw measured data</summary><pre id="rawData">loading…</pre></details>
+  <details class="details"><summary>Measure it yourself</summary><pre class="code">git clone https://github.com/SamuelLHuber/dszig
 cd dszig
 zig build -Doptimize=ReleaseFast
 python3 tools/media_gym/generate_corpus.py --out tools/media_gym/corpus --include-huge
 python3 tools/media_gym/run_gym.py zig-out/bin/media_gym \
   tools/media_gym/corpus/manifest.tsv \
   --modes vision,document,mixed \
-  --sizes small --counts 1,5,10,20,30,40,50,100,200,1000 --reps 2</pre>
-  <details class="details"><summary>What the corpus contains and provider caveats</summary><p class="note">The generated corpus is deterministic and includes small/large/huge images, PDFs, text/Markdown/HTML/JSON documents, and WAV audio. Real providers may impose request, byte, rate, or concurrency limits. The gym uses Chat Completions for image-only calls and the OpenAI Responses dialect for document/audio-bearing calls because DSZig correctly rejects non-image media in the Chat Completions dialect.</p></details>
+  --sizes small --counts 1,5,10,20,30,40,50,100,200,1000 --reps 2</pre><p class="note">The generated corpus is deterministic and includes small/large/huge images, PDFs, documents, and WAV audio. Real providers may impose request, byte, rate, or concurrency limits.</p></details>
 </section>
 
-<section class="panel">
-  <div class="section-title"><p class="eyebrow">start</p><h2>Getting started</h2></div>
-  <pre class="code">zig build examples
-./zig-out/bin/bootstrap</pre>
-  <p>Then inspect <code>examples/</code> — replay, RAG, parallel execution, optimizer examples. Concepts match the <a href="https://dspy.ai/">DSPy documentation</a>, exposed as Zig types.</p>
+<section class="panel wide">
+  <div class="section-title"><p class="eyebrow">releases</p><h2>Release conformance</h2></div>
+  <p class="lead">The current release, its verification posture, and its measured performance. Earlier releases fold open below.</p>
+  <div class="release-layout"><div id="releaseList" class="release-list"></div><article id="releaseDetail" class="release-detail"></article></div>
 </section>
 
 <section class="panel wide cta">
@@ -108,6 +103,6 @@ python3 tools/media_gym/run_gym.py zig-out/bin/media_gym \
 </section>
 </main>
 <footer><p>DSZig is independent Zig infrastructure inspired by DSPy. Use DSPy when Zig is not your runtime.</p></footer>
-<script src="./site.js?v=4"></script>
+<script src="./site.js?v=5"></script>
 </body>
 </html>
