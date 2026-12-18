@@ -44,7 +44,9 @@
    "name": "Audio",
    "status": "native",
    "category": "Primitives",
-   "dszig": "yes \u2014 constructors, format validation, serialization, and file loading match DSPy 3.5.0 through a 27-case differential oracle covering positional data URIs, bytes, dict passthrough, copies, keyword construction, and error cases. format() validates base64 strictly (an improvement over DSPy, which defers failure to the provider).",
+   "dszig": [
+    "audio.zig"
+   ],
    "checks": "tools/dspy_reference/audio_oracle.py + tools/audio_consumer.zig: exact equality of constructor outcomes, format parts, repr, and str serialization across 27 cases, with negative control",
    "bench": [],
    "upstream": "adapters/types/audio.py",
@@ -107,7 +109,9 @@
    "name": "BetterTogether",
    "status": "native",
    "category": "Optimizers",
-   "dszig": "yes \u2014 multi-step optimizer composition matches DSPy 3.5.0 through a 4-scenario differential oracle: no-validation latest-wins, validation selecting the optimized or baseline candidate by exact score, two-step strategy prefixes, exact candidate ordering, and exact shuffled/sampled demo sequences through the seeded RNG (validating pyrandom parity end-to-end). ScriptedLM gained clone support so program copies can evaluate independently, resuming at the source response index like Python shared-object consumption.",
+   "dszig": [
+    "better_together.zig"
+   ],
    "checks": "tools/dspy_reference/better_together_oracle.py + tools/better_together_consumer.zig: exact equality of candidate strategies/scores/demo sequences and winner selection across 4 scripted-compile scenarios, with negative control",
    "bench": [],
    "upstream": "teleprompt/bettertogether.py",
@@ -1361,7 +1365,9 @@
    "name": "bootstrap_trace_data",
    "status": "native",
    "category": "Optimizers",
-   "dszig": "yes \u2014 end-to-end trace bootstrapping matches DSPy 3.5.0 through a 7-scenario differential oracle covering correct/incorrect metric scores, absent metric (no score key), float metric propagation, partial-parse FailedPrediction rows with format rewards, capture+raise interaction, uncaptured parse failures, and two-predictor trace ordering, with exact completion-consumption counts. The legacy capture_failed_parses flag is a no-op in both implementations.",
+   "dszig": [
+    "better_together.zig"
+   ],
    "checks": "tools/dspy_reference/bootstrap_trace_oracle.py + tools/bootstrap_trace_consumer.zig: exact equality of row projections (inputs, prediction fields or completion text, trace steps, scores, completion counts) across 7 scripted-LM scenarios, with negative control",
    "bench": [],
    "upstream": "teleprompt/bootstrap_trace.py",
