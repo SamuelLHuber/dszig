@@ -25,9 +25,9 @@
 <section class="panel" id="why">
   <div class="section-title"><p class="eyebrow">why</p><h2>What you get</h2></div>
   <div class="comparison">
-    <div><strong id="speedup">625×</strong><span>less time spent in framework code than Python DSPy — the model and network wait is identical for both, so this is the part you actually save</span></div>
-    <div><strong>4.37×</strong><span>less memory allocated by the program itself</span></div>
-    <div><strong>6.75×</strong><span>less total memory per running process — pack more workers on the same machine</span></div>
+    <div><strong id="speedup">625×</strong><span>less time added to each call than Python DSPy — the framework itself nearly disappears, so the model response is all you wait for</span></div>
+    <div><strong>4.37×</strong><span>less memory used doing the same work</span></div>
+    <div><strong>6.75×</strong><span>smaller processes — more workers fit on the same machine</span></div>
     <div><strong>0</strong><span>runtime dependencies — one static binary, no interpreter, no GC</span></div>
   </div>
   <p class="note">Measured in <a href="https://github.com/SamuelLHuber/dszig/pull/14">PR #14</a>: 687 real DSPy 3.5.0 calls replayed exactly, plus live-model transcript parity checks.</p>
