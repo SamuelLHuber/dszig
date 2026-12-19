@@ -3,6 +3,8 @@
 pub const runtime_value = @import("runtime_value.zig");
 pub const prompt_cache = @import("prompt_cache.zig");
 pub const CacheConfig = prompt_cache.CacheConfig;
+pub const pool = @import("pool.zig");
+pub const ArenaPool = pool.ArenaPool;
 pub const dataloader = @import("dataloader.zig");
 pub const DataLoader = dataloader.DataLoader;
 pub const mcp = @import("mcp.zig");

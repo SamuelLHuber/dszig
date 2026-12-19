@@ -821,12 +821,87 @@ fn wireBenchmark(arena: Allocator, gpa: Allocator, io: std.Io, base_url: []const
     try writeResults(out, "wire", results.items);
 }
 
+/// Serving proof: the same adapter workload once per repetition, allocated
+/// from a fresh page_allocator arena (cold: deinit returns pages to the OS,
+/// so every repetition pays first-touch faults) versus a lease from a
+/// statically sized `dszig.ArenaPool` (warm: slots are mapped once at
+/// startup and reused). Correctness digests must match across both modes.
+fn servingBenchmark(parent: Allocator, gpa: Allocator, io: std.Io, reps: usize, out: anytype) !void {
+    _ = gpa;
+    var results: std.ArrayList(CaseResult) = .empty;
+    var case = try makeAdapterCase(parent, .chat, 10, false);
+
+    const cold_seconds = try parent.alloc(f64, reps);
+    const cold_peaks = try parent.alloc(usize, reps);
+    const cold_counts = try parent.alloc(usize, reps);
+    const cold_bytes = try parent.alloc(usize, reps);
+    const pooled_seconds = try parent.alloc(f64, reps);
+    const pooled_peaks = try parent.alloc(usize, reps);
+    const pooled_counts = try parent.alloc(usize, reps);
+    const pooled_bytes = try parent.alloc(usize, reps);
+
+    var cold_meter: Meter = .{};
+    var cold_counting: Counting = .{ .child = std.heap.page_allocator, .meter = &cold_meter };
+    var pooled_meter: Meter = .{};
+    var pool = try dszig.ArenaPool.init(std.heap.page_allocator, 16 * 1024 * 1024, 4);
+    defer pool.deinit();
+
+    var expected: [32]u8 = undefined;
+    {
+        var warmup_arena: std.heap.ArenaAllocator = .init(cold_counting.allocator());
+        var measurement = Measurement.init(io, &cold_meter);
+        expected = try runAdapter(@ptrCast(&case), warmup_arena.allocator(), &measurement);
+        warmup_arena.deinit();
+    }
+    for (0..reps) |index| {
+        cold_meter.peak = cold_meter.live;
+        var arena_state: std.heap.ArenaAllocator = .init(cold_counting.allocator());
+        var measurement = Measurement.init(io, &cold_meter);
+        const digest = try runAdapter(@ptrCast(&case), arena_state.allocator(), &measurement);
+        cold_seconds[index] = measurement.seconds;
+        cold_peaks[index] = measurement.heap_peak_bytes;
+        cold_counts[index] = measurement.allocation_count;
+        cold_bytes[index] = measurement.allocation_bytes;
+        arena_state.deinit();
+        if (!std.mem.eql(u8, &expected, &digest)) return error.NonReproducibleDigest;
+    }
+    for (0..reps) |index| {
+        pooled_meter.peak = pooled_meter.live;
+        var lease = try pool.acquire(io);
+        var measurement = Measurement.init(io, &pooled_meter);
+        const digest = try runAdapter(@ptrCast(&case), lease.allocator(), &measurement);
+        pooled_seconds[index] = measurement.seconds;
+        pooled_peaks[index] = measurement.heap_peak_bytes;
+        pooled_counts[index] = measurement.allocation_count;
+        pooled_bytes[index] = measurement.allocation_bytes;
+        lease.release(io);
+        if (!std.mem.eql(u8, &expected, &digest)) return error.NonReproducibleDigest;
+    }
+    try results.append(parent, .{
+        .name = "chat_h10_fresh_arena",
+        .digest_hex = try hexDigest(parent, expected),
+        .seconds = cold_seconds,
+        .heap_peak_bytes = cold_peaks,
+        .allocation_counts = cold_counts,
+        .allocation_bytes = cold_bytes,
+    });
+    try results.append(parent, .{
+        .name = "chat_h10_pooled_lease",
+        .digest_hex = try hexDigest(parent, expected),
+        .seconds = pooled_seconds,
+        .heap_peak_bytes = pooled_peaks,
+        .allocation_counts = pooled_counts,
+        .allocation_bytes = pooled_bytes,
+    });
+    try writeResults(out, "serving", results.items);
+}
+
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
     if (args.len < 3) {
-        std.log.err("usage: perf_bench adapter|cache|json|parallel|persistence <reps> | perf_bench wire <base-url> <reps>", .{});
+        std.log.err("usage: perf_bench adapter|cache|json|parallel|persistence|serving <reps> | perf_bench wire <base-url> <reps>", .{});
         return error.InvalidArguments;
     }
     const reps_index: usize = if (std.mem.eql(u8, args[1], "wire")) 3 else 2;
@@ -845,6 +920,8 @@ pub fn main(init: std.process.Init) !void {
         try parallelBenchmark(arena, init.gpa, io, reps, out);
     } else if (std.mem.eql(u8, args[1], "persistence")) {
         try persistenceBenchmark(arena, init.gpa, io, reps, out);
+    } else if (std.mem.eql(u8, args[1], "serving")) {
+        try servingBenchmark(arena, init.gpa, io, reps, out);
     } else if (std.mem.eql(u8, args[1], "wire")) {
         if (args.len != 4) return error.InvalidArguments;
         try wireBenchmark(arena, init.gpa, io, args[2], reps, out);
