@@ -821,7 +821,6 @@ fn wireBenchmark(arena: Allocator, gpa: Allocator, io: std.Io, base_url: []const
     try writeResults(out, "wire", results.items);
 }
 
-
 /// Serving proof: the same adapter workload once per repetition, allocated
 /// from a fresh page_allocator arena (cold: deinit returns pages to the OS,
 /// so every repetition pays first-touch faults) versus a lease from a
