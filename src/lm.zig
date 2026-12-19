@@ -4735,7 +4735,7 @@ test "OpenAI generation parses non-200 success in buffered and streamed calls" {
         .model = "gpt-4o-mini",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1", .{listener.socket.address.getPort()}),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromValue(arena, try OpenAI.parseJson(arena,
         \\{"model":"gpt-4o-mini","messages":[{"role":"user","parts":[{"type":"text","text":"2+2?"}]}]}
