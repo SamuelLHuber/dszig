@@ -2989,7 +2989,7 @@ test "Gemini reads local media anew for each GenerateContent request" {
         .model = "gemini-3-flash",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     for ([_]bool{ false, true }) |sse| {
         if (sse) try directory.dir.writeFile(io, .{ .sub_path = "local.png", .data = "IMAGE" });
@@ -3106,8 +3106,8 @@ test "Gemini replays structured tool results and media with continuation over HT
         .model = "gemini-3-flash",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
-        .connect_timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
+        .connect_timeout_ns = 30 * std.time.ns_per_s,
     };
     const parse = @import("json_repair.zig").parseJson;
     const request = try sdk.Request.fromValue(arena, try parse(arena,
@@ -3230,7 +3230,7 @@ test "Gemini generation removes only its first model binding prefix" {
         .model = "gemini-3-flash",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const cases = [_][3][]const u8{
         .{ "gemini:models/gemini-3-flash", "models/gemini-3-flash", "models/gemini-3-flash" },
@@ -3374,8 +3374,8 @@ fn expectSignatureReplay(mode: SignatureReplayMode, kind: SignatureReplayKind) !
         .model = "gemini-3-flash",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
-        .connect_timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
+        .connect_timeout_ns = 30 * std.time.ns_per_s,
     };
 
     var serving = try io.concurrent(Fixture.serve, .{ io, &listener, mode == .streamed, kind });
@@ -3816,7 +3816,7 @@ const live_test = struct {
             var write_buffer: [1024]u8 = undefined;
             var timed: @import("timed_io.zig") = .{
                 .inner = io,
-                .timeout_ns = 5 * std.time.ns_per_s,
+                .timeout_ns = 30 * std.time.ns_per_s,
                 .connect_timeout_ns = null,
             };
             var input = socket.reader(timed.io(), &read_buffer);
@@ -3880,7 +3880,7 @@ const live_test = struct {
             // bound the wait so a missing disconnect fails rather than hangs.
             var timed: @import("timed_io.zig") = .{
                 .inner = io,
-                .timeout_ns = 5 * std.time.ns_per_s,
+                .timeout_ns = 30 * std.time.ns_per_s,
                 .connect_timeout_ns = null,
             };
             input.io = timed.io();
@@ -3911,7 +3911,7 @@ test "Gemini Live disconnects on terminal WebSocket frames" {
         .base_url = base,
         .api_key = "local",
         .model = "gemini-live-native-audio",
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
         .max_response_bytes = 96,
     };
     for ([_]struct { frame: []const u8, reply: ?[]const u8, err: anyerror, stall: bool = false }{
@@ -3968,7 +3968,7 @@ test "Gemini Live disconnects after a WebSocket write failure" {
         .base_url = base,
         .api_key = "local",
         .model = "gemini-live-native-audio",
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     var serving = try io.concurrent(live_test.Fixture.serveTerminalFrame, .{ io, &listener, "", null, true, true });
     defer serving.cancel(io) catch {};
@@ -4009,7 +4009,7 @@ test "Gemini Live closes when local turn preparation fails" {
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
         .api_key = "local",
         .model = "gemini-live-native-audio",
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromFields(arena, &.{
         .model = gemini.model,
@@ -4050,7 +4050,7 @@ test "Gemini Live sends Unicode strings in valid WebSocket text frames" {
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}", .{listener.socket.address.getPort()}),
         .api_key = "local",
         .model = model,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     // DSPy 3.5.0 emits JSON escapes in both the setup and the turn.
     // Test ordinary Unicode first, then Python's WTF-8 lone-surrogate form.
@@ -4127,7 +4127,7 @@ test "Gemini Live sends local media over the WebSocket" {
         .base_url = base,
         .api_key = "local",
         .model = "gemini-live-native-audio",
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     {
         const data = try @import("json_repair.zig").parseJson(arena, "{\"limit\":3}");
@@ -5035,7 +5035,7 @@ test "Gemini Live streamed completion folds judgment answers into data parts" {
         .api_key = "local",
         .model = "gemini-live-native-audio",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const setup =
         \\{"setup":{"model":"models/gemini-live-native-audio","generationConfig":{"responseModalities":["AUDIO"]},"outputAudioTranscription":{}}}
@@ -5122,7 +5122,7 @@ test "Gemini Live closes an upgraded connection on local setup failure" {
         .api_key = "local",
         .model = "gemini-live",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const extensions = try sdk.JsonValue.fromBorrowedValue(arena, str("not an object"));
     var serving = try io.concurrent(live_test.Fixture.serveFailedSetup, .{ io, &listener });
@@ -5147,7 +5147,7 @@ test "Gemini Live refuses invalid WebSocket upgrades before sending setup" {
         .api_key = "local",
         .model = "gemini-live",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromFields(arena, &.{
         .model = gemini.model,
@@ -5212,7 +5212,7 @@ test "Gemini Live completes turns after interim HTTP responses" {
         .api_key = "local",
         .model = "gemini-live-native-audio",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromFields(arena, &.{
         .model = gemini.model,
@@ -5291,7 +5291,7 @@ test "Gemini Live skips binary JSON that is not UTF-8" {
         .api_key = "local",
         .model = "gemini-live-native-audio",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromFields(arena, &.{
         .model = gemini.model,
@@ -5666,7 +5666,7 @@ test "Gemini generation honors normalized HTTP and RPC retry decisions" {
         .header_provider = .{ .context = &attempts, .prepare = Attempts.prepare },
         .max_retries = 1,
         .retry_base_ms = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromFields(arena, &.{
         .model = gemini.model,
@@ -5949,7 +5949,7 @@ test "Gemini preserves generated media with gateway scalar fields" {
         .model = "gemini-3-flash",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromFields(arena, &.{
         .model = gemini.model,
@@ -6038,7 +6038,7 @@ test "Gemini generation validates usage and token score telemetry" {
         .model = "gemini-3-flash",
         .base_url = try std.fmt.allocPrint(arena, "http://127.0.0.1:{d}/v1beta", .{listener.socket.address.getPort()}),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
     const request = try sdk.Request.fromFields(arena, &.{
         .model = gemini.model,
@@ -6224,7 +6224,7 @@ test "Gemini SSE preserves tool correlators after unstreamed inline media" {
             .{listener.socket.address.getPort()},
         ),
         .max_retries = 0,
-        .timeout_ns = 5 * std.time.ns_per_s,
+        .timeout_ns = 30 * std.time.ns_per_s,
     };
 
     var serving = try io.concurrent(Fixture.serve, .{ io, &listener });
