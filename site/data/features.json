@@ -3,8 +3,8 @@
  "dspy": "3.5.0",
  "counts": {
   "native": 86,
-  "partial": 40,
-  "missing": 11,
+  "partial": 42,
+  "missing": 9,
   "improved": 31
  },
  "categories": [
@@ -430,11 +430,13 @@
   },
   {
    "name": "Flex",
-   "status": "missing",
+   "status": "partial",
    "category": "Modules",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "python_compat.zig"
+   ],
+   "checks": "python_compat/check.py, docs.py, blogs.py, public.py",
+   "warning": "Requires the optional Linux bundle. Supports JSON state and GEPA code edits. Custom Python objects need an explicit schema or sandbox serialization. Pickled programs and arbitrary host imports are outside this interface.",
    "upstream": "predict/flex/flex.py"
   },
   {
@@ -442,10 +444,11 @@
    "status": "partial",
    "category": "Optimizers",
    "dszig": [
-    "gepa.zig"
+    "gepa.zig",
+    "python_compat.zig"
    ],
-   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py",
-   "warning": "Reflective evolution, merge, seeding and native-pool rollouts are oracle-tested for supported record-style programs. Flex code components are unsupported; arbitrary dynamic Python metric/feedback objects and exact behavior outside the tested LM-output paths must be validated before use.",
+   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py, python_compat/check.py",
+   "warning": "Native GEPA covers record-style programs. Flex code edits require the optional Linux bundle, with serial evaluation, JSON callbacks and a restricted option set.",
    "upstream": "teleprompt/gepa/gepa.py",
    "improvement": {
     "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
@@ -956,11 +959,13 @@
   },
   {
    "name": "PythonInterpreter",
-   "status": "missing",
+   "status": "partial",
    "category": "Tools",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "python_compat.zig"
+   ],
+   "checks": "test-python, python_compat/limits.py, check.py",
+   "warning": "Requires the optional Linux bundle. A batch of steps shares one interpreter. Guest packages are fixed at build time and the host grants tools explicitly. Custom Deno commands and host filesystem or network grants are unavailable.",
    "upstream": "primitives/python_interpreter.py"
   },
   {
@@ -970,10 +975,11 @@
    "dszig": [
     "rlm.zig",
     "bounded_python.zig",
-    "bounded_python_rlm.zig"
+    "bounded_python_rlm.zig",
+    "python_compat.zig"
    ],
-   "checks": "native unit tests in rlm.zig/bounded_python*.zig; caller-supplied runtime or a narrow bounded Python profile, not a general Python interpreter; no committed DSPy oracle",
-   "warning": "CustomRLM supports a trusted caller-supplied runtime or a narrow bounded Python profile. It is not a general Python interpreter or sandbox, cannot import packages or DSPy inside the bounded guest, and does not execute arbitrary model code unless the supplied runtime does; callers remain responsible for runtime time and memory limits.",
+   "checks": "native bounded guest tests, python_compat/check.py, docs.py, cohort.py, public.py",
+   "warning": "The optional Linux bundle runs DSPy RLM with Pyodide, serialized inputs and host callbacks. CustomRLM uses the native bounded profile or a caller runtime. Arbitrary Python interpreter factories require a separate integration.",
    "upstream": "predict/rlm.py"
   },
   {

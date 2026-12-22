@@ -1,0 +1,114 @@
+"""Run the DSPy 3.5.0 API examples with deterministic inputs and model replies."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+
+import dspy
+from PIL import Image
+
+from check import action, chat, compare, drive
+
+
+def snippets(name, sha):
+    doc = Path(sys.argv[1]) / f"docs/docs/api/modules/{name}.md"
+    assert hashlib.sha256(doc.read_bytes()).hexdigest() == sha
+    return re.findall(r"```python\n(.*?)```", doc.read_text(), flags=re.S)
+
+
+def revenue(blocks):
+    steps = [action(block.strip()) for block in blocks if block.startswith("# Step ")]
+    assert len(steps) == 4
+    context = "Revenue in Q4: $5,000,000\nTotal revenue: $20,000,000"
+    spec = dict(kind="rlm", signature="context, query -> answer", sub_lm={},
+                inputs=[dict(context=context, query="What is the total revenue mentioned?")])
+    compare("docs/revenue", spec, [*steps[:3], "$20,000,000", steps[3]], dict(answer="$20,000,000"))
+    spec.update(acall=True, inputs=[dict(context=context, query="Summarize this")])
+    compare("docs/acall", spec, [action("SUBMIT(answer=context.splitlines()[-1])")],
+            dict(answer="Total revenue: $20,000,000"))
+    spec.update(acall=False, inputs=[dict(context="magic number 42", query="Find the magic number")])
+    result = compare("docs/trajectory", spec, [action("print(context)"), action("SUBMIT(answer='42')")],
+                     dict(answer="42"))
+    assert result["predictions"][0]["trajectory"][0]["code"] == "print(context)"
+
+
+def image(blocks):
+    photo = dspy.Image(Image.new("RGB", (900, 600), "blue"))
+    screen = dspy.Image(Image.new("RGB", (16, 16), "red"))
+    crop = dspy.Image(photo.to_pil().crop((600, 400, 900, 600)))
+
+    def take_screenshot() -> dspy.Image:
+        return screen
+
+    def reply(event, payload):
+        assert event == "tool" and payload == dict(name="take_screenshot", arguments={})
+        return screen.url
+
+    code = next(block for block in blocks if block.startswith("crop ="))
+    inputs = dict(photo=photo.url, question="What color is the screenshot?")
+    spec = dict(kind="rlm", signature="photo: dspy.Image, question -> answer, crop: dspy.Image",
+                inputs=[inputs], tools=[dict(name="take_screenshot", returns="image")])
+    result = compare("docs/image", spec, [action("import dspy\n" + code), "blue", chat(answer="red")],
+                     dict(answer="red"), direct_tools=[take_screenshot], callback=reply,
+                     direct_inputs=[dict(inputs, photo=photo)])
+    marker = result["predictions"][0]["crop"]
+    parts, _ = json.JSONDecoder().raw_decode(marker.removeprefix("<<CUSTOM-TYPE-START-IDENTIFIER>>"))
+    actual = dspy.Image("data:image/png;base64," + parts[0]["data"]).to_pil()
+    assert actual.size == (300, 200) and actual.tobytes() == crop.to_pil().tobytes()
+
+
+def tools(rlm, flex):
+    for name, kind, signature, row, code, expected, resource in [
+        ("fetch_metadata", "rlm", "documents, query -> answer", dict(documents="ID1", query="title"),
+         "SUBMIT(answer=fetch_metadata(documents))", dict(answer="Manual"), dict(database=Database())),
+        ("lookup_sku", "flex", "order: str -> total_cents: int", dict(order="ID1"),
+         "SUBMIT(total_cents=lookup_sku(order)['cents'])", dict(total_cents=800),
+         dict(catalog={"ID1": dict(cents=800)})),
+    ]:
+        block = next(block for block in rlm + flex if block.startswith(f"def {name}("))
+        exec(block.split("\n\n")[0], resource)
+        fn = resource[name]
+        args = {"doc_id" if kind == "rlm" else "code": dict(type="string")}
+        tool = dict(name=name, args=args, desc=fn.__doc__, returns="string" if kind == "rlm" else "object")
+        spec = dict(kind=kind, signature=signature, inputs=[row], tools=[tool])
+        compare("docs/" + name, spec, [action(code)], expected, direct_tools=[fn],
+                callback=lambda event, payload: fn(**payload["arguments"]))
+
+
+class Database:
+    def get_metadata(self, doc_id):
+        assert doc_id == "ID1"
+        return "Manual"
+
+
+def feedback(blocks):
+    # Exercise the exact metrics against the same correct and incorrect totals.
+    example = dict(invoice="2 widgets @ $3.50, shipping $1.00", total_cents=800)
+    signature = "invoice: str -> total_cents: int"
+    src = dspy.Flex(signature).module_src
+    for index, block in enumerate(b for b in blocks if "def metric(" in b):
+        scope = dict(dspy=dspy)
+        exec(block[block.index("LLM_CALL_PENALTY =" if index else "def metric("):].split("\n\nsolve =")[0], scope)
+
+        def reply(event, payload):
+            if event == "lm":
+                return chat(total_cents=800)
+            assert event == "metric"
+            kwargs = dict(program_trace=payload["program_trace"]) if index else {}
+            return scope["metric"](dspy.Example(**payload["gold"]), dspy.Prediction(**payload["prediction"]),
+                                   **kwargs).toDict()
+
+        config = dict(trainset=[example, dict(example, total_cents=801)], candidate=dict(self=src))
+        result = drive(dict(kind="flex", signature=signature, compile=config), reply)
+        scores = result["stats"]["scores"]
+        assert scores == [0.85 if index else 1.0, 0.0], scores
+        print("docs/metric", scores)
+
+
+if __name__ == "__main__":
+    rlm = snippets("RLM", "5e7f4a6c129409c86ceb203579390e669d3c56dd0c75326eacd600ac6b87b289")
+    flex = snippets("Flex", "53bab3441295270aa043ab384f78e314bff139f2763c36f6151f8ac0d74847b4")
+    for case, args in [(revenue, [rlm]), (image, [rlm]), (tools, [rlm, flex]), (feedback, [flex])]:
+        if len(sys.argv) == 2 or case.__name__ in sys.argv[2:]:
+            case(*args)

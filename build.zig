@@ -15,6 +15,39 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    if (b.option(bool, "python-compat", "Enable the optional Linux DSPy interpreter bundle") orelse false) {
+        const python = b.addModule("dszig_python", .{
+            .root_source_file = b.path("src/python_compat.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{.{ .name = "dszig", .module = dszig }},
+        });
+        const driver = b.addExecutable(.{
+            .name = "dszig-python",
+            .use_llvm = use_llvm,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("tools/python_compat.zig"),
+                .target = target,
+                .optimize = optimize,
+                .imports = &.{.{ .name = "dszig_python", .module = python }},
+            }),
+        });
+        const prefix: std.Build.LazyPath = .{ .relative = .{ .base = .install_prefix } };
+        const prepare = b.addSystemCommand(&.{ "uv", "run", "--managed-python", "--locked", "--no-build", "prepare.py" });
+        prepare.setCwd(b.path("python_compat"));
+        prepare.addDirectoryArg2(prefix, .{ .make_absolute = true });
+        const bundle = b.step("python-compat", "Prepare the pinned Python bundle and install its Zig driver");
+        bundle.dependOn(&prepare.step);
+        bundle.dependOn(&b.addInstallArtifact(driver, .{}).step);
+        b.getInstallStep().dependOn(bundle);
+        const tests = b.addRunArtifact(b.addTest(.{ .root_module = python, .use_llvm = use_llvm }));
+        // The independently staged Python bundle can change without a Zig rebuild.
+        tests.has_side_effects = true;
+        tests.setCwd(prefix);
+        tests.step.dependOn(bundle);
+        b.step("test-python", "Test Python compatibility through Zig").dependOn(&tests.step);
+    }
+
     const unit_tests = b.addTest(.{ .root_module = dszig, .use_llvm = use_llvm });
     const run_unit_tests = b.addRunArtifact(unit_tests);
 
