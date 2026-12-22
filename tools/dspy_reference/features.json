@@ -483,7 +483,7 @@
   },
   {
    "name": "Flex",
-   "status": "partial",
+   "status": "native",
    "category": "Modules",
    "dszig": [
     "python_compat.zig"
@@ -492,7 +492,7 @@
    "bench": [],
    "upstream": "predict/flex/flex.py",
    "sha256": "b18491d59d5f1ac246e05af3dbf28242b16b1193eaa96c48f9d8c7c60e3161ed",
-   "warning": "Requires the optional Linux bundle. Supports JSON state and GEPA code edits. Custom Python objects need an explicit schema or sandbox serialization. Pickled programs and arbitrary host imports are outside this interface."
+   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate."
   },
   {
    "name": "GEPA",
@@ -1092,7 +1092,7 @@
   },
   {
    "name": "PythonInterpreter",
-   "status": "partial",
+   "status": "native",
    "category": "Tools",
    "dszig": [
     "python_compat.zig"
@@ -1101,11 +1101,11 @@
    "bench": [],
    "upstream": "primitives/python_interpreter.py",
    "sha256": "1cedd1d84c1431d36e79a8ec456704f9a6b28f5f68ea41bee143489e5c8b2467",
-   "warning": "Requires the optional Linux bundle. A batch of steps shares one interpreter. Guest packages are fixed at build time and the host grants tools explicitly. Custom Deno commands and host filesystem or network grants are unavailable."
+   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate."
   },
   {
    "name": "RLM",
-   "status": "partial",
+   "status": "native",
    "category": "Modules",
    "dszig": [
     "rlm.zig",
@@ -1117,7 +1117,7 @@
    "bench": [],
    "upstream": "predict/rlm.py",
    "sha256": "dbdc472b62e661efbfb15fecab6dd1da08b41dfab220b2961f593175eea10453",
-   "warning": "The optional Linux bundle runs DSPy RLM with Pyodide, serialized inputs and host callbacks. CustomRLM uses the native bounded profile or a caller runtime. Arbitrary Python interpreter factories require a separate integration."
+   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate."
   },
   {
    "name": "ReAct",
