@@ -408,6 +408,54 @@ def advanced():
     print("configured model, reset, typed output passed", flush=True)
 
 
+def errors():
+    """Mediated LM errors must surface with the same type and retry count as real DSPy."""
+    from dspy.utils import exceptions
+
+    def real_outcome(name):
+        cls = getattr(exceptions, name)
+        calls = []
+
+        class FailEngine:
+            def complete(self, request):
+                calls.append(1)
+                raise cls("boom")
+
+        class AsyncFail:
+            async def complete(self, request):
+                raise cls("boom")
+
+        lm = dspy.BaseLM(model="openai/x", cache=False, num_retries=3, engine=FailEngine(), async_engine=AsyncFail())
+        with dspy.context(lm=lm, adapter=dspy.ChatAdapter()):
+            try:
+                dspy.Predict("question -> answer")(question="hi")
+                return None, len(calls)
+            except Exception as exc:
+                return type(exc).__name__, len(calls)
+
+    def bridge_outcome(name):
+        calls = []
+
+        def callback(event, payload):
+            calls.append(event)
+            return dict(error=name, message="boom")
+
+        spec = dict(kind="rlm", signature="question -> answer", max_iters=2,
+                    inputs=[dict(question="hi")], lm=dict(model="openai/x"))
+        drive(spec, callback, failure=name)
+        return name, len(calls)
+
+    for name in ("LMRateLimitError", "LMServerError", "LMUnexpectedError", "LMAuthError"):
+        real, bridge = real_outcome(name), bridge_outcome(name)
+        assert real == bridge, (name, real, bridge)
+        print("error parity", name, real, flush=True)
+    # An unknown error name must never masquerade as a DSPy error type.
+    spec = dict(kind="rlm", signature="question -> answer", max_iters=2,
+                inputs=[dict(question="hi")], lm=dict(model="openai/x"))
+    drive(spec, lambda *_: dict(error="RateLimitError", message="boom"), failure="LMUnexpectedError")
+    print("error mediation passed", flush=True)
+
+
 def optimizers():
     configurations = {
         "LabeledFewShot": dict(k=1),
@@ -487,6 +535,6 @@ def optimizers():
 
 if __name__ == "__main__":
     assert dspy.__version__ == "3.5.0"
-    for group in (examples, semantics, isolation, optimize, advanced, optimizers):
+    for group in (examples, semantics, isolation, optimize, advanced, errors, optimizers):
         if len(sys.argv) == 1 or group.__name__ in sys.argv:
             group()
