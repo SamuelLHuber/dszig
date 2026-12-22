@@ -84,7 +84,7 @@ async function compatibility(){
     const evidence=r.checks||'No committed DSPy oracle yet.';
     const name=`<strong>dspy.${esc(r.name)}</strong>`;
     const paragraphs={
-      native:`<p>${name} — Compatible within the verified interface.</p><p><strong>Proof:</strong> ${esc(evidence)}</p>`,
+      native:`<p>${name} — Compatible within the verified interface.</p>${r.warning?`<p><strong>Requirements:</strong> ${esc(r.warning)}</p>`:''}<p><strong>Proof:</strong> ${esc(evidence)}</p>`,
       partial:`<p>${name} — Partial compatibility.</p><p><strong>Watch out:</strong> ${esc(r.warning||'The implemented surface is narrower than DSPy; inspect the linked tracking metadata before relying on it.')}</p><p><strong>Proof:</strong> ${esc(evidence)}</p>`,
       missing:`<p>${name} — Not implemented yet.</p>`
     }[r.status];
