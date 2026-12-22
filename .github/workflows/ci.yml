@@ -36,6 +36,50 @@ jobs:
           zig build -Doptimize=${{ matrix.optimize }} --prefix "$RUNNER_TEMP/perf-install"
           DSZIG_PERF_OPTIMIZE=${{ matrix.optimize }} python3 tools/dspy_reference/perf_bench.py "$RUNNER_TEMP/perf-install/bin/perf_bench" 2 "$RUNNER_TEMP/perf.json" > "$RUNNER_TEMP/perf.md"
 
+  python-compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.13"
+      - run: .github/scripts/install-zig.sh
+      - run: zig build -Dpython-compat=true test-python --summary all
+      - run: uv run --locked --no-build limits.py
+        working-directory: python_compat
+      - run: uv run --locked --no-build check.py
+        working-directory: python_compat
+      - name: Fetch the DSPy 3.5.0 interpreter tests and examples
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: stanfordnlp/dspy
+          ref: 4e9db7a83e71e4c36315a2402ae7ffd0c6493404
+          path: dspy-350
+          persist-credentials: false
+          sparse-checkout: |
+            tests/primitives
+            docs/docs/api/modules
+            docs/docs/tutorials/dataframe_rlm/cohort_analysis
+      - name: Replay the upstream interpreter, API examples and cohort tutorial
+        working-directory: python_compat
+        run: |
+          uv run --locked --no-build --with pytest==9.2.0 interpreter.py ../dspy-350
+          uv run --locked --no-build docs.py ../dspy-350
+          uv run --locked --no-build --with pandas==2.3.3 --with pyarrow==22.0.0 --with faker==37.12.0 cohort.py ../dspy-350
+      - run: sha256sum --check --quiet SHA256SUMS
+        working-directory: zig-out/python-compat
+      - name: Package the verified driver and runtime
+        run: |
+          tar -C zig-out -czf dszig-python-linux-x86_64.tar.gz bin/dszig-python python-compat
+          sha256sum dszig-python-linux-x86_64.tar.gz > dszig-python-linux-x86_64.tar.gz.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dszig-python-linux-x86_64
+          path: dszig-python-linux-x86_64.tar.gz*
+          compression-level: 0
+          if-no-files-found: error
+
   devenv:
     name: devenv test (incl. DSPy 3.5.0 cross-check) / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

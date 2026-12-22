@@ -4,10 +4,9 @@ A native Zig port of selected [DSPy 3.5.0](https://github.com/stanfordnlp/dspy/r
 APIs, with **no Zig package dependencies**. Signatures are checked at compile time;
 allocators and execution context are explicit.
 
-**This is not a feature-complete or fully identical implementation of DSPy.** The
-cross-runtime gates cover the behaviors below, not every DSPy capability. In
-particular, the Python-executing RLM/Flex stack and full provider SDK coverage
-are not implemented. Native image, encoded audio, and document inputs and
+The [optional Linux Python bundle](#python-compatibility-bundle) runs DSPy 3.5.0
+RLM, Flex and optimizers with host callbacks. The compatibility matrix lists the
+tested behaviors and provider limitations. Native image, encoded audio, and document inputs and
 OpenAI streaming cover the paths described below, not general multimodal or
 streaming parity. See [Compatibility limits](#compatibility-limits).
 
@@ -4851,8 +4850,8 @@ The web compatibility matrix is generated from the same file with
 | `dspy.Example` (`primitives/example.py`) | partial | `predict.zig` | suite replay | Examples are record values with explicit input keys for training and evaluation. Python's dynamic dictionary/dot-access object model and complete helper/copy semantics are not reproduced. | – |
 | `dspy.File` (`adapters/types/file.py`) | native | `file.zig` | file_oracle.py | – | media peak: 4.0x lower than DSPy at 1-32 MiB |
 | `dspy.FinalOutput` (`primitives/code_interpreter.py`) | native | `rlm.zig` | runtime_apis_oracle.py (FinalOutput repr and recursive equality vs DSPy 3.5.0) | Typed `dszig.FinalOutput` wrapping `dszig.Value` with `eql`, `formatRepr`, and `asResult`; arbitrary Python object payloads are represented as JSON/runtime values. | – |
-| `dspy.Flex` (`predict/flex/flex.py`) | missing | – | – | – | – |
-| `dspy.GEPA` (`teleprompt/gepa/gepa.py`) | partial | `gepa.zig` | gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py | Reflective evolution, merge, seeding and native-pool rollouts are oracle-tested for supported record-style programs. Flex code components are unsupported; arbitrary dynamic Python metric/feedback objects and exact behavior outside the tested LM-output paths must be validated before use. | dates_gepa: 264 ms → 1.64 ms |
+| `dspy.Flex` (`predict/flex/flex.py`) | partial | `python_compat.zig` | python_compat/check.py, docs.py, blogs.py, public.py | Requires the optional Linux bundle. Supports JSON state and GEPA code edits. Custom Python objects need an explicit schema or sandbox serialization. Pickled programs and arbitrary host imports are outside this interface. | – |
+| `dspy.GEPA` (`teleprompt/gepa/gepa.py`) | partial | `gepa.zig`, `python_compat.zig` | gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py, python_compat/check.py | Native GEPA covers record-style programs. Flex code edits require the optional Linux bundle, with serial evaluation, JSON callbacks and a restricted option set. | dates_gepa: 264 ms → 1.64 ms |
 | `dspy.History` (`adapters/types/history.py`) | native | `history.zig` | react.json | – | – |
 | `dspy.Image` (`adapters/types/image.py`) | native | `image.zig`, `media_download.zig` | image_oracle.py (16 DSPy 3.5.0 cases: URLs, data URIs, legacy dicts, fromPath, invalid inputs), src/image.zig unit tests | Explicit constructors (`fromValue`, `fromString`, `fromUrl`, `fromPath`, `fromEncodedBytes`) without implicit network I/O or pixel decoding; callers provide an allocator and explicit `std.Io` for file or URL reads. File/byte constructors require a caller-chosen inclusive byte cap (unlike DSPy's unbounded read); a file growing past that cap or an undersized cap fails with `error.StreamTooLong`. | media peak: 4.0x lower than DSPy at 1-32 MiB |
 | `dspy.InferRules` (`teleprompt/infer_rules.py`) | native | `infer_rules.zig` | infer_rules_oracle.py | – | – |
@@ -4892,8 +4891,8 @@ The web compatibility matrix is generated from the same file with
 | `dspy.Predict` (`predict/predict.py`) | native | `predict.zig` | format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py | – | cases: 23 ms → 0.16 ms |
 | `dspy.Prediction` (`primitives/prediction.py`) | partial | `predict.zig` | suite replay | Predictions preserve typed/record fields, completion rows, usage and trace metadata needed by programs. They are not dynamic Python Example subclasses: Python operators, arbitrary attribute mutation, exact repr/copy semantics and completion object behavior are absent. | – |
 | `dspy.Provider` (`clients/provider.py`) | partial | `training.zig` | runtime_apis_oracle.py (Provider.default + Provider.openai flags, model matching, unsupported base finetune), src/training.zig unit tests | Native `Provider` vtable with `Provider.default` and `Provider.openai` (`finetunable=true`, `openai/` model matching, `finetune` dispatch to `TrainingJob`). Reinforcement learning (`reinforceable`), local server `launch`/`kill`, and non-OpenAI providers are unsupported. | – |
-| `dspy.PythonInterpreter` (`primitives/python_interpreter.py`) | missing | – | – | – | – |
-| `dspy.RLM` (`predict/rlm.py`) | partial | `rlm.zig`, `bounded_python.zig`, `bounded_python_rlm.zig` | native unit tests in rlm.zig/bounded_python*.zig; caller-supplied runtime or a narrow bounded Python profile, not a general Python interpreter; no committed DSPy oracle | CustomRLM supports a trusted caller-supplied runtime or a narrow bounded Python profile. It is not a general Python interpreter or sandbox, cannot import packages or DSPy inside the bounded guest, and does not execute arbitrary model code unless the supplied runtime does; callers remain responsible for runtime time and memory limits. | – |
+| `dspy.PythonInterpreter` (`primitives/python_interpreter.py`) | partial | `python_compat.zig` | test-python, python_compat/limits.py, check.py | Requires the optional Linux bundle. A batch of steps shares one interpreter. Guest packages are fixed at build time and the host grants tools explicitly. Custom Deno commands and host filesystem or network grants are unavailable. | – |
+| `dspy.RLM` (`predict/rlm.py`) | partial | `rlm.zig`, `bounded_python.zig`, `bounded_python_rlm.zig`, `python_compat.zig` | native bounded guest tests, python_compat/check.py, docs.py, cohort.py, public.py | The optional Linux bundle runs DSPy RLM with Pyodide, serialized inputs and host callbacks. CustomRLM uses the native bounded profile or a caller runtime. Arbitrary Python interpreter factories require a separate integration. | – |
 | `dspy.ReAct` (`predict/react.py`) | native | `react.zig`, `tool.zig` | react.json, refine_react_oracle.py, suite replay, module_fuzz.py | – | rag_react: 161 ms → 1.48 ms |
 | `dspy.ReActV2` (`predict/react_v2.py`) | partial | `react.zig`, `root.zig` | runtime_apis_oracle.py (ReActV2 availability and deprecated-alias behavior; warning emission is a documented mismatch), react.json, refine_react_oracle.py | Compile-time alias `pub const ReActV2 = ReAct` preserves the deprecated name's runtime behavior, but does not emit DSPy's Python `DeprecationWarning` and runtime type introspection sees the same Zig type rather than a distinct subclass. Use `ReAct` for new code. | – |
 | `dspy.Reasoning` (`adapters/types/reasoning.py`) | native | `reasoning.zig` | reasoning_identity_oracle.py | – | – |
@@ -5780,6 +5779,45 @@ identical exception types or fixture-specific generated model strings.
 Candidate clone invariants were checked separately. Eight additional lifecycle
 control cases exercised failure cleanup with synchronous resource tokens; those
 are not inference, actual worker-join or subprocess-isolation evidence.
+
+## Python compatibility bundle
+
+Use Zig 0.17.0 and uv 0.13.13 on Linux x86-64. The first build downloads a
+managed CPython 3.11.17, locked wheels, Deno 2.5.6 and Pyodide 0.29.4 assets.
+
+```sh
+zig build -Dpython-compat=true test-python --summary all
+(cd zig-out/python-compat && sha256sum --check --quiet SHA256SUMS)
+echo '{"kind":"interpreter","steps":[{"code":"import dspy, math"},{"code":"print(math.factorial(6))"}]}' |
+  zig-out/bin/dszig-python zig-out/python-compat
+```
+
+Ship the complete `python-compat` directory under the build prefix alongside
+the executable. Verify the manifest against a trusted build and mount the
+bundle read-only. A request gets a temporary home and a private Deno cache.
+Generated code runs in DSPy's Pyodide guest with imports from the bundled
+libraries, including NumPy, pandas, PyArrow, Pillow and sqlite3.
+
+Pass `.@"python-compat" = true` as a dependency option and import
+`dep.module("dszig_python")`.
+Create a `Client` with `io`, `bundle` and disjoint caller-owned `send` and
+`receive` buffers. Pass a `TextHost.host()` with a DSZig task LM and scratch
+space for text calls. Use `Host.reply` for custom model responses, tools,
+history, metrics and proposals. For example, given a client and a slice of
+`dszig.Value` records containing an invoice:
+
+```zig
+const result = try client.run(python.Flex{
+    .signature = "invoice: str -> total_cents: int",
+    .inputs = invoices,
+});
+```
+
+The result borrows the receive buffer. Copy the JSON `state` before reusing
+the client. Supply it on a later invocation to restore the program. Pass
+`compile` with an optimizer, examples and options to train it. The
+[runtime and replay guide](python_compat/README.md) describes the protocol,
+resource limits, tested workloads and unsupported Python hooks.
 
 ## Bounded model-generated Python
 
@@ -7070,8 +7108,9 @@ target. The bundled live smoke is not an application acceptance test.
   executes a limited Python profile in Zig. It is not PythonInterpreter/Pyodide/Deno,
   LocalInterpreter, InterpreterPool, or a complete Python environment.
   DSPy's RLM/Flex can import real DSPy inside the guest; DSZig's bounded guest
-  cannot import packages. Port compatible guest logic to the bounded profile,
-  or supply a separate runtime through `CustomRLM`.
+  cannot import packages. For package imports use the optional
+  [Python compatibility bundle](#python-compatibility-bundle), or supply
+  a separate runtime through `CustomRLM`.
   The separate Linux generated-Zig executor above compiles native programs and
   capability RPC; it does not claim arbitrary Python execution or full RLM/Flex
   behavior. A `History` loaded from tagged DSPy REPL JSON can replay recorded
