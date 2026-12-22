@@ -158,6 +158,249 @@ pub const Client = struct {
     }
 };
 
+/// Persistent warm worker: spawn once, serve many requests. The worker forks an
+/// isolated child per request, so sequential calls pay no python import cost and
+/// no state leaks. The worker ends itself after a per-request timeout (framing
+/// becomes unknowable); the next call respawns transparently. Only a request
+/// that never reached the worker is retried — one in flight is never duplicated.
+pub const Session = struct {
+    io: Io,
+    bundle: []const u8,
+    receive: []u8,
+    send: []u8,
+    host: ?Host = null,
+    timeout_seconds: u32 = 300,
+    memory_mib: u32 = 2048,
+    max_callbacks: u32 = 1024,
+    callbacks: []const cb.Callback = &.{},
+    parent_call_id: ?cb.CallId = null,
+    child: ?std.process.Child = null,
+
+    pub fn close(self: *Session) void {
+        const io = self.io;
+        if (self.child) |*child| {
+            if (child.stdin) |input| {
+                input.close(io);
+                child.stdin = null;
+            }
+            if (child.id) |pid| {
+                std.posix.kill(pid, .TERM) catch {};
+                _ = child.wait(io) catch child.kill(io);
+            }
+        }
+        self.child = null;
+    }
+
+    fn spawn(self: *Session) !void {
+        const io = self.io;
+        var python: [std.fs.max_path_bytes]u8 = undefined;
+        var supervisor: [std.fs.max_path_bytes]u8 = undefined;
+        var memory: [10]u8 = undefined;
+        var parent_pid: [11]u8 = undefined;
+        var empty = std.heap.FixedBufferAllocator.init(&.{});
+        const env = std.process.Environ.Map.init(empty.allocator());
+        // The supervisor deadline covers the whole warm lifetime; per-request
+        // deadlines are enforced inside the worker (see the timeout field the
+        // protocol carries in each request).
+        self.child = try std.process.spawn(io, .{
+            .argv = &.{
+                try std.fmt.bufPrint(&python, "{s}/bin/python3", .{self.bundle}),
+                "-I",
+                "-B",
+                try std.fmt.bufPrint(&supervisor, "{s}/run.py", .{self.bundle}),
+                "86400",
+                try std.fmt.bufPrint(&memory, "{d}", .{self.memory_mib}),
+                try std.fmt.bufPrint(&parent_pid, "{d}", .{std.os.linux.getpid()}),
+                "warm",
+            },
+            .environ_map = &env,
+            .stdin = .pipe,
+            .stdout = .pipe,
+            .stderr = .ignore,
+        });
+    }
+
+    /// Serve one JSON request over the warm worker. On worker death before the
+    /// request bytes were accepted the worker is respawned and retried once; a
+    /// request already in flight is never duplicated.
+    pub fn runJson(self: *Session, request: []const u8) !Result {
+        if (@import("builtin").os.tag != .linux) return error.UnsupportedPlatform;
+        try validate(request);
+        if (self.timeout_seconds == 0 or self.timeout_seconds > 86400 or
+            self.memory_mib < 128 or self.memory_mib > 65536) return error.InvalidLimits;
+        if (self.child == null) try self.spawn();
+        const io = self.io;
+        const input = self.child.?.stdin.?;
+        writeFrame(input, io, request) catch {
+            // The worker never accepted this request: safe to restart once.
+            self.close();
+            try self.spawn();
+            try writeFrame(self.child.?.stdin.?, io, request);
+        };
+        return self.converse();
+    }
+
+    fn converse(self: *Session) !Result {
+        const io = self.io;
+        const input = self.child.?.stdin.?;
+        var reader = self.child.?.stdout.?.readerStreaming(io, self.receive[0..@min(frame_max, self.receive.len)]);
+        var remaining = self.max_callbacks;
+        var candidate: ?cb.Call = null;
+        var evaluating = false;
+        defer if (candidate) |call| call.end(.{ .compile = .{ .failure = error.CompileFailed } });
+        while (true) {
+            const line = reader.interface.takeSentinel('\n') catch |err| switch (err) {
+                error.EndOfStream => {
+                    // Worker ended without answering: framing is lost with it.
+                    self.close();
+                    return error.MissingResponse;
+                },
+                else => return err,
+            };
+            const split = std.mem.indexOfScalar(u8, line, '\t') orelse return error.InvalidFrame;
+            const kind = line[0..split];
+            const data = line[split + 1 ..];
+            try validate(data);
+            const ok = std.mem.eql(u8, kind, "result");
+            if (ok or std.mem.eql(u8, kind, "error")) {
+                if (ok and evaluating) return error.InvalidFrame;
+                return if (ok) .{ .success = data } else .{ .failure = data };
+            }
+            if (std.mem.eql(u8, kind, "scores")) {
+                if (!evaluating) return error.InvalidFrame;
+                if (candidate) |call| call.end(.{ .compile = .{ .output = View.borrow([]const u8, &data) } });
+                candidate = null;
+                evaluating = false;
+                continue;
+            }
+            if (remaining == 0) return error.CallbackLimit;
+            remaining -= 1;
+            if (std.mem.eql(u8, kind, "candidate")) {
+                if (evaluating) return error.InvalidFrame;
+                evaluating = true;
+                var buf: [4096]u8 = undefined;
+                var scratch = std.heap.FixedBufferAllocator.init(&buf);
+                const batch = try std.json.parseFromSliceLeaky(struct { count: usize }, scratch.allocator(), data, .{ .ignore_unknown_fields = true });
+                const view = View.borrow([]const u8, &data);
+                candidate = cb.start(self.callbacks, &.{}, self.parent_call_id, .{ .compile = .{
+                    .instance = view,
+                    .student = view,
+                    .trainset = view,
+                    .trainset_len = batch.count,
+                    .name = "GEPA candidate",
+                    .class_name = "GEPA",
+                } });
+                continue;
+            }
+            const event = std.meta.stringToEnum(Event, kind) orelse return error.InvalidFrame;
+            const host = self.host orelse return error.MissingCallback;
+            var writer = Io.Writer.fixed(self.send);
+            const parent = if (candidate) |call| call.id else self.parent_call_id;
+            const evaluation = if (event == .metric) cb.start(self.callbacks, &.{}, parent, .{ .evaluate = .{ .instance = View.borrow([]const u8, &data) } }) else null;
+            errdefer if (evaluation) |call| call.end(.{ .evaluate = .{ .failure = error.CallbackFailed } });
+            try host.reply(host.ptr, event, data, &writer);
+            const response: []const u8 = writer.buffered();
+            try validate(response);
+            try writeFrame(input, io, response);
+            if (evaluation) |call| call.end(.{ .evaluate = .{ .output = View.borrow([]const u8, &response) } });
+        }
+    }
+};
+
+/// Statically sized pool of warm sessions: fixed at startup, never grows.
+/// The total memory budget is `sessions` x each session's `memory_mib`,
+/// enforced per worker by the supervisor. Exhaustion is explicit.
+pub const Pool = struct {
+    io: Io,
+    bundle: []const u8,
+    receive_size: usize,
+    send_size: usize,
+    memory_mib: u32,
+    max_callbacks: u32,
+    callbacks: []const cb.Callback,
+    host: ?Host,
+    sessions: []Session,
+    buffers: []u8,
+    busy: []bool,
+    mutex: std.Io.Mutex = .init,
+
+    /// `backing` must have room for `count` sessions, `count` busy flags and
+    /// `count * (receive_size + send_size)` buffer bytes; nothing is
+    /// allocated after init returns.
+    pub fn init(
+        backing: std.mem.Allocator,
+        io: Io,
+        bundle: []const u8,
+        count: usize,
+        receive_size: usize,
+        send_size: usize,
+        memory_mib: u32,
+        max_callbacks: u32,
+        callbacks: []const cb.Callback,
+        host: ?Host,
+    ) !Pool {
+        const sessions = try backing.alloc(Session, count);
+        const busy = try backing.alloc(bool, count);
+        const buffers = try backing.alloc(u8, count * (receive_size + send_size));
+        for (sessions, busy, 0..) |*session, *used, i| {
+            session.* = .{
+                .io = io,
+                .bundle = bundle,
+                .receive = buffers[i * (receive_size + send_size) ..][0..receive_size],
+                .send = buffers[i * (receive_size + send_size) + receive_size ..][0..send_size],
+                .host = host,
+                .memory_mib = memory_mib,
+                .max_callbacks = max_callbacks,
+                .callbacks = callbacks,
+            };
+            used.* = false;
+        }
+        return .{
+            .io = io,
+            .bundle = bundle,
+            .receive_size = receive_size,
+            .send_size = send_size,
+            .memory_mib = memory_mib,
+            .max_callbacks = max_callbacks,
+            .callbacks = callbacks,
+            .host = host,
+            .sessions = sessions,
+            .buffers = buffers,
+            .busy = busy,
+        };
+    }
+
+    /// First free session, or error.PoolExhausted: the pool never grows.
+    pub fn acquire(self: *Pool) error{PoolExhausted}!*Session {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        for (self.sessions, self.busy) |*session, *used| {
+            if (!used.*) {
+                used.* = true;
+                return session;
+            }
+        }
+        return error.PoolExhausted;
+    }
+
+    pub fn release(self: *Pool, session: *Session) void {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        for (self.sessions, self.busy) |*owned, *used| {
+            if (owned == session) {
+                used.* = false;
+                return;
+            }
+        }
+        unreachable;
+    }
+
+    /// Close every worker; call once at shutdown.
+    pub fn close(self: *Pool) void {
+        for (self.sessions) |*session| session.close();
+    }
+};
+
 fn finish(child: *std.process.Child, io: Io) !void {
     const term = try child.wait(io);
     if (term != .exited) return error.WorkerFailed;
@@ -383,6 +626,87 @@ test "typed Zig requests use DSZig models, bounded buffers and balanced callback
     try testing.expectError(error.StreamTooLong, client.run(RLM{ .signature = signature, .compile = config }));
     try testing.expectEqual(2, observer.starts);
     try testing.expectEqual(observer.starts, observer.ends);
+}
+
+test "warm Session serves sequential requests byte-identical to cold invocations" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+    const receive = try alloc.alloc(u8, 512 * 1024);
+    defer alloc.free(receive);
+    const send = try alloc.alloc(u8, 128 * 1024);
+    defer alloc.free(send);
+    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+
+    const Canned = struct {
+        fn reply(_: *anyopaque, event: Event, _: []const u8, writer: *Io.Writer) !void {
+            if (event != .lm) return error.MissingCallback;
+            try writer.writeAll("\"\\n\\n[[ ## answer ## ]]\\nhello\\n\\n[[ ## completed ## ]]\\n\\n\"");
+        }
+        fn host(self: *@This()) Host {
+            return .{ .ptr = self, .reply = reply };
+        }
+    };
+    var canned = Canned{};
+    const requests = [_][]const u8{
+        "{\"kind\":\"predict\",\"signature\":\"question -> answer\",\"inputs\":[{\"question\":\"hi\"}],\"lm\":{\"model\":\"openai/x\"}}",
+        "{\"kind\":\"interpreter\",\"steps\":[{\"code\":\"print(6*7)\"}]}",
+    };
+    var cold: [requests.len][]const u8 = undefined;
+    for (requests, 0..) |request, i| {
+        const client = Client{
+            .io = testing.io,
+            .bundle = "python-compat",
+            .receive = receive,
+            .send = send,
+            .host = canned.host(),
+        };
+        cold[i] = switch (try client.runJson(request)) {
+            .success => |data| try alloc.dupe(u8, data),
+            .failure => return error.UnexpectedFailure,
+        };
+    }
+    defer for (cold) |data| alloc.free(data);
+    var session = Session{
+        .io = testing.io,
+        .bundle = "python-compat",
+        .receive = receive,
+        .send = send,
+        .host = canned.host(),
+    };
+    defer session.close();
+    for (requests, 0..) |request, i| {
+        switch (try session.runJson(request)) {
+            .success => |data| try testing.expectEqualStrings(cold[i], data),
+            .failure => return error.UnexpectedFailure,
+        }
+    }
+}
+
+test "Pool hands out fixed sessions and reports exhaustion explicitly" {
+    const testing = std.testing;
+    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+    var backing = std.heap.ArenaAllocator.init(testing.allocator);
+    defer backing.deinit();
+    var pool = try Pool.init(
+        backing.allocator(),
+        testing.io,
+        "python-compat",
+        2,
+        4096,
+        4096,
+        256,
+        16,
+        &.{},
+        null,
+    );
+    defer pool.close();
+    const first = try pool.acquire();
+    const second = try pool.acquire();
+    try testing.expect(first != second);
+    try testing.expectError(error.PoolExhausted, pool.acquire());
+    pool.release(first);
+    const third = try pool.acquire();
+    try testing.expectEqual(first, third);
 }
 
 test "GEPA validation nests its metric under the candidate and returns the score" {
