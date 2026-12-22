@@ -251,10 +251,21 @@ def compile_program(program, config, reflection):
         allowed = {"seed", "max_metric_calls", "max_full_evals", "auto", "reflection_minibatch_size",
                    "candidate_selection_strategy", "skip_perfect_score", "add_format_failure_as_feedback",
                    "component_selector", "use_merge", "max_merge_invocations", "failure_score",
-                   "perfect_score", "track_best_outputs"}
+                   "perfect_score", "track_best_outputs", "warn_on_score_mismatch"}
         if options.keys() - allowed:
             raise ValueError("unsupported GEPA options")
+        proposer = None
+        if "instruction_proposer_src" in config:
+            # Custom proposers are pure Python over serializable GEPA state and the
+            # (already host-mediated) reflection LM, so they run inside the sandbox
+            # like Flex module sources — no host mediation needed.
+            namespace = {}
+            exec(compile(config["instruction_proposer_src"], "<instruction-proposer>", "exec"), namespace)
+            proposer = namespace.get("proposer")
+            if proposer is None:
+                raise ValueError("instruction_proposer_src must define `proposer`")
         optimizer = dspy.GEPA(metric=metric, reflection_lm=reflection, track_stats=True,
+                              instruction_proposer=proposer,
                               code_proposer=propose if config.get("code_proposer") else None,
                               num_threads=1, **options)
         compiled = optimizer.compile(program, trainset=train, valset=val)
