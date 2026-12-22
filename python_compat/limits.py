@@ -93,11 +93,19 @@ def shutdown(kill_parent, malformed=False):
             # PID 1 may retain a zombie supervisor in a container. Its adopted
             # worker and Deno descendants must have been reaped before it exits.
             deadline = time.monotonic() + 10
-            while time.monotonic() < deadline and any(p.is_running() for p in children[1:]):
-                time.sleep(0.05)
-            assert not any(p.is_running() for p in children[1:])
             supervisor = children[0]
-            assert not supervisor.is_running() or supervisor.status() == psutil.STATUS_ZOMBIE
+            # After reaping the worker the supervisor still removes the private
+            # cache and snapshot. Wait for that cleanup under the same deadline.
+            while time.monotonic() < deadline:
+                try:
+                    if supervisor.status() == psutil.STATUS_ZOMBIE:
+                        break
+                except psutil.NoSuchProcess:
+                    break
+                time.sleep(0.05)
+            else:
+                raise AssertionError("supervisor did not exit after shutdown")
+            assert not any(p.is_running() for p in children[1:])
         finally:
             driver.kill()
     print("parent death" if kill_parent else "callback cancellation", "reaped worker and Deno")
