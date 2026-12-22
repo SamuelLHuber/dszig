@@ -307,6 +307,100 @@ pub const Session = struct {
     }
 };
 
+/// Statically sized pool of warm sessions: fixed at startup, never grows.
+/// The total memory budget is `sessions` x each session's `memory_mib`,
+/// enforced per worker by the supervisor. Exhaustion is explicit.
+pub const Pool = struct {
+    io: Io,
+    bundle: []const u8,
+    receive_size: usize,
+    send_size: usize,
+    memory_mib: u32,
+    max_callbacks: u32,
+    callbacks: []const cb.Callback,
+    host: ?Host,
+    sessions: []Session,
+    buffers: []u8,
+    busy: []bool,
+    mutex: std.Io.Mutex = .init,
+
+    /// `backing` must have room for `count` sessions, `count` busy flags and
+    /// `count * (receive_size + send_size)` buffer bytes; nothing is
+    /// allocated after init returns.
+    pub fn init(
+        backing: std.mem.Allocator,
+        io: Io,
+        bundle: []const u8,
+        count: usize,
+        receive_size: usize,
+        send_size: usize,
+        memory_mib: u32,
+        max_callbacks: u32,
+        callbacks: []const cb.Callback,
+        host: ?Host,
+    ) !Pool {
+        const sessions = try backing.alloc(Session, count);
+        const busy = try backing.alloc(bool, count);
+        const buffers = try backing.alloc(u8, count * (receive_size + send_size));
+        for (sessions, busy, 0..) |*session, *used, i| {
+            session.* = .{
+                .io = io,
+                .bundle = bundle,
+                .receive = buffers[i * (receive_size + send_size) ..][0..receive_size],
+                .send = buffers[i * (receive_size + send_size) + receive_size ..][0..send_size],
+                .host = host,
+                .memory_mib = memory_mib,
+                .max_callbacks = max_callbacks,
+                .callbacks = callbacks,
+            };
+            used.* = false;
+        }
+        return .{
+            .io = io,
+            .bundle = bundle,
+            .receive_size = receive_size,
+            .send_size = send_size,
+            .memory_mib = memory_mib,
+            .max_callbacks = max_callbacks,
+            .callbacks = callbacks,
+            .host = host,
+            .sessions = sessions,
+            .buffers = buffers,
+            .busy = busy,
+        };
+    }
+
+    /// First free session, or error.PoolExhausted: the pool never grows.
+    pub fn acquire(self: *Pool) error{PoolExhausted}!*Session {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        for (self.sessions, self.busy) |*session, *used| {
+            if (!used.*) {
+                used.* = true;
+                return session;
+            }
+        }
+        return error.PoolExhausted;
+    }
+
+    pub fn release(self: *Pool, session: *Session) void {
+        self.mutex.lockUncancelable(self.io);
+        defer self.mutex.unlock(self.io);
+        for (self.sessions, self.busy) |*owned, *used| {
+            if (owned == session) {
+                used.* = false;
+                return;
+            }
+        }
+        unreachable;
+    }
+
+    /// Close every worker; call once at shutdown.
+    pub fn close(self: *Pool) void {
+        for (self.sessions) |*session| session.close();
+    }
+};
+
 fn finish(child: *std.process.Child, io: Io) !void {
     const term = try child.wait(io);
     if (term != .exited) return error.WorkerFailed;
@@ -532,6 +626,87 @@ test "typed Zig requests use DSZig models, bounded buffers and balanced callback
     try testing.expectError(error.StreamTooLong, client.run(RLM{ .signature = signature, .compile = config }));
     try testing.expectEqual(2, observer.starts);
     try testing.expectEqual(observer.starts, observer.ends);
+}
+
+test "warm Session serves sequential requests byte-identical to cold invocations" {
+    const testing = std.testing;
+    const alloc = testing.allocator;
+    const receive = try alloc.alloc(u8, 512 * 1024);
+    defer alloc.free(receive);
+    const send = try alloc.alloc(u8, 128 * 1024);
+    defer alloc.free(send);
+    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+
+    const Canned = struct {
+        fn reply(_: *anyopaque, event: Event, _: []const u8, writer: *Io.Writer) !void {
+            if (event != .lm) return error.MissingCallback;
+            try writer.writeAll("\"\\n\\n[[ ## answer ## ]]\\nhello\\n\\n[[ ## completed ## ]]\\n\\n\"");
+        }
+        fn host(self: *@This()) Host {
+            return .{ .ptr = self, .reply = reply };
+        }
+    };
+    var canned = Canned{};
+    const requests = [_][]const u8{
+        "{\"kind\":\"predict\",\"signature\":\"question -> answer\",\"inputs\":[{\"question\":\"hi\"}],\"lm\":{\"model\":\"openai/x\"}}",
+        "{\"kind\":\"interpreter\",\"steps\":[{\"code\":\"print(6*7)\"}]}",
+    };
+    var cold: [requests.len][]const u8 = undefined;
+    for (requests, 0..) |request, i| {
+        const client = Client{
+            .io = testing.io,
+            .bundle = "python-compat",
+            .receive = receive,
+            .send = send,
+            .host = canned.host(),
+        };
+        cold[i] = switch (try client.runJson(request)) {
+            .success => |data| try alloc.dupe(u8, data),
+            .failure => return error.UnexpectedFailure,
+        };
+    }
+    defer for (cold) |data| alloc.free(data);
+    var session = Session{
+        .io = testing.io,
+        .bundle = "python-compat",
+        .receive = receive,
+        .send = send,
+        .host = canned.host(),
+    };
+    defer session.close();
+    for (requests, 0..) |request, i| {
+        switch (try session.runJson(request)) {
+            .success => |data| try testing.expectEqualStrings(cold[i], data),
+            .failure => return error.UnexpectedFailure,
+        }
+    }
+}
+
+test "Pool hands out fixed sessions and reports exhaustion explicitly" {
+    const testing = std.testing;
+    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+    var backing = std.heap.ArenaAllocator.init(testing.allocator);
+    defer backing.deinit();
+    var pool = try Pool.init(
+        backing.allocator(),
+        testing.io,
+        "python-compat",
+        2,
+        4096,
+        4096,
+        256,
+        16,
+        &.{},
+        null,
+    );
+    defer pool.close();
+    const first = try pool.acquire();
+    const second = try pool.acquire();
+    try testing.expect(first != second);
+    try testing.expectError(error.PoolExhausted, pool.acquire());
+    pool.release(first);
+    const third = try pool.acquire();
+    try testing.expectEqual(first, third);
 }
 
 test "GEPA validation nests its metric under the candidate and returns the score" {
