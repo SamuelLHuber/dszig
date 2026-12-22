@@ -14,7 +14,8 @@ import psutil
 
 
 def main():
-    seconds, memory_mib, parent = map(int, sys.argv[1:])
+    seconds, memory_mib, parent = map(int, sys.argv[1:4])
+    warm_mode = len(sys.argv) > 4 and sys.argv[4] == "warm"
     if not 1 <= seconds <= 86400 or not 128 <= memory_mib <= 65536:
         raise ValueError("invalid worker limits")
     # Adopt grandchildren so shutdown waits for even nested Deno processes.
@@ -42,7 +43,7 @@ def main():
                    DENO_NO_UPDATE_CHECK="1", DENO_NO_PROMPT="1", OPENBLAS_NUM_THREADS="1")
         if cancelled or os.getppid() != parent:
             return 125
-        warm = ["--warm"] if os.environ.get("DSZIG_WARM") == "1" else []
+        warm = ["--warm"] if warm_mode else []
         child = subprocess.Popen([sys.executable, "-I", "-B", root / "worker.py"] + warm,
                                  cwd=tmp, env=env, start_new_session=True)
         try:

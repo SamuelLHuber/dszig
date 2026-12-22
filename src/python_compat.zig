@@ -158,6 +158,155 @@ pub const Client = struct {
     }
 };
 
+/// Persistent warm worker: spawn once, serve many requests. The worker forks an
+/// isolated child per request, so sequential calls pay no python import cost and
+/// no state leaks. The worker ends itself after a per-request timeout (framing
+/// becomes unknowable); the next call respawns transparently. Only a request
+/// that never reached the worker is retried — one in flight is never duplicated.
+pub const Session = struct {
+    io: Io,
+    bundle: []const u8,
+    receive: []u8,
+    send: []u8,
+    host: ?Host = null,
+    timeout_seconds: u32 = 300,
+    memory_mib: u32 = 2048,
+    max_callbacks: u32 = 1024,
+    callbacks: []const cb.Callback = &.{},
+    parent_call_id: ?cb.CallId = null,
+    child: ?std.process.Child = null,
+
+    pub fn close(self: *Session) void {
+        const io = self.io;
+        if (self.child) |*child| {
+            if (child.stdin) |input| {
+                input.close(io);
+                child.stdin = null;
+            }
+            if (child.id) |pid| {
+                std.posix.kill(pid, .TERM) catch {};
+                _ = child.wait(io) catch child.kill(io);
+            }
+        }
+        self.child = null;
+    }
+
+    fn spawn(self: *Session) !void {
+        const io = self.io;
+        var python: [std.fs.max_path_bytes]u8 = undefined;
+        var supervisor: [std.fs.max_path_bytes]u8 = undefined;
+        var memory: [10]u8 = undefined;
+        var parent_pid: [11]u8 = undefined;
+        var empty = std.heap.FixedBufferAllocator.init(&.{});
+        const env = std.process.Environ.Map.init(empty.allocator());
+        // The supervisor deadline covers the whole warm lifetime; per-request
+        // deadlines are enforced inside the worker (see the timeout field the
+        // protocol carries in each request).
+        self.child = try std.process.spawn(io, .{
+            .argv = &.{
+                try std.fmt.bufPrint(&python, "{s}/bin/python3", .{self.bundle}),
+                "-I",
+                "-B",
+                try std.fmt.bufPrint(&supervisor, "{s}/run.py", .{self.bundle}),
+                "86400",
+                try std.fmt.bufPrint(&memory, "{d}", .{self.memory_mib}),
+                try std.fmt.bufPrint(&parent_pid, "{d}", .{std.os.linux.getpid()}),
+                "warm",
+            },
+            .environ_map = &env,
+            .stdin = .pipe,
+            .stdout = .pipe,
+            .stderr = .ignore,
+        });
+    }
+
+    /// Serve one JSON request over the warm worker. On worker death before the
+    /// request bytes were accepted the worker is respawned and retried once; a
+    /// request already in flight is never duplicated.
+    pub fn runJson(self: *Session, request: []const u8) !Result {
+        if (@import("builtin").os.tag != .linux) return error.UnsupportedPlatform;
+        try validate(request);
+        if (self.timeout_seconds == 0 or self.timeout_seconds > 86400 or
+            self.memory_mib < 128 or self.memory_mib > 65536) return error.InvalidLimits;
+        if (self.child == null) try self.spawn();
+        const io = self.io;
+        const input = self.child.?.stdin.?;
+        writeFrame(input, io, request) catch {
+            // The worker never accepted this request: safe to restart once.
+            self.close();
+            try self.spawn();
+            try writeFrame(self.child.?.stdin.?, io, request);
+        };
+        return self.converse();
+    }
+
+    fn converse(self: *Session) !Result {
+        const io = self.io;
+        const input = self.child.?.stdin.?;
+        var reader = self.child.?.stdout.?.readerStreaming(io, self.receive[0..@min(frame_max, self.receive.len)]);
+        var remaining = self.max_callbacks;
+        var candidate: ?cb.Call = null;
+        var evaluating = false;
+        defer if (candidate) |call| call.end(.{ .compile = .{ .failure = error.CompileFailed } });
+        while (true) {
+            const line = reader.interface.takeSentinel('\n') catch |err| switch (err) {
+                error.EndOfStream => {
+                    // Worker ended without answering: framing is lost with it.
+                    self.close();
+                    return error.MissingResponse;
+                },
+                else => return err,
+            };
+            const split = std.mem.indexOfScalar(u8, line, '\t') orelse return error.InvalidFrame;
+            const kind = line[0..split];
+            const data = line[split + 1 ..];
+            try validate(data);
+            const ok = std.mem.eql(u8, kind, "result");
+            if (ok or std.mem.eql(u8, kind, "error")) {
+                if (ok and evaluating) return error.InvalidFrame;
+                return if (ok) .{ .success = data } else .{ .failure = data };
+            }
+            if (std.mem.eql(u8, kind, "scores")) {
+                if (!evaluating) return error.InvalidFrame;
+                if (candidate) |call| call.end(.{ .compile = .{ .output = View.borrow([]const u8, &data) } });
+                candidate = null;
+                evaluating = false;
+                continue;
+            }
+            if (remaining == 0) return error.CallbackLimit;
+            remaining -= 1;
+            if (std.mem.eql(u8, kind, "candidate")) {
+                if (evaluating) return error.InvalidFrame;
+                evaluating = true;
+                var buf: [4096]u8 = undefined;
+                var scratch = std.heap.FixedBufferAllocator.init(&buf);
+                const batch = try std.json.parseFromSliceLeaky(struct { count: usize }, scratch.allocator(), data, .{ .ignore_unknown_fields = true });
+                const view = View.borrow([]const u8, &data);
+                candidate = cb.start(self.callbacks, &.{}, self.parent_call_id, .{ .compile = .{
+                    .instance = view,
+                    .student = view,
+                    .trainset = view,
+                    .trainset_len = batch.count,
+                    .name = "GEPA candidate",
+                    .class_name = "GEPA",
+                } });
+                continue;
+            }
+            const event = std.meta.stringToEnum(Event, kind) orelse return error.InvalidFrame;
+            const host = self.host orelse return error.MissingCallback;
+            var writer = Io.Writer.fixed(self.send);
+            const parent = if (candidate) |call| call.id else self.parent_call_id;
+            const evaluation = if (event == .metric) cb.start(self.callbacks, &.{}, parent, .{ .evaluate = .{ .instance = View.borrow([]const u8, &data) } }) else null;
+            errdefer if (evaluation) |call| call.end(.{ .evaluate = .{ .failure = error.CallbackFailed } });
+            try host.reply(host.ptr, event, data, &writer);
+            const response: []const u8 = writer.buffered();
+            try validate(response);
+            try writeFrame(input, io, response);
+            if (evaluation) |call| call.end(.{ .evaluate = .{ .output = View.borrow([]const u8, &response) } });
+        }
+    }
+};
+
 fn finish(child: *std.process.Child, io: Io) !void {
     const term = try child.wait(io);
     if (term != .exited) return error.WorkerFailed;
