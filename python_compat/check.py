@@ -329,6 +329,53 @@ def optimize(reflect=None):
         assert drive(dict(base, state=original.dump_state()))["predictions"] == result["predictions"] == [{"total": 5}]
         print("GEPA", scores, digest([calls, result]), flush=True)
 
+    # Custom instruction proposers run inside the sandbox from source: pure Python
+    # over serializable GEPA state, exactly like real DSPy in-process. The student
+    # is a plain Predict so the instruction proposer actually fires (a Flex student
+    # optimizes source code instead and would never engage it).
+    proposer_src = """def proposer(candidate, reflective_dataset, components_to_update):
+    return {name: "Custom proposer instruction." for name in components_to_update}
+"""
+    calls2 = []
+
+    def answer2(event, data):
+        if event == "metric":
+            return int(data["gold"]["total"] == data["prediction"]["total"])
+        calls2.append([data["role"], data["request"]])
+        # Programs carrying the custom instruction behave correctly; the seed does
+        # not. GEPA must select the custom-proposed candidate, so the marker
+        # instruction landing in the final state is proof the proposer ran.
+        if "Custom proposer instruction." in json.dumps(data["request"]):
+            return chat(total=2)
+        return chat(total=0)
+
+    namespace = {}
+    exec(proposer_src, namespace)
+    popts = dict(max_metric_calls=4, reflection_minibatch_size=1)
+    with dspy.context(lm=Oracle(answer2).lm(), adapter=dspy.ChatAdapter(), interpreter_factory=Interpreter):
+        optimizer = dspy.GEPA(metric=metric, num_threads=1, track_stats=True,
+                              instruction_proposer=namespace["proposer"],
+                              reflection_lm=Oracle(answer2, "reflection").lm(), **popts)
+        student = dspy.Predict(signature)
+        original2 = optimizer.compile(student, trainset=[dspy.Example(**train[0]).with_inputs("text")],
+                                      valset=[dspy.Example(**val[0]).with_inputs("text")])
+        assert "Custom proposer instruction." in original2.dump_state()["signature"]["instructions"], \
+            "the custom proposer never fired"
+        # The bridge evaluates the compiled program on the spec inputs after
+        # compile; mirror that here so the call sequences line up.
+        original2(text="abracadabra")
+        expected2 = calls2.copy()
+        reference2 = json.loads(canonical(original2.detailed_results.to_dict()))
+        calls2.clear()
+        pbase = dict(kind="predict", signature=signature, inputs=[dict(text="abracadabra")])
+        result2 = drive(dict(pbase, compile=dict(trainset=train, valset=val, options=popts,
+                                                 instruction_proposer_src=proposer_src)), answer2)
+        assert result2["state"] == original2.dump_state(), "custom proposer state"
+        assert result2["stats"] == reference2, "custom proposer stats"
+        assert calls2 == expected2, "custom proposer calls"
+        assert "Custom proposer instruction." in result2["state"]["signature"]["instructions"]
+        print("GEPA custom proposer", digest([calls2, result2]), flush=True)
+
 
 def advanced():
     from dspy.teleprompt.gepa.gepa_utils import DspyAdapter

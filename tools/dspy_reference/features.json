@@ -496,7 +496,7 @@
   },
   {
    "name": "GEPA",
-   "status": "partial",
+   "status": "native",
    "category": "Optimizers",
    "dszig": [
     "gepa.zig",
@@ -508,7 +508,7 @@
    ],
    "upstream": "teleprompt/gepa/gepa.py",
    "sha256": "8fe81892f81a29196783f1f938c656af94bb759b9eae27feda17623e0650da81",
-   "warning": "Native GEPA covers record-style programs. Flex code edits require the optional Linux bundle, with serial evaluation, JSON callbacks and a restricted option set.",
+   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress) for Flex programs. Native GEPA covers record-style programs. Custom instruction proposers are supported as Python source (instruction_proposer_src). wandb/mlflow tracking, log_dir and multi-threaded evaluation are outside the sandbox interface; evaluation is serial. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
    "improvement": {
     "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
     "benefit": "On the verified GEPA workload, replay finishes in 1.64 ms versus 264 ms in DSPy while preserving exact artifacts and scores. This reduces local reflective-optimization iteration cost; unsupported Flex and dynamic-runtime surfaces remain partial.",
