@@ -96,9 +96,11 @@ class Oracle:
         return Response(id=None, model=request.model, message=Message.assistant(result), finish_reason="stop",
                         usage=Usage(input_tokens=0, output_tokens=0, total_tokens=0))
 
-    def lm(self, model="dszig/host", temperature=0.0, max_tokens=1000):
-        return dspy.BaseLM(model=model, cache=False, temperature=temperature, max_tokens=max_tokens,
-                           num_retries=0, engine=self, async_engine=AsyncOracle(self.reply, self.role))
+    def lm(self, model="dszig/host", **options):
+        # Mirror real dspy.LM passthrough: absent config means the provider
+        # default. The oracle must not hardcode values real DSPy omits.
+        return dspy.BaseLM(model=model, cache=False, num_retries=options.pop("num_retries", 3),
+                           engine=self, async_engine=AsyncOracle(self.reply, self.role), **options)
 
 
 class AsyncOracle(Oracle):
