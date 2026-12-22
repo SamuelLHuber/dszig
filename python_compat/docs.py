@@ -109,6 +109,13 @@ def image(blocks):
     actual = dspy.Image("data:image/png;base64," + parts[0]["data"]).to_pil()
     assert actual.size == (300, 200) and actual.tobytes() == crop.to_pil().tobytes()
 
+    stage = dict(kind="rlm", signature="photo: dspy.Image -> width: int", max_iters=1)
+    for signature in ("photo -> width: int", stage["signature"]):
+        pipeline = dict(kind="pipeline", signature=signature, stages=[stage], inputs=[dict(photo=photo.url)])
+        result = drive(pipeline, lambda *_: action("SUBMIT(width=photo.to_pil().width)"))
+        assert result["predictions"] == [dict(width=900)]
+        print("docs/pipeline-image", signature, digest(result))
+
 
 def tools(rlm, flex):
     for name, kind, signature, row, code, expected, resource in [

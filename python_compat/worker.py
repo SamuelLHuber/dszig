@@ -364,7 +364,8 @@ class Pipeline(dspy.Module):
 
     def forward(self, **inputs):
         for stage in self.stages:
-            result = stage(**{key: inputs[key] for key in stage.signature.input_fields})
+            row = {key: inputs[key] for key in stage.signature.input_fields}
+            result = stage(**prepare_inputs(stage, row))
             inputs.update(result.items())
         return dspy.Prediction(**{key: inputs[key] for key in self.signature.output_fields})
 
@@ -402,13 +403,13 @@ def make_program(request, tools):
 def prepare_inputs(program, row):
     inputs = row.copy()
     for key, field in program.signature.input_fields.items():
-        if key not in inputs:
+        if key not in inputs or isinstance(inputs[key], (SandboxInput, dspy.Image)):
             continue
         if isinstance(field.annotation, type) and issubclass(field.annotation, SandboxInput):
             inputs[key] = field.annotation(inputs[key])
         elif field.annotation is dspy.Image:
             inputs[key] = dspy.Image(inputs[key])
-    if "history" in inputs and isinstance(program, dspy.RLM):
+    if isinstance(program, dspy.RLM) and isinstance(inputs.get("history"), dict):
         inputs["history"] = dspy.History(**inputs["history"])
     return inputs
 
