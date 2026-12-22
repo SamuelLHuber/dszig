@@ -127,9 +127,16 @@ class HostLM(dspy.BaseLM):
 
 def model(role, options):
     name = options.get("model", "dszig/host")
+    # Pass generation config through exactly like DSPy: absent means the
+    # provider default, not a hardcoded value. Retries likewise follow DSPy's
+    # default so mediated LMError subclasses retry the same way users expect.
+    kwargs = {}
+    for key in ("temperature", "max_tokens", "num_retries"):
+        if key in options:
+            kwargs[key] = options[key]
     return HostLM(model=name, model_type=options.get("model_type", "chat"), cache=False,
-                  temperature=options.get("temperature", 0.0), max_tokens=options.get("max_tokens", 1000),
-                  num_retries=0, engine=Engine(role, name), async_engine=AsyncEngine(role, name))
+                  num_retries=kwargs.pop("num_retries", 3),
+                  engine=Engine(role, name), async_engine=AsyncEngine(role, name), **kwargs)
 
 
 def host_tool(spec, sandbox_types):
