@@ -150,6 +150,13 @@ def host_tool(spec, sandbox_types):
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
         result = call("tool", dict(name=name, arguments=bound.arguments))
+        # Opt in per tool so ordinary dictionaries can contain an "error" key.
+        if spec.get("wrapped"):
+            if "error" in result:
+                errors = {cls.__name__: cls for cls in (ValueError, TypeError, KeyError, LookupError,
+                                                         PermissionError, TimeoutError, RuntimeError)}
+                raise errors.get(result["error"], RuntimeError)(result["message"])
+            result = result["value"]
         if returns == "image" or returns in sandbox_types:
             return types[returns](result)
         return result

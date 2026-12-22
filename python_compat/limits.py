@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import select
+import shutil
 import subprocess
 import tempfile
 import time
@@ -45,6 +46,30 @@ def frames():
     print("frame boundaries, malformed peers and callbacks passed", flush=True)
 
 
+def refused_snapshot():
+    # Use DSPy's own refusal case: an incompatible extension module layout.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for name in ("run.py", "worker.py", "deno.lock"):
+            shutil.copyfile(BUNDLE / name, root / name)
+        for name in ("bin", "deno", "guest.zip", "stdlib.zip"):
+            (root / name).symlink_to(BUNDLE / name)
+        size = (root / "stdlib.zip").stat().st_size
+        data = (BUNDLE / "guest.snap").read_bytes()
+        changed = data.replace(f"[{size},".encode(), f"[{size + 1},".encode())
+        assert changed != data
+        snapshot = root / "guest.snap"
+        snapshot.write_bytes(changed)
+        code = "import dspy; print(dspy.__version__)"
+        request = dict(kind="interpreter", steps=[dict(code=code)])
+        for _ in range(2):
+            result = subprocess.run([DRIVER, root], input=json.dumps(request) + "\n", capture_output=True,
+                                    text=True, timeout=60, check=True)
+            assert result.stdout == 'result\t[{"output":"3.5.0\\n"}]\n', result.stdout
+            assert snapshot.read_bytes() == changed
+    print("rejected snapshot recovered twice without mutating the install", flush=True)
+
+
 def shutdown(kill_parent, malformed=False):
     spec = dict(kind="interpreter", tools=[dict(name="pause")], steps=[dict(code="pause()")])
     with subprocess.Popen([DRIVER, BUNDLE], stdin=-1, stdout=-1, stderr=-1) as driver:
@@ -80,6 +105,7 @@ def shutdown(kill_parent, malformed=False):
 
 if __name__ == "__main__":
     frames()
+    refused_snapshot()
     shutdown(False)
     shutdown(False, malformed=True)
     shutdown(True)

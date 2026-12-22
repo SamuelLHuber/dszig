@@ -19,7 +19,7 @@ def describe(name, fn):
         args[key] = dict(type=types[param.annotation])
         if param.default is not inspect.Parameter.empty:
             args[key]["default"] = param.default
-    return dict(name=name, args=args)
+    return dict(name=name, args=args, wrapped=True)
 
 
 class Recorder:
@@ -33,7 +33,8 @@ class Recorder:
         self.direct = Interpreter(tools=self.tools, output_fields=output_fields)
 
     def execute(self, code, variables=None):
-        self.steps.append(dict(code=code, variables=_make_jsonable(variables)))
+        # Variable injection sorts comparable sets. Tool serialization preserves iteration order.
+        self.steps.append(dict(code=code, variables=self.direct._to_json_compatible(variables)))
         try:
             result = self.direct.execute(code, variables)
         except (CodeExecutionError, SyntaxError) as exc:
@@ -49,10 +50,13 @@ class Recorder:
 
     def reply(self, event, data):
         assert event == "tool"
-        result = self.tools[data["name"]](**data["arguments"])
-        if inspect.isawaitable(result):
-            result = asyncio.run(result)
-        return _make_jsonable(result)
+        try:
+            result = self.tools[data["name"]](**data["arguments"])
+            if inspect.isawaitable(result):
+                result = asyncio.run(result)
+        except ValueError as exc:
+            return dict(error=type(exc).__name__, message=str(exc))
+        return dict(value=_make_jsonable(result))
 
     def replay(self, name):
         tools = [describe(k, fn) for k, fn in self.tools.items()]
@@ -86,6 +90,7 @@ def main(root):
 
     configured = [
         "submit_with_typed_signature", "submit_positional_args", "submit_multi_output", "submit_wrong_arg_count",
+        "tool_error_surfaces_as_runtime_error", "tool_async_def_raises_propagates",
         "tool_with_typed_signature", "tool_positional_args", "tool_keyword_args", "tool_default_args",
         "tool_all_positional_args", "tool_async_def_function", "tool_returning_int", "tool_returning_float",
         "tool_returning_bool", "tool_returning_none", "tool_returning_list", "tool_returning_dict",

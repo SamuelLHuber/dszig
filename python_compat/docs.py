@@ -4,11 +4,12 @@ import json
 from pathlib import Path
 import re
 import sys
+import tempfile
 
 import dspy
 from PIL import Image
 
-from check import action, chat, compare, drive
+from check import Interpreter, Oracle, action, chat, compare, digest, drive
 
 
 def snippets(name, sha):
@@ -31,6 +32,57 @@ def revenue(blocks):
     result = compare("docs/trajectory", spec, [action("print(context)"), action("SUBMIT(answer='42')")],
                      dict(answer="42"))
     assert result["predictions"][0]["trajectory"][0]["code"] == "print(context)"
+
+
+def routing(blocks):
+    block = next(block for block in blocks if "cheap_lm =" in block)
+    main, sub = re.findall(r'dspy.LM\("([^"]+)"\)', block)
+    signature = "data, query -> summary"
+    spec = dict(kind="rlm", signature=signature, lm=dict(model=main), sub_lm=dict(model=sub),
+                inputs=[dict(data="Revenue rose 10%", query="Summarize")])
+
+    def reference(answer):
+        return dspy.RLM(signature, sub_lm=Oracle(answer, "sub").lm(model=sub))
+
+    compare("docs/sub-lm", spec, [action("SUBMIT(summary=llm_query(query + ': ' + data))"), "Up 10%"],
+            dict(summary="Up 10%"), reference=reference)
+
+    scope = {}
+    block = next(block for block in blocks if "def add(" in block)
+    exec(block[block.index("def add("):].split("\n\n")[0], scope)
+    add = scope["add"]
+    tool = dict(name="add", args=dict(a=dict(type="integer"), b=dict(type="integer")),
+                returns="integer", desc=add.__doc__, wrapped=True)
+
+    def reply(event, payload):
+        assert event == "tool" and payload["name"] == "add"
+        return dict(value=add(**payload["arguments"]))
+
+    spec = dict(kind="rlm", signature="question -> answer", tools=[tool], inputs=[dict(question="20 + 22?")])
+    compare("docs/add", spec, [action("SUBMIT(answer=str(add(20, 22)))")], dict(answer="42"),
+            direct_tools=[add], callback=reply)
+
+
+def persistence(blocks):
+    block = next(block for block in blocks if "optimized.save(" in block)
+    spec = dict(kind="flex", signature="invoice: str -> total_cents: int",
+                inputs=[dict(invoice="2 widgets @ $3.50, shipping $1.00")])
+    src = """class Invoice(dspy.Module):
+    def forward(self, invoice):
+        import re
+        qty, price, shipping = re.findall(r'[0-9.]+', invoice)
+        return dspy.Prediction(total_cents=round(100*(int(qty)*float(price)+float(shipping))))"""
+    initial = drive(dict(spec, module_src=src))
+    with tempfile.TemporaryDirectory() as tmp, dspy.context(interpreter_factory=Interpreter):
+        program = dspy.Flex(spec["signature"])
+        program.load_state(initial["state"])
+        path = Path(tmp) / "solver.json"
+        scope = dict(optimized=program, dspy=dspy)
+        exec(block.replace('"solver.json"', repr(str(path))), scope)
+        restored = scope["restored"]
+        assert restored(**spec["inputs"][0]).total_cents == 800
+        assert drive(dict(spec, state=json.loads(path.read_text()))) == initial
+        print("docs/solver", digest(initial))
 
 
 def image(blocks):
@@ -109,6 +161,7 @@ def feedback(blocks):
 if __name__ == "__main__":
     rlm = snippets("RLM", "5e7f4a6c129409c86ceb203579390e669d3c56dd0c75326eacd600ac6b87b289")
     flex = snippets("Flex", "53bab3441295270aa043ab384f78e314bff139f2763c36f6151f8ac0d74847b4")
-    for case, args in [(revenue, [rlm]), (image, [rlm]), (tools, [rlm, flex]), (feedback, [flex])]:
+    for case, args in [(revenue, [rlm]), (routing, [rlm]), (image, [rlm]), (tools, [rlm, flex]),
+                       (feedback, [flex]), (persistence, [flex])]:
         if len(sys.argv) == 2 or case.__name__ in sys.argv[2:]:
             case(*args)

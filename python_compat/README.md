@@ -52,6 +52,12 @@ Each message ends with a newline. The client sends a request, reads
 | history | Updated history with messages, or null for DSPy's default handling. |
 | propose | A map of component names to replacement source for a GEPA code proposer. |
 
+For recoverable exceptions, declare a tool with `"wrapped": true`. Reply
+with `{"value": 42}` or `{"error": "ValueError", "message": "unknown ID"}`.
+DSPy exposes the exception to guest code as a catchable RuntimeError.
+Supported host errors are ValueError, TypeError, KeyError, LookupError,
+PermissionError and TimeoutError. Other names map to RuntimeError.
+
 The built-in `TextHost` supports one text completion per call. Its optional
 usage tracker records the model's actual usage. Use a custom host for
 multimodal requests, multiple completions or application-specific settings.
