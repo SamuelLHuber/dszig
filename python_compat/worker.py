@@ -199,6 +199,12 @@ def metric(gold, pred, trace=None, pred_name=None, pred_trace=None, program_trac
     return dspy.Prediction(**result) if isinstance(result, dict) else result
 
 
+def score_metric(gold, pred, trace=None):
+    # Only GEPA consumes feedback. Bootstrap tests the score for truthiness.
+    result = metric(gold, pred, trace)
+    return result.score if isinstance(result, dspy.Prediction) else result
+
+
 def propose(candidate, reflective_dataset, components_to_update, task_descriptions, context_blurbs):
     return call("propose", dict(candidate=candidate, reflective_dataset=reflective_dataset,
                                 components_to_update=components_to_update, task_descriptions=task_descriptions,
@@ -262,7 +268,7 @@ def compile_program(program, config, reflection):
     if kind not in supported or options.keys() - supported[kind]:
         raise ValueError("unsupported optimizer or options")
     if kind == "BootstrapFewShot":
-        optimizer = dspy.BootstrapFewShot(metric=metric, **options)
+        optimizer = dspy.BootstrapFewShot(metric=score_metric, **options)
     elif kind == "LabeledFewShot":
         sample = options.pop("sample", True)
         optimizer = dspy.LabeledFewShot(**options)
@@ -271,19 +277,19 @@ def compile_program(program, config, reflection):
         restrict = options.pop("restrict", None)
         if restrict is not None:
             restrict = set(restrict)
-        optimizer = dspy.BootstrapFewShotWithRandomSearch(metric=metric, num_threads=1, **options)
+        optimizer = dspy.BootstrapFewShotWithRandomSearch(metric=score_metric, num_threads=1, **options)
         return optimizer.compile(program, trainset=train, valset=val, restrict=restrict), None
     elif kind == "COPRO":
-        optimizer = dspy.COPRO(prompt_model=reflection, metric=metric, **options)
+        optimizer = dspy.COPRO(prompt_model=reflection, metric=score_metric, **options)
         return optimizer.compile(program, trainset=train, eval_kwargs={"num_threads": 1}), None
     elif kind == "SIMBA":
         seed = options.pop("seed", 0)
-        optimizer = dspy.SIMBA(prompt_model=reflection, metric=metric, num_threads=1, **options)
+        optimizer = dspy.SIMBA(prompt_model=reflection, metric=score_metric, num_threads=1, **options)
         return optimizer.compile(program, trainset=train, seed=seed), None
     elif kind == "MIPROv2":
         compile_args = {key: options.pop(key) for key in list(options)
                         if key in inspect.signature(dspy.MIPROv2.compile).parameters}
-        optimizer = dspy.MIPROv2(prompt_model=reflection, metric=metric, num_threads=1, **options)
+        optimizer = dspy.MIPROv2(prompt_model=reflection, metric=score_metric, num_threads=1, **options)
         return optimizer.compile(program, trainset=train, valset=val, **compile_args), None
     else:
         raise ValueError("unsupported optimizer")

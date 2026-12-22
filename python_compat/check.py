@@ -421,6 +421,16 @@ def optimizers():
     rows = [dspy.Example(**train[0]).with_inputs("text")]
     spec = dict(kind="rlm", signature="text -> total: int", inputs=[dict(text="aa")])
 
+    def failed_example(event, data):
+        if event == "metric":
+            assert data["prediction"]["total"] == 0
+            return dict(score=0, feedback="wrong count")
+        return action("SUBMIT(total=0)")
+
+    config = dict(optimizer="BootstrapFewShot", trainset=train, options=configurations["BootstrapFewShot"])
+    failed = drive(dict(spec, compile=config), failed_example)
+    assert failed["state"]["generate_action"]["demos"] == []
+
     for name, options in configurations.items():
         calls, scores = [], []
 
