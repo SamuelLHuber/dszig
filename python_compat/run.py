@@ -42,7 +42,8 @@ def main():
                    DENO_NO_UPDATE_CHECK="1", DENO_NO_PROMPT="1", OPENBLAS_NUM_THREADS="1")
         if cancelled or os.getppid() != parent:
             return 125
-        child = subprocess.Popen([sys.executable, "-I", "-B", root / "worker.py"],
+        warm = ["--warm"] if os.environ.get("DSZIG_WARM") == "1" else []
+        child = subprocess.Popen([sys.executable, "-I", "-B", root / "worker.py"] + warm,
                                  cwd=tmp, env=env, start_new_session=True)
         try:
             owner = psutil.Process()

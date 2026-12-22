@@ -3,6 +3,7 @@ import asyncio
 import base64
 import inspect
 import json
+import os
 from pathlib import Path
 import sys
 import threading
@@ -455,8 +456,70 @@ def run(request):
     return dict(predictions=predictions, state=program.dump_state(), stats=stats)
 
 
+def read_exact_line():
+    """Byte-exact unbuffered frame read. Python-level buffered readers consume
+    past the newline, which makes forked children miss bytes the parent already
+    swallowed; warm mode forks per request, so every byte must be accounted."""
+    data = bytearray()
+    while len(data) <= MAX_FRAME:
+        byte = os.read(0, 1)
+        if not byte:
+            return bytes(data) if data else b""
+        data += byte
+        if byte == b"\n":
+            return bytes(data)
+    raise ValueError("oversized frame")
+
+
+def warm():
+    """Prefork server: import once, then fork a fully isolated child per request.
+
+    The child inherits the imported interpreter copy-on-write and the exact fd
+    position (see read_exact_line), executes one request with the normal
+    callback protocol, then exits — per-request isolation is the process
+    boundary itself, stronger than any in-process reset. The host ends the
+    session by closing stdin; each child exit is reaped before the next fork.
+    """
+    import os as posix
+    import signal
+    import time
+    while True:
+        line = read_exact_line()
+        if not line:
+            return
+        request = json.loads(line)
+        # Per-request deadline enforced by the parent: a runaway child is killed
+        # without taking down the warm worker. Bounded like the supervisor limits.
+        seconds = min(max(int(request.get("timeout", 300)), 1), 86400)
+        pid = posix.fork()
+        if pid == 0:
+            try:
+                try:
+                    send("result", run(request))
+                except Exception as exc:
+                    send("error", dict(error=type(exc).__name__, message=str(exc)[:4096]))
+            finally:
+                posix._exit(0)
+        deadline = time.monotonic() + seconds
+        while True:
+            done, _ = posix.waitpid(pid, posix.WNOHANG)
+            if done:
+                break
+            if time.monotonic() >= deadline:
+                posix.kill(pid, signal.SIGKILL)
+                posix.waitpid(pid, 0)
+                send("error", dict(error="Timeout", message=f"request exceeded {seconds}s"))
+                # A callback response may be in flight unread: framing state is
+                # unknowable, so the only safe continuation is a fresh worker.
+                return
+            time.sleep(0.01)
+
+
 if __name__ == "__main__":
-    try:
-        send("result", run(read()))
-    except Exception as exc:
-        send("error", dict(error=type(exc).__name__, message=str(exc)[:4096]))
+    if "--warm" in sys.argv:
+        warm()
+    else:
+        try:
+            send("result", run(read()))
+        except Exception as exc:
+            send("error", dict(error=type(exc).__name__, message=str(exc)[:4096]))
