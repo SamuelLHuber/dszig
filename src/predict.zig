@@ -348,7 +348,7 @@ pub const Trace = struct {
         try t.recordLimited(predictor, inputs, outputs, &.{}, std.math.maxInt(u64), false);
     }
 
-    fn recordLimited(t: *Trace, predictor: *const PredictState, inputs: *const Record, outputs: *const Record, responses: []const lm_mod.Completion, limit: u64, omit_trace_control: bool) adapter_mod.Error!void {
+    pub fn recordLimited(t: *Trace, predictor: *const PredictState, inputs: *const Record, outputs: *const Record, responses: []const lm_mod.Completion, limit: u64, omit_trace_control: bool) adapter_mod.Error!void {
         if (limit == 0) return;
         var serialized_inputs = if (omit_trace_control)
             try cloneTraceInputs(t.arena, inputs)
@@ -422,6 +422,9 @@ pub const PredictState = struct {
     demos: []const Record = &.{},
     /// Borrowed immutable config, retained across resets and program copies.
     config: ?*const PredictConfig = null,
+    /// When true, `instructions` holds optimizable Flex Zig source (`module_src`)
+    /// rather than natural-language prompt instructions.
+    is_code_component: bool = false,
     /// Borrowed model identity survives program copies; reset clears it.
     lm: ?lm_mod.LM = null,
     /// Persisted Predict.fields overrides, distinct from signature metadata.

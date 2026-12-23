@@ -52,6 +52,7 @@ const runtime = @import("runtime_value.zig");
 const Value = runtime.Value;
 const Graph = @import("json_graph.zig");
 const history_mod = @import("history.zig");
+const flex_mod = @import("flex.zig");
 const History = history_mod.History;
 
 pub const ObjectiveScore = struct { name: []const u8, score: f64 };
@@ -120,6 +121,40 @@ pub const FeedbackMetric = *const fn (
     pred_name: ?[]const u8,
     pred_step: ?*const Trace.Step,
 ) value.ParseError!Feedback;
+
+pub const PROPOSE_CODE_INSTRUCTIONS =
+    \\I am optimizing a native Zig DSZig Flex module (`pub fn run(ctx: *guest.Context) !void`).
+    \\Given the current Zig `module_src` and examples showing its inputs, generated outputs (or
+    \\compiler/runtime errors), and feedback, write an improved complete Zig `module_src` that
+    \\fixes the observed failures and maximizes the metric.
+    \\
+    \\Available `guest.Context` primitives:
+    \\- `try ctx.input()` -> JSON envelope `{"inputs":{...},"state":{...}}`
+    \\- `try ctx.predict(sig, instructions, inputs_json)` -> JSON output from host Predict
+    \\- `try ctx.chainOfThought(sig, instructions, inputs_json)` -> JSON output from host ChainOfThought
+    \\- `try ctx.reAct(sig, instructions, inputs_json, max_iters)` -> JSON output from host ReAct
+    \\- `try ctx.rlm(sig, instructions, inputs_json, max_iters)` -> JSON output from host RLM
+    \\- `try ctx.llmQuery(prompt)` / `try ctx.llmQueryBatched(prompts_json_array)`
+    \\- `try ctx.tool(name, args_json)` -> call a registered host tool
+    \\- `try ctx.submit(output_json)` -> return the final JSON output object
+    \\
+    \\Requirements:
+    \\- Begin with `const guest = @import("guest");` and define `pub fn run(ctx: *guest.Context) !void`.
+    \\- Do not use `@embedFile`, `@cImport`, `extern`, `export`, or inline `asm`.
+    \\- Always call `try ctx.submit(...)` with a valid JSON object matching the target output fields.
+    \\- Return only the complete Zig source code in `new_code`.
+;
+
+pub const ProposeCode = signature.Signature(struct {
+    pub const instructions = PROPOSE_CODE_INSTRUCTIONS;
+    pub const Input = struct { current_code: []const u8, examples_with_feedback: []const @import("runtime_value.zig").ObjectMap };
+    pub const Output = struct { new_code: []const u8 };
+    pub const descriptions = .{
+        .current_code = "The current Zig module_src executed by Flex.",
+        .examples_with_feedback = "Task inputs, generated outputs or compiler/runtime errors, and feedback on how the Zig module could be improved.",
+        .new_code = "The revised complete Zig module_src.",
+    };
+});
 
 pub const ProposeInstruction = signature.Signature(struct {
     pub const instructions = PROPOSE_INSTRUCTIONS;
@@ -338,6 +373,9 @@ test "blank reflection skills are refused before a model request" {
 pub const GEPA = struct {
     metric: FeedbackMetric,
     instruction_proposer: ?InstructionProposer = null,
+    /// Optional custom code proposer for Flex (`is_code_component`) parameters.
+    /// When null, GEPA uses the built-in `ProposeCode` reflection signature.
+    code_proposer: ?InstructionProposer = null,
     /// Optional native GEPA reflection backend. Ignored when `instruction_proposer` is set.
     batch_reflection: ?BatchReflection = null,
     /// Used by built-in reflection, including fallback from `batch_reflection`.
@@ -2130,6 +2168,7 @@ pub const GEPA = struct {
             reflection: Context,
             student: *const P,
             names: []const []const u8,
+            is_code: []const bool = &.{},
             trainset: []const Example,
             valset: []const Example,
             rng: pyrandom.Random,
@@ -4002,14 +4041,56 @@ pub const GEPA = struct {
                     const examples = dataset orelse continue;
                     var c = e.reflection;
                     c.arena = e.out;
-                    const draft = e.gepa.proposal_options.propose(c, candidate[k], examples) catch |err| switch (err) {
-                        error.OutOfMemory => return error.OutOfMemory,
-                        error.Canceled => return error.Canceled,
-                        else => return null,
-                    };
+                    const draft = if (k < e.is_code.len and e.is_code[k])
+                        e.proposeCodeComponent(c, e.names[k], candidate[k], examples) catch |err| switch (err) {
+                            error.OutOfMemory => return error.OutOfMemory,
+                            error.Canceled => return error.Canceled,
+                            else => return null,
+                        }
+                    else
+                        e.gepa.proposal_options.propose(c, candidate[k], examples) catch |err| switch (err) {
+                            error.OutOfMemory => return error.OutOfMemory,
+                            error.Canceled => return error.Canceled,
+                            else => return null,
+                        };
                     t.* = draft;
                 }
                 return texts;
+            }
+
+            fn proposeCodeComponent(
+                e: *Self,
+                ctx: Context,
+                name: []const u8,
+                current_code: []const u8,
+                examples: []const Record,
+            ) ![]const u8 {
+                if (e.gepa.code_proposer) |proposer| {
+                    var comps: [1]Instruction = .{.{ .name = name, .text = current_code }};
+                    var datasets_arr: [1]ReflectionDataset = .{.{ .name = name, .examples = examples }};
+                    const input: InstructionProposal = .{
+                        .candidate = &comps,
+                        .reflective_dataset = &datasets_arr,
+                        .components_to_update = &.{name},
+                    };
+                    const updates = (try invokeProposer(proposer, ctx, &input)) orelse return error.AdapterParse;
+                    for (updates) |u| {
+                        if (std.mem.eql(u8, u.name, name)) {
+                            return try ctx.arena.dupe(u8, flex_mod.stripZigCodeFence(u.text));
+                        }
+                    }
+                    return error.AdapterParse;
+                }
+                const rows = try ctx.arena.alloc(Value, examples.len);
+                for (examples, rows) |example, *row| row.* = .{ .object = example };
+                var inputs: Record = .empty;
+                try inputs.put(ctx.arena, "current_code", .{ .string = current_code });
+                try inputs.put(ctx.arena, "examples_with_feedback", .{ .array = .fromOwnedSlice(ctx.arena, rows) });
+                const proposer: predict.Predict(ProposeCode) = .{};
+                const output = try proposer.state.call(ctx, &inputs);
+                const text_val = output.get("new_code") orelse return error.AdapterParse;
+                if (text_val != .string) return error.AdapterParse;
+                return try ctx.arena.dupe(u8, flex_mod.stripZigCodeFence(text_val.string));
             }
 
             /// `MergeProposer.propose` + the engine's merge acceptance.
@@ -4356,9 +4437,11 @@ pub const GEPA = struct {
         } else self.max_metric_calls.?;
 
         const names = try out.alloc([]const u8, preds.len);
+        const is_code = try out.alloc(bool, preds.len);
         const seed_candidate = try out.alloc([]const u8, preds.len);
-        for (preds, names, seed_candidate) |p, *n, *s| {
+        for (preds, names, is_code, seed_candidate) |p, *n, *ic, *s| {
             n.* = p.name;
+            ic.* = p.param.predict.is_code_component;
             s.* = p.param.predict.instructions;
         }
         const all_val_ids = try out.alloc(usize, valset.len);
@@ -4372,6 +4455,7 @@ pub const GEPA = struct {
             .reflection = options.reflection orelse ctx,
             .student = owned,
             .names = names,
+            .is_code = is_code,
             .trainset = trainset,
             .valset = valset,
             .all_val_ids = all_val_ids,
