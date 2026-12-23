@@ -38,6 +38,7 @@ pub const execution_instructions =
     "- `try ctx.predict(sig, instr, inputs_json)` / `try ctx.chainOfThought(...)` / `try ctx.reAct(..., tools_json)` / `try ctx.rlm(...)` -> host-bridged DSZig sub-agents.\n" ++
     "- `try ctx.tool(name, args_json)` -> call a registered host tool.\n" ++
     "- `try ctx.submit(output_json)` -> submit final output object matching the output fields and terminate.\n" ++
+    "- `try ctx.submitVar(output_field, state_key)` / `try ctx.submitVars(mapping_json)` -> lazily submit persisted REPL state variable(s) by name (`FINAL_VAR` equivalent).\n" ++
     "Use `guest.std` with fixed buffers; no files, sockets, threads, asm, or extra imports.";
 
 pub const Options = struct {
@@ -133,6 +134,10 @@ pub const ZigInterpreter = struct {
     diagnostic_buffer: [16 * 1024]u8 = undefined,
     diagnostic_len: usize = 0,
     turn_counter: u32 = 0,
+    last_compile_ns: u64 = 0,
+    last_exec_ns: u64 = 0,
+    total_compile_ns: u64 = 0,
+    total_exec_ns: u64 = 0,
     on_shutdown: ?*const fn (*ZigInterpreter) void = null,
 
     pub fn initInPlace(self: *ZigInterpreter, io: std.Io, options: Options) void {
@@ -146,6 +151,10 @@ pub const ZigInterpreter = struct {
         self.state_len = 2;
         self.diagnostic_len = 0;
         self.turn_counter = 0;
+        self.last_compile_ns = 0;
+        self.last_exec_ns = 0;
+        self.total_compile_ns = 0;
+        self.total_exec_ns = 0;
         self.on_shutdown = null;
         self.session.state = .failed;
     }
@@ -293,12 +302,16 @@ pub const ZigInterpreter = struct {
             "off",
         };
 
+        const compile_t0 = std.Io.Clock.awake.now(self.io);
         const compile_res = std.process.run(arena, self.io, .{
             .argv = &compile_argv,
             .cwd = .{ .path = ws },
             .stderr_limit = .limited(32 * 1024),
             .stdout_limit = .limited(8 * 1024),
         }) catch return error.InterpreterProcessFailed;
+        const compile_t1 = std.Io.Clock.awake.now(self.io);
+        self.last_compile_ns = @intCast(@max(@as(i96, 0), compile_t0.durationTo(compile_t1).nanoseconds));
+        self.total_compile_ns +|= self.last_compile_ns;
 
         switch (compile_res.term) {
             .exited => |exit_code| {
@@ -357,8 +370,12 @@ pub const ZigInterpreter = struct {
         const bin_path = try std.fmt.allocPrint(arena, "{s}/{s}", .{ ws, bin_name });
         defer dir.deleteFile(self.io, bin_name) catch {};
 
+        const exec_t0 = std.Io.Clock.awake.now(self.io);
         const raw_finish = self.runGuestElf(arena, bin_path, envelope_json, cap_names[0..cap_count], sandbox_session) catch |err| switch (err) {
             error.GuestRuntimeError => {
+                const exec_t1 = std.Io.Clock.awake.now(self.io);
+                self.last_exec_ns = @intCast(@max(@as(i96, 0), exec_t0.durationTo(exec_t1).nanoseconds));
+                self.total_exec_ns +|= self.last_exec_ns;
                 const diag = if (self.diagnostic_len > 0)
                     try arena.dupe(u8, std.mem.trim(u8, self.diagnostic_buffer[0..self.diagnostic_len], " \t\r\n"))
                 else
@@ -370,6 +387,9 @@ pub const ZigInterpreter = struct {
             error.OutOfMemory => return error.OutOfMemory,
             else => return error.InterpreterProtocolError,
         };
+        const exec_t1 = std.Io.Clock.awake.now(self.io);
+        self.last_exec_ns = @intCast(@max(@as(i96, 0), exec_t0.durationTo(exec_t1).nanoseconds));
+        self.total_exec_ns +|= self.last_exec_ns;
 
         return self.decodeTurnOutput(arena, raw_finish);
     }
@@ -393,6 +413,11 @@ pub const ZigInterpreter = struct {
                     const submitted = if (parsed.object.get("submitted")) |s| (s == .bool and s.bool) else false;
                     if (submitted) {
                         const output_val = parsed.object.get("output") orelse Value.null;
+                        if (output_val == .object) {
+                            if (output_val.object.get("__dszig_submit_var__")) |var_map| {
+                                return self.resolveSubmitVar(arena, var_map);
+                            }
+                        }
                         return .{ .final_output = ci.FinalOutput.init(output_val) };
                     }
                     if (parsed.object.get("stdout")) |out| {
@@ -405,6 +430,39 @@ pub const ZigInterpreter = struct {
             }
         }
         return .{ .final_output = ci.FinalOutput.init(parsed) };
+    }
+
+    fn resolveSubmitVar(
+        self: *const ZigInterpreter,
+        arena: Allocator,
+        var_map: Value,
+    ) ci.CodeInterpreterError!ci.ExecuteResult {
+        if (var_map != .object) {
+            return .{ .execution_error = "submitVar mapping must be a JSON object." };
+        }
+        const state_val = ci.parseJsonValue(arena, self.stateJson()) catch return error.InterpreterProtocolError;
+        if (state_val != .object) {
+            return .{ .execution_error = "Persisted REPL state is not a JSON object; cannot resolve submitVar." };
+        }
+        var resolved: Record = .empty;
+        var it = var_map.object.iterator();
+        while (it.next()) |entry| {
+            const output_field = entry.key_ptr.*;
+            if (entry.value_ptr.* != .string) {
+                return .{ .execution_error = "submitVar state key must be a string." };
+            }
+            const state_key = entry.value_ptr.*.string;
+            const state_entry = state_val.object.get(state_key) orelse {
+                const msg = try std.fmt.allocPrint(
+                    arena,
+                    "FINAL_VAR / submitVar error: state variable '{s}' not found.",
+                    .{state_key},
+                );
+                return .{ .execution_error = msg };
+            };
+            try resolved.put(arena, output_field, state_entry);
+        }
+        return .{ .final_output = ci.FinalOutput.init(.{ .object = resolved }) };
     }
 
     const RunError = error{
@@ -811,6 +869,61 @@ test "ZigInterpreter compiles and executes multi-turn stateful Zig with history,
     const r3 = try interp.execute(arena, bad_src, &vars, &sandbox);
     switch (r3) {
         .execution_error => |diag| try testing.expect(diag.len > 0),
+        else => return error.TestUnexpectedResult,
+    }
+    try testing.expect(interp.total_compile_ns > 0);
+    try testing.expect(interp.total_exec_ns > 0);
+}
+
+test "ZigInterpreter ctx.submitVar resolves persisted state lazily (FINAL_VAR parity) and rejects missing keys" {
+    if (builtin.os.tag != .linux) return error.SkipZigTest;
+    const testing = std.testing;
+    var arena_impl = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena_impl.deinit();
+    const arena = arena_impl.allocator();
+
+    const interp = try arena.create(ZigInterpreter);
+    interp.initInPlace(testing.io, .{});
+    defer interp.shutdown();
+    try interp.start();
+
+    var vars: Record = .empty;
+
+    // Turn 1: persist a variable in state.
+    const t1 =
+        \\const guest = @import("guest");
+        \\pub fn run(ctx: *guest.Context) !void {
+        \\    try ctx.setState("{\"big_result\":\"lazy-payload-42\"}");
+        \\}
+    ;
+    _ = try interp.execute(arena, t1, &vars, null);
+
+    // Turn 2: missing key returns recoverable execution_error diagnostic.
+    const t2_missing =
+        \\const guest = @import("guest");
+        \\pub fn run(ctx: *guest.Context) !void {
+        \\    try ctx.submitVar("answer", "does_not_exist");
+        \\}
+    ;
+    const r_missing = try interp.execute(arena, t2_missing, &vars, null);
+    switch (r_missing) {
+        .execution_error => |diag| try testing.expect(std.mem.indexOf(u8, diag, "does_not_exist") != null),
+        else => return error.TestUnexpectedResult,
+    }
+
+    // Turn 3: valid state key resolves lazily into final_output without copying through guest.
+    const t3_ok =
+        \\const guest = @import("guest");
+        \\pub fn run(ctx: *guest.Context) !void {
+        \\    try ctx.submitVar("answer", "big_result");
+        \\}
+    ;
+    const r_ok = try interp.execute(arena, t3_ok, &vars, null);
+    switch (r_ok) {
+        .final_output => |fin| {
+            try testing.expect(fin.output == .object);
+            try testing.expectEqualStrings("lazy-payload-42", fin.output.object.get("answer").?.string);
+        },
         else => return error.TestUnexpectedResult,
     }
 }

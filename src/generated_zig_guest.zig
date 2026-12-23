@@ -184,6 +184,33 @@ pub const Context = struct {
         try context.finishTurn();
     }
 
+    /// Lazily submit a persisted REPL state variable by key for a single output
+    /// field (`FINAL_VAR` equivalent): the host resolves `state_key` from the
+    /// persisted state object without copying large values through the guest.
+    pub fn submitVar(context: *Context, output_field: []const u8, state_key: []const u8) Error!void {
+        var writer = standard.Io.Writer.fixed(&context.submit_buffer);
+        writer.writeAll("{\"__dszig_submit_var__\":{") catch return error.FrameCapacityExceeded;
+        writeJsonString(&writer, output_field) catch return error.FrameCapacityExceeded;
+        writer.writeByte(':') catch return error.FrameCapacityExceeded;
+        writeJsonString(&writer, state_key) catch return error.FrameCapacityExceeded;
+        writer.writeAll("}}") catch return error.FrameCapacityExceeded;
+        context.submit_bytes = @intCast(writer.buffered().len);
+        context.submitted = true;
+        try context.finishTurn();
+    }
+
+    /// Lazily submit multiple output fields mapped to persisted state keys:
+    /// `mapping_json` is a JSON object `{"<output_field>":"<state_key>", ...}`.
+    pub fn submitVars(context: *Context, mapping_json: []const u8) Error!void {
+        var writer = standard.Io.Writer.fixed(&context.submit_buffer);
+        writer.writeAll("{\"__dszig_submit_var__\":") catch return error.FrameCapacityExceeded;
+        writer.writeAll(mapping_json) catch return error.FrameCapacityExceeded;
+        writer.writeByte('}') catch return error.FrameCapacityExceeded;
+        context.submit_bytes = @intCast(writer.buffered().len);
+        context.submitted = true;
+        try context.finishTurn();
+    }
+
     /// Finalize an RLM turn by sending the structured envelope containing
     /// captured `stdout`, optional updated `state`, and optional `output`.
     pub fn finishTurn(context: *Context) Error!void {
