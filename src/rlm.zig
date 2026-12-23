@@ -12,6 +12,8 @@ const signature = @import("signature.zig");
 const types = @import("types.zig");
 const unicode = @import("unicode.zig");
 const whitespace = @import("xml_unicode.zig");
+const ci = @import("code_interpreter.zig");
+const zig_interpreter = @import("zig_interpreter.zig");
 const Field = signature.Field;
 const Allocator = std.mem.Allocator;
 const Record = value.Record;
@@ -35,6 +37,8 @@ pub const Runtime = struct {
         model: lm.LM,
         ctx: *const predict.Context,
         calls_remaining: u32,
+        /// Live REPL conversation history up to (and not including) the current turn.
+        history: History = .{},
 
         /// Dispatch one raw text prompt. A dispatched failure still consumes a call.
         /// The returned text is owned by the invocation arena.
@@ -371,6 +375,12 @@ const TurnHistory = struct {
     }
 };
 
+pub const CodeLanguage = enum {
+    python,
+    zig,
+    any,
+};
+
 pub const Options = struct {
     /// Full action objective for the supplied runtime and its capabilities.
     action_instructions: []const u8,
@@ -383,6 +393,8 @@ pub const Options = struct {
     max_action_bytes: ?usize = null,
     /// Return an error rather than asking the model to invent final outputs.
     require_submit: bool = false,
+    /// Accepted markdown code-fence language for actions.
+    code_language: CodeLanguage = .python,
 };
 
 /// Bounds history preallocation and the number of model-driven executions.
@@ -442,6 +454,7 @@ pub fn CustomRLM(comptime Sig: type) type {
         history_processor: ?HistoryProcessor,
         max_action_bytes: ?usize,
         require_submit: bool,
+        code_language: CodeLanguage = .python,
         compiled: bool = false,
 
         pub fn init(arena: Allocator, factory: Factory, options: Options) !Self {
@@ -462,6 +475,7 @@ pub fn CustomRLM(comptime Sig: type) type {
                 .history_processor = options.history_processor,
                 .max_action_bytes = options.max_action_bytes,
                 .require_submit = options.require_submit,
+                .code_language = options.code_language,
             };
             try self.generate_action.state.forkSignatureClass(arena);
             try self.extract.state.forkSignatureClass(arena);
@@ -515,12 +529,13 @@ pub fn CustomRLM(comptime Sig: type) type {
                     .output = undefined,
                     .max_output_chars = self.max_output_chars,
                 };
+                execution.history = history.view();
                 const over_limit = if (self.max_action_bytes) |limit| entry.code.len > limit else false;
                 const result: Runtime.Result = if (over_limit) rejected: {
                     // Do not echo an oversized model response back in the trace.
                     entry.code = "";
-                    break :rejected .{ .execution_error = "Python action exceeds the configured source limit." };
-                } else try executeAction(arena, runtime, &execution, entry);
+                    break :rejected .{ .execution_error = "Action exceeds the configured source limit." };
+                } else try executeAction(arena, runtime, &execution, entry, self.code_language);
                 const final = try processResult(arena, Sig.output_fields_list, result, entry);
                 var event = if (index == 0) try variables.clone(arena) else Record.empty;
                 try event.put(arena, "variables_info", info);
@@ -829,6 +844,7 @@ fn executeAction(
     runtime: Runtime,
     execution: *Runtime.Execution,
     entry: *Entry,
+    code_language: CodeLanguage,
 ) !Runtime.Result {
     var code = whitespace.strip(entry.code);
     const marker = "```";
@@ -852,17 +868,26 @@ fn executeAction(
                     _ = chars.nextCodepoint();
                 }
                 const tag = label[0..chars.i];
-                const accepted = tag.len == 0 or
-                    std.ascii.eqlIgnoreCase(tag, "python") or std.ascii.eqlIgnoreCase(tag, "py") or
-                    std.ascii.eqlIgnoreCase(tag, "python3") or std.ascii.eqlIgnoreCase(tag, "py3");
+                const accepted = switch (code_language) {
+                    .python => tag.len == 0 or
+                        std.ascii.eqlIgnoreCase(tag, "python") or std.ascii.eqlIgnoreCase(tag, "py") or
+                        std.ascii.eqlIgnoreCase(tag, "python3") or std.ascii.eqlIgnoreCase(tag, "py3"),
+                    .zig => tag.len == 0 or std.ascii.eqlIgnoreCase(tag, "zig"),
+                    .any => true,
+                };
                 if (!accepted) {
                     const language = try unicode.encode(arena, try unicode.lower(arena, try unicode.decode(arena, tag)));
                     // Match DSPy: the rejected action is reported as received,
                     // rather than publishing a partly normalized action.
+                    const expected_name = switch (code_language) {
+                        .python => "Python",
+                        .zig => "Zig",
+                        .any => "code",
+                    };
                     return .{ .execution_error = try std.fmt.allocPrint(
                         arena,
-                        "Expected Python code but got ```{s} fence. Write Python code, not {s}.",
-                        .{ language, language },
+                        "Expected {s} code but got ```{s} fence. Write {s} code, not {s}.",
+                        .{ expected_name, language, expected_name, language },
                     ) };
                 }
                 const body = fence[line_end + 1 ..];
@@ -1015,4 +1040,311 @@ fn formatTrajectory(arena: Allocator, entries: []const Entry) ![]const u8 {
         });
     }
     return history_mod.escapeReplText(arena, buffer.written(), false);
+}
+
+/// Options for DSPy-compatible `RLM(Sig)` backed by `CodeInterpreter` (defaulting
+/// to the zero-dependency Linux `ZigInterpreter`).
+pub const RLMOptions = struct {
+    max_iterations: u32 = 20,
+    max_llm_calls: u32 = 50,
+    max_output_chars: i64 = 10_000,
+    tools: []const ci.ToolBinding = &.{},
+    sub_lm: ?lm.LM = null,
+    interpreter_factory: ?ci.Factory = null,
+    history_processor: ?HistoryProcessor = null,
+    require_submit: bool = false,
+    max_action_bytes: ?usize = null,
+    action_instructions: ?[]const u8 = null,
+    code_language: CodeLanguage = .zig,
+    /// Required when using the built-in default `ZigInterpreter` factory without
+    /// supplying an explicit `interpreter_factory`.
+    io: ?std.Io = null,
+    zig_options: zig_interpreter.Options = .{},
+};
+
+pub const RLMForwardOptions = struct {
+    history: History = .{},
+    history_processor: ?HistoryProcessor = null,
+    interpreter_factory: ?ci.Factory = null,
+    io: ?std.Io = null,
+};
+
+/// Native DSPy-parity `RLM(Sig)` backed by `CodeInterpreter` + `SandboxSession`.
+/// Supports persistent rich state across turns, `ctx.history()`, host `tools`,
+/// `ctx.llmQuery`, `ctx.llmQueryBatched`, `ctx.predict`, `ctx.chainOfThought`,
+/// `ctx.reAct`, recursive `ctx.rlm`, and typed `ctx.submit`.
+pub fn RLM(comptime Sig: type) type {
+    return struct {
+        const Self = @This();
+        pub const Input = Sig.Input;
+        pub const Output = CustomRLM(Sig).Output;
+
+        inner: CustomRLM(Sig),
+        tools: []const ci.ToolBinding,
+        interpreter_factory: ?ci.Factory,
+        io: ?std.Io,
+        zig_options: zig_interpreter.Options,
+
+        pub fn init(arena: Allocator, options: RLMOptions) !Self {
+            // Validate host tool names just like DSPy RLM._validate_tools.
+            for (options.tools, 0..) |t, i| {
+                if (t.name.len == 0) return error.InvalidToolName;
+                if (ci.isReservedSandboxName(t.name)) return error.ReservedToolName;
+                for (options.tools[0..i]) |prev| {
+                    if (std.mem.eql(u8, prev.name, t.name)) return error.DuplicateToolName;
+                }
+            }
+
+            const instructions = options.action_instructions orelse try buildDefaultInstructions(arena, options.tools);
+
+            // Placeholder factory; each forward binds a per-invocation CodeInterpreterBridge.
+            const placeholder_factory: Factory = .{
+                .ptr = @ptrFromInt(@alignOf(u8)),
+                .open = failUnboundOpen,
+            };
+
+            const inner = try CustomRLM(Sig).init(arena, placeholder_factory, .{
+                .action_instructions = instructions,
+                .max_iters = options.max_iterations,
+                .max_llm_calls = options.max_llm_calls,
+                .sub_lm = options.sub_lm,
+                .max_output_chars = options.max_output_chars,
+                .history_processor = options.history_processor,
+                .max_action_bytes = options.max_action_bytes,
+                .require_submit = options.require_submit,
+                .code_language = options.code_language,
+            });
+
+            return .{
+                .inner = inner,
+                .tools = options.tools,
+                .interpreter_factory = options.interpreter_factory,
+                .io = options.io,
+                .zig_options = options.zig_options,
+            };
+        }
+
+        pub fn forward(self: *const Self, ctx: predict.Context, input: Input) anyerror!Output {
+            return self.forwardWithOptions(ctx, input, .{});
+        }
+
+        pub fn forwardWithHistory(self: *const Self, ctx: predict.Context, input: Input, prior: History) anyerror!Output {
+            return self.forwardWithOptions(ctx, input, .{ .history = prior });
+        }
+
+        pub fn forwardWithOptions(
+            self: *const Self,
+            ctx: predict.Context,
+            input: Input,
+            options: RLMForwardOptions,
+        ) anyerror!Output {
+            const default_ci_factory: ?ci.Factory = if (options.io orelse self.io) |io_handle| blk: {
+                const default_zig = try ctx.arena.create(zig_interpreter.ZigInterpreterFactory);
+                default_zig.initInPlace(io_handle, self.zig_options);
+                break :blk default_zig.factory();
+            } else null;
+
+            const resolved_factory = try ci.resolveInterpreterFactory(
+                options.interpreter_factory,
+                self.interpreter_factory,
+                default_ci_factory,
+            );
+
+            var bridge: CodeInterpreterBridge = .{
+                .arena = ctx.arena,
+                .ci_factory = resolved_factory,
+                .tools = self.tools,
+                .interpreter = undefined,
+                .started = false,
+            };
+
+            return self.inner.forwardWithOptions(ctx, input, .{
+                .history = options.history,
+                .history_processor = options.history_processor,
+                .interpreter_factory = bridge.rlmFactory(),
+            });
+        }
+
+        fn buildDefaultInstructions(arena: Allocator, tools: []const ci.ToolBinding) ![]const u8 {
+            var aw: std.Io.Writer.Allocating = .init(arena);
+            if (Sig.instructions.len > 0) {
+                try aw.writer.print("{s}\n\n", .{Sig.instructions});
+            }
+            try aw.writer.writeAll(zig_interpreter.execution_instructions);
+            try aw.writer.writeAll("\nOutput fields to pass to `ctx.submit(...)` as a JSON object:\n");
+            inline for (Sig.output_fields_list) |field| {
+                try aw.writer.print("- `{s}` ({s})", .{ field.name, field.type_name });
+                if (field.desc.len > 0) {
+                    try aw.writer.print(": {s}", .{field.desc});
+                }
+                try aw.writer.writeByte('\n');
+            }
+            if (tools.len > 0) {
+                try aw.writer.writeAll("\nRegistered host tools (call via `try ctx.tool(\"<name>\", \"{...}\")`):\n");
+                for (tools) |t| {
+                    try aw.writer.print("- `{s}`", .{t.name});
+                    if (t.desc.len > 0) {
+                        try aw.writer.print(": {s}", .{t.desc});
+                    }
+                    try aw.writer.writeByte('\n');
+                }
+            }
+            return aw.toOwnedSlice();
+        }
+
+        fn failUnboundOpen(_: *anyopaque) anyerror!Runtime {
+            return error.InterpreterSetupFailed;
+        }
+    };
+}
+
+const CodeInterpreterBridge = struct {
+    arena: Allocator,
+    ci_factory: ci.Factory,
+    tools: []const ci.ToolBinding,
+    interpreter: ci.CodeInterpreter,
+    started: bool,
+
+    fn rlmFactory(self: *CodeInterpreterBridge) Factory {
+        return .{ .ptr = self, .open = openFn };
+    }
+
+    fn openFn(raw: *anyopaque) anyerror!Runtime {
+        const self: *CodeInterpreterBridge = @ptrCast(@alignCast(raw));
+        const interp = try self.ci_factory.create();
+        errdefer interp.shutdown();
+        try interp.start();
+        self.interpreter = interp;
+        self.started = true;
+        return .{
+            .ptr = self,
+            .execute = executeFn,
+            .close = closeFn,
+        };
+    }
+
+    fn executeFn(raw: *anyopaque, code: []const u8, execution: *Runtime.Execution) anyerror!Runtime.Result {
+        const self: *CodeInterpreterBridge = @ptrCast(@alignCast(raw));
+        var sub_ctx = execution.ctx.*;
+        sub_ctx.lm = execution.model;
+        var sandbox: ci.SandboxSession = .{
+            .ctx = sub_ctx,
+            .tools = self.tools,
+            .max_calls = execution.calls_remaining,
+            .history = &execution.history,
+            .interpreter_factory = self.ci_factory,
+        };
+        const res = self.interpreter.execute(
+            execution.ctx.arena,
+            code,
+            execution.variables,
+            &sandbox,
+        ) catch |err| switch (err) {
+            error.CallBudgetExceeded => {
+                execution.calls_remaining = 0;
+                return .{ .execution_error = "Sub-LLM / sandbox call limit exceeded." };
+            },
+            else => return err,
+        };
+        execution.calls_remaining -|= sandbox.calls_used;
+        return switch (res) {
+            .text => |obs| .{ .observation = obs },
+            .none => .{ .observation = "" },
+            .execution_error => |diag| .{ .execution_error = diag },
+            .final_output => |fin| .{ .submit = fin.output },
+        };
+    }
+
+    fn closeFn(raw: *anyopaque) void {
+        const self: *CodeInterpreterBridge = @ptrCast(@alignCast(raw));
+        if (self.started) {
+            self.interpreter.shutdown();
+            self.started = false;
+        }
+    }
+};
+
+test "RLM(Sig) executes multi-turn native Zig with persistent state, history, host tool, sub-LM, and SUBMIT" {
+    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+    const testing = std.testing;
+    var arena_impl = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena_impl.deinit();
+    const arena = arena_impl.allocator();
+
+    const Sig = signature.Signature(struct {
+        pub const instructions = "Compute the answer using the add tool and sub-LM.";
+        pub const Input = struct { base: i64 };
+        pub const Output = struct { answer: []const u8 };
+    });
+
+    const AddTool = struct {
+        fn call(_: *anyopaque, _: predict.Context, args: *const Record) anyerror!Value {
+            const a = (args.get("a") orelse return error.InvalidArguments).integer;
+            const b = (args.get("b") orelse return error.InvalidArguments).integer;
+            return .{ .integer = a + b };
+        }
+    };
+    var tag: u8 = 0;
+    const tools = [_]ci.ToolBinding{.{
+        .name = "add",
+        .desc = "Add a and b",
+        .context = &tag,
+        .call = AddTool.call,
+    }};
+
+    const turn1_action =
+        \\<plan>
+        \\Call add tool, query sub-LM, inspect history, and save state.
+        \\</plan>
+        \\
+        \\<code>
+        \\```zig
+        \\const guest = @import("guest");
+        \\pub fn run(ctx: *guest.Context) !void {
+        \\    const sum = try ctx.tool("add", "{\"a\":10,\"b\":32}");
+        \\    const sub = try ctx.llmQuery("verify 42");
+        \\    try ctx.printFmt("sum={s} sub={s}", .{ sum, sub });
+        \\    try ctx.setState("{\"computed\":42}");
+        \\}
+        \\```
+        \\</code>
+    ;
+    const turn2_action =
+        \\<plan>
+        \\Read persisted state and REPL history, then SUBMIT.
+        \\</plan>
+        \\
+        \\<code>
+        \\```zig
+        \\const guest = @import("guest");
+        \\pub fn run(ctx: *guest.Context) !void {
+        \\    const env = try ctx.input();
+        \\    const h = try ctx.history();
+        \\    if (guest.std.mem.indexOf(u8, env, "\"computed\":42") == null) return error.MissingState;
+        \\    if (guest.std.mem.indexOf(u8, h, "sum=42") == null) return error.MissingHistory;
+        \\    try ctx.submit("{\"answer\":\"42\"}");
+        \\}
+        \\```
+        \\</code>
+    ;
+
+    var main_script: lm.ScriptedLM = .{ .responses = &.{ turn1_action, turn2_action } };
+    var sub_script: lm.ScriptedLM = .{ .responses = &.{"verified-42"} };
+
+    const program = try RLM(Sig).init(arena, .{
+        .max_iterations = 4,
+        .max_llm_calls = 10,
+        .tools = &tools,
+        .sub_lm = sub_script.lm(),
+        .io = testing.io,
+    });
+
+    const out = try program.forward(
+        .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = main_script.lm(), .json_fallback = false },
+        .{ .base = 10 },
+    );
+    try testing.expectEqualStrings("42", out.outputs.answer);
+    try testing.expectEqual(@as(usize, 2), out.trajectory.len);
+    try testing.expect(std.mem.indexOf(u8, out.trajectory[0].output, "sum=42") != null);
+    try testing.expect(std.mem.indexOf(u8, out.trajectory[0].output, "verified-42") != null);
 }

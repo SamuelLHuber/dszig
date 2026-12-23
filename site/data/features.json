@@ -2,9 +2,9 @@
  "format": "dszig-feature-map-v1",
  "dspy": "3.5.0",
  "counts": {
-  "native": 90,
+  "native": 95,
   "partial": 38,
-  "missing": 9,
+  "missing": 4,
   "improved": 31
  },
  "categories": [
@@ -260,28 +260,35 @@
   },
   {
    "name": "CodeExecutionError",
-   "status": "missing",
+   "status": "native",
    "category": "Tools",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "code_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig and zig_interpreter.zig unit tests (recoverable guest compile/runtime diagnostics)",
    "warning": "",
    "upstream": "primitives/code_interpreter.py"
   },
   {
    "name": "CodeInterpreter",
-   "status": "missing",
+   "status": "native",
    "category": "Tools",
-   "dszig": [],
-   "checks": "",
-   "warning": "",
+   "dszig": [
+    "code_interpreter.zig",
+    "zig_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig and zig_interpreter.zig unit tests (vtable protocol, SandboxSession host facade, seccomp-bpf Linux ZigInterpreter)",
+   "warning": "Vtable protocol (`CodeInterpreter`) and `SandboxSession` host facade work cross-platform; the zero-dependency built-in `ZigInterpreter` backend is Linux-only under seccomp-bpf.",
    "upstream": "primitives/code_interpreter.py"
   },
   {
    "name": "CodeInterpreterError",
-   "status": "missing",
+   "status": "native",
    "category": "Tools",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "code_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig unit tests (terminal interpreter lifecycle/protocol/budget errors)",
    "warning": "",
    "upstream": "primitives/code_interpreter.py"
   },
@@ -433,10 +440,14 @@
    "status": "native",
    "category": "Modules",
    "dszig": [
+    "flex.zig",
+    "code_interpreter.zig",
+    "zig_interpreter.zig",
+    "gepa.zig",
     "python_compat.zig"
    ],
-   "checks": "python_compat/check.py, docs.py, blogs.py, public.py",
-   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
+   "checks": "flex.zig end-to-end native Zig + GEPA tests, python_compat/check.py, docs.py, blogs.py, public.py",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `Flex(Sig)` compiling Zig `module_src` under Linux seccomp-bpf (`ZigInterpreter`) and evolvable by native `GEPA`; (2) the optional python-compat bundle (Linux; macOS support in progress) for drop-in Python `Flex` proven identical to DSPy 3.5.0 by the differential gate.",
    "upstream": "predict/flex/flex.py"
   },
   {
@@ -445,10 +456,11 @@
    "category": "Optimizers",
    "dszig": [
     "gepa.zig",
+    "flex.zig",
     "python_compat.zig"
    ],
-   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), suite replay, module_fuzz.py, python_compat/check.py",
-   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress) for Flex programs. Native GEPA covers record-style programs. Custom instruction proposers are supported as Python source (instruction_proposer_src). wandb/mlflow tracking, log_dir and multi-threaded evaluation are outside the sandbox interface; evaluation is serial. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
+   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), flex.zig native GEPA code-component tests, suite replay, module_fuzz.py, python_compat/check.py",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `GEPA` covering record-style programs, custom proposers, and native Zig `Flex(Sig)` code components (`ProposeCode` / `code_proposer`); (2) the optional python-compat bundle (Linux; macOS support in progress) for Python `Flex` programs and `instruction_proposer_src`. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
    "upstream": "teleprompt/gepa/gepa.py",
    "improvement": {
     "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
@@ -513,10 +525,12 @@
   },
   {
    "name": "InterpreterPool",
-   "status": "missing",
+   "status": "native",
    "category": "Tools",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "interpreter_pool.zig"
+   ],
+   "checks": "interpreter_pool.zig unit tests (pre-warm, checkout, refill, shutdown, closed rejection)",
    "warning": "",
    "upstream": "primitives/interpreter_pool.py"
   },
@@ -974,12 +988,15 @@
    "category": "Modules",
    "dszig": [
     "rlm.zig",
+    "code_interpreter.zig",
+    "zig_interpreter.zig",
+    "generated_zig_guest.zig",
     "bounded_python.zig",
     "bounded_python_rlm.zig",
     "python_compat.zig"
    ],
-   "checks": "native bounded guest tests, python_compat/check.py, docs.py, cohort.py, public.py",
-   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
+   "checks": "rlm.zig and zig_interpreter.zig seccomp-bpf multi-turn stateful tests, native bounded guest tests, python_compat/check.py, docs.py, cohort.py, public.py",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `RLM(Sig)` using Linux seccomp-bpf `ZigInterpreter` with checkpointed JSON state, live `ctx.history()`, host tools, sub-agents (`Predict`/`ChainOfThought`/`ReAct`/`RLM`), and `ctx.submit`/`ctx.submitVar`; (2) the optional python-compat bundle (Linux; macOS support in progress) for drop-in Python `RLM` proven identical to DSPy 3.5.0 by the differential gate.",
    "upstream": "predict/rlm.py"
   },
   {
@@ -1576,10 +1593,12 @@
   },
   {
    "name": "resolve_interpreter_factory",
-   "status": "missing",
+   "status": "native",
    "category": "Tools",
-   "dszig": [],
-   "checks": "",
+   "dszig": [
+    "code_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig unit tests (explicit > configured > default precedence)",
    "warning": "",
    "upstream": "primitives/code_interpreter.py"
   },
