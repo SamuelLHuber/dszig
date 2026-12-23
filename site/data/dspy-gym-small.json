@@ -7,17 +7,17 @@
       "calls": 100,
       "media_bytes_per_call": 391970,
       "total_seconds": [
-        0.5859194730001036,
-        0.5839028469999903
+        0.544950530999813,
+        0.5003929170002266
       ],
       "heap_peak_bytes": [
-        62120602,
-        62418720
+        61916376,
+        62034179
       ],
-      "median_seconds": 0.584911160000047,
-      "median_heap_peak_bytes": 62269661.0,
-      "calls_per_second": 85.48306720630187,
-      "media_mib_per_second": 31.95457253728308
+      "median_seconds": 0.5226717240000198,
+      "median_heap_peak_bytes": 61975277.5,
+      "calls_per_second": 95.66233967536783,
+      "media_mib_per_second": 35.759703905633856
     }
   ]
 }
