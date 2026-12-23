@@ -2655,7 +2655,18 @@ pub const GEPA = struct {
             fn failedRun(e: *const Self, trace: *Trace, mode: RolloutMode) Allocator.Error!Run {
                 // Seed Evaluate substitutes an empty Prediction. The batched
                 // child adapter drops crashes, with separate parse diagnostics.
-                trace.steps.clearRetainingCapacity();
+                // Preserve code-component (Flex) diagnostic steps during
+                // reflection so GEPA can repair broken code seeds.
+                var has_code_diag = false;
+                if (mode == .reflection) {
+                    for (trace.steps.items) |step| {
+                        if (step.predictor.is_code_component) {
+                            has_code_diag = true;
+                            break;
+                        }
+                    }
+                }
+                if (!has_code_diag) trace.steps.clearRetainingCapacity();
                 return .{
                     .prediction = if (mode == .untraced) try optimize.RecordPrediction.init(e.out, .empty) else null,
                     .trace = trace,
@@ -3863,7 +3874,29 @@ pub const GEPA = struct {
                             }
                             continue;
                         }
-                        const prediction = run.prediction orelse continue;
+                        const prediction = run.prediction orelse {
+                            if (module.is_code_component and run.trace.steps.items.len > 0) {
+                                for (run.trace.steps.items) |*step| {
+                                    if (!predict.sameSignature(step.predictor, module)) continue;
+                                    const err_msg = if (step.outputs.get("__flex_error__")) |v|
+                                        (if (v == .string) v.string else "Code execution failed.")
+                                    else
+                                        "Code execution failed.";
+                                    var item: Record = .empty;
+                                    try item.put(e.out, "Inputs", .{ .object = step.inputs });
+                                    try item.put(e.out, "Generated Outputs", .{ .object = step.outputs });
+                                    const fb_text = try std.fmt.allocPrint(
+                                        e.out,
+                                        "Code execution/compile failed (score 0.0): {s}",
+                                        .{err_msg},
+                                    );
+                                    try item.put(e.out, "Feedback", .{ .string = fb_text });
+                                    try items.append(e.out, item);
+                                    break;
+                                }
+                            }
+                            continue;
+                        };
                         var matching: std.ArrayList(*const Trace.Step) = .empty;
                         for (run.trace.steps.items) |*step| if (predict.sameSignature(step.predictor, module)) try matching.append(e.out, step);
                         if (matching.items.len == 0) continue;
