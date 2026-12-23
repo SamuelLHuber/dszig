@@ -44,6 +44,7 @@
 <section class="panel compatibility-panel" id="compatibility">
   <div class="section-title"><p class="eyebrow">compatibility</p><h2>Can you use it? The feature map</h2></div>
   <p class="lead">Every DSPy 3.5.0 API name. Green means it works and is proven against real DSPy output; amber means it works with documented limits — open the row before you rely on it; red means not available. A star means better than DSPy itself — open the row for what changes and why.</p>
+  <p class="plain">Some rows stay amber on purpose: where DSPy uses runtime Python dynamism, DSZig uses compile-time types and explicit state — the behavior matches, the shape is deliberately Zig.</p>
   <div id="compatSummary" class="compat-summary"></div>
   <div class="compat-controls">
     <label class="compat-search">Search <input id="compatSearch" type="search" placeholder="Predict, GEPA, LM…" autocomplete="off"></label>
