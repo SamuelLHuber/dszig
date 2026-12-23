@@ -46,6 +46,8 @@ pub const Options = struct {
     compiler: []const u8 = "zig",
     /// Wall-clock timeout in milliseconds per guest execution turn.
     timeout_ms: u32 = 30_000,
+    /// Wall-clock timeout in milliseconds for compiling guest Zig source.
+    compile_timeout_ms: u32 = 30_000,
     /// Maximum capability RPC calls per turn.
     max_calls: u32 = 64,
     /// Maximum total protocol frame bytes per turn.
@@ -178,18 +180,31 @@ pub const ZigInterpreter = struct {
         if (self.closed) return error.InterpreterClosed;
         if (self.started) return;
 
+        const linux = std.os.linux;
         const id = next_session_id.fetchAdd(1, .monotonic);
-        const pid: u32 = @intCast(std.os.linux.getpid());
+        const pid: u32 = @intCast(linux.getpid());
+        var rand_bytes: [8]u8 = undefined;
+        self.io.random(&rand_bytes);
+        const rand_val = std.mem.readInt(u64, &rand_bytes, .little);
         const path = std.fmt.bufPrint(
             &self.workspace_path,
-            "{s}/dszig-zig-interp-{d}-{d}",
-            .{ self.options.workspace_root, pid, id },
+            "{s}/dszig-zig-interp-{d}-{d}-{x:0>16}",
+            .{ self.options.workspace_root, pid, id, rand_val },
         ) catch return error.InterpreterSetupFailed;
+        if (path.len >= self.workspace_path.len) return error.InterpreterSetupFailed;
+        self.workspace_path[path.len] = 0;
+        const path_z: [*:0]const u8 = @ptrCast(self.workspace_path[0..path.len :0].ptr);
+        // Exclusively create the workspace with mode 0700 (reject pre-existing dirs).
+        const mk_res = linux.syscall3(.mkdirat, @bitCast(@as(isize, linux.AT.FDCWD)), @intFromPtr(path_z), 0o700);
+        if (mk_res != 0) return error.InterpreterSetupFailed;
         self.workspace_len = path.len;
 
         const cwd = std.Io.Dir.cwd();
-        cwd.createDirPath(self.io, path) catch return error.InterpreterSetupFailed;
-        var dir = cwd.openDir(self.io, path, .{}) catch return error.InterpreterSetupFailed;
+        var dir = cwd.openDir(self.io, path, .{}) catch {
+            _ = linux.syscall3(.unlinkat, @bitCast(@as(isize, linux.AT.FDCWD)), @intFromPtr(path_z), linux.AT.REMOVEDIR);
+            self.workspace_len = 0;
+            return error.InterpreterSetupFailed;
+        };
         defer dir.close(self.io);
 
         dir.createDirPath(self.io, "cache") catch return error.InterpreterSetupFailed;
@@ -303,21 +318,49 @@ pub const ZigInterpreter = struct {
         };
 
         const compile_t0 = std.Io.Clock.awake.now(self.io);
-        const compile_res = std.process.run(arena, self.io, .{
+        var compile_child = std.process.spawn(self.io, .{
             .argv = &compile_argv,
             .cwd = .{ .path = ws },
-            .stderr_limit = .limited(32 * 1024),
-            .stdout_limit = .limited(8 * 1024),
+            .stdin = .ignore,
+            .stdout = .ignore,
+            .stderr = .pipe,
         }) catch return error.InterpreterProcessFailed;
+        const compile_deadline_ns = nowNs() + @as(u64, self.options.compile_timeout_ms) * 1_000_000;
+        var compile_stderr: [32 * 1024]u8 = undefined;
+        var compile_stderr_len: usize = 0;
+        var compile_timed_out = false;
+        if (compile_child.stderr) |stderr_file| {
+            const linux = std.os.linux;
+            while (compile_stderr_len < compile_stderr.len) {
+                waitFd(stderr_file.handle, 0x0001, compile_deadline_ns) catch |err| {
+                    if (err == error.InterpreterTimeout) {
+                        compile_timed_out = true;
+                    }
+                    break;
+                };
+                const avail = compile_stderr.len - compile_stderr_len;
+                const n = linux.read(stderr_file.handle, compile_stderr[compile_stderr_len..].ptr, avail);
+                if (n == 0 or n > avail) break;
+                compile_stderr_len += n;
+            }
+        }
+        if (compile_timed_out) {
+            compile_child.kill(self.io);
+            const compile_t1 = std.Io.Clock.awake.now(self.io);
+            self.last_compile_ns = @intCast(@max(@as(i96, 0), compile_t0.durationTo(compile_t1).nanoseconds));
+            self.total_compile_ns +|= self.last_compile_ns;
+            return .{ .execution_error = "Zig compilation timed out." };
+        }
+        const compile_term = compile_child.wait(self.io) catch return error.InterpreterProcessFailed;
         const compile_t1 = std.Io.Clock.awake.now(self.io);
         self.last_compile_ns = @intCast(@max(@as(i96, 0), compile_t0.durationTo(compile_t1).nanoseconds));
         self.total_compile_ns +|= self.last_compile_ns;
 
-        switch (compile_res.term) {
+        switch (compile_term) {
             .exited => |exit_code| {
                 if (exit_code != 0) {
-                    const diag = if (compile_res.stderr.len > 0)
-                        compile_res.stderr
+                    const diag = if (compile_stderr_len > 0)
+                        try arena.dupe(u8, compile_stderr[0..compile_stderr_len])
                     else
                         "Zig compilation failed.";
                     return .{ .execution_error = diag };
@@ -548,18 +591,30 @@ pub const ZigInterpreter = struct {
         var finished_pending = false;
         while (!finished_pending) {
             const header = readHeader(host_sock, deadline_ns) catch |err| {
-                self.drainDiagnostics(diag_read);
+                _ = linux.kill(child_pid, .KILL);
+                var st: i32 = 0;
+                _ = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&st), 0, 0);
+                reaped = true;
+                self.drainDiagnostics(diag_read, nowNs() + 50_000_000);
                 return err;
             };
             const payload = self.receive_buffer[0..header.payload_bytes];
             if (payload.len > 0) {
                 readAllDeadline(host_sock, payload, deadline_ns) catch |err| {
-                    self.drainDiagnostics(diag_read);
+                    _ = linux.kill(child_pid, .KILL);
+                    var st: i32 = 0;
+                    _ = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&st), 0, 0);
+                    reaped = true;
+                    self.drainDiagnostics(diag_read, nowNs() + 50_000_000);
                     return err;
                 };
             }
             const event = self.session.receive(header.kind, payload) catch {
-                self.drainDiagnostics(diag_read);
+                _ = linux.kill(child_pid, .KILL);
+                var st: i32 = 0;
+                _ = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&st), 0, 0);
+                reaped = true;
+                self.drainDiagnostics(diag_read, nowNs() + 50_000_000);
                 return error.GuestRuntimeError;
             };
             switch (event) {
@@ -574,7 +629,11 @@ pub const ZigInterpreter = struct {
                         const err_msg = @errorName(err);
                         sendFrame(host_sock, .failure, err_msg, deadline_ns) catch {};
                         self.session.reject();
-                        self.drainDiagnostics(diag_read);
+                        _ = linux.kill(child_pid, .KILL);
+                        var st: i32 = 0;
+                        _ = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&st), 0, 0);
+                        reaped = true;
+                        self.drainDiagnostics(diag_read, nowNs() + 50_000_000);
                         const copy_len = @min(err_msg.len, self.diagnostic_buffer.len);
                         @memcpy(self.diagnostic_buffer[0..copy_len], err_msg[0..copy_len]);
                         self.diagnostic_len = copy_len;
@@ -589,10 +648,27 @@ pub const ZigInterpreter = struct {
             }
         }
 
-        self.drainDiagnostics(diag_read);
+        // Bounded drain: never hang if guest holds stderr open past deadline.
+        self.drainDiagnostics(diag_read, deadline_ns);
 
         var status: i32 = 0;
-        const wres = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&status), 0, 0);
+        var wres = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&status), linux.W.NOHANG, 0);
+        if (wres == 0) {
+            // Give the exiting guest until deadline_ns to finish exit_group(0), then kill.
+            while (nowNs() < deadline_ns) {
+                wres = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&status), linux.W.NOHANG, 0);
+                if (wres != 0) break;
+                var ts = linux.timespec{ .sec = 0, .nsec = 1_000_000 };
+                _ = linux.syscall2(.nanosleep, @intFromPtr(&ts), 0);
+            }
+            if (wres == 0) {
+                _ = linux.kill(child_pid, .KILL);
+                wres = linux.syscall4(.wait4, @intCast(child_pid), @intFromPtr(&status), 0, 0);
+                reaped = true;
+                self.session.reject();
+                return error.InterpreterTimeout;
+            }
+        }
         reaped = true;
         if (wres != @as(usize, @intCast(child_pid))) return error.InterpreterProcessFailed;
         const exited_ok = (status & 0x7f) == 0 and ((status >> 8) & 0xff) == 0;
@@ -604,9 +680,10 @@ pub const ZigInterpreter = struct {
         return try arena.dupe(u8, published);
     }
 
-    fn drainDiagnostics(self: *ZigInterpreter, fd: i32) void {
+    fn drainDiagnostics(self: *ZigInterpreter, fd: i32, deadline_ns: u64) void {
         const linux = std.os.linux;
         while (self.diagnostic_len < self.diagnostic_buffer.len) {
+            waitFd(fd, 0x0001, deadline_ns) catch break;
             const avail = self.diagnostic_buffer.len - self.diagnostic_len;
             const n = linux.read(fd, self.diagnostic_buffer[self.diagnostic_len..].ptr, avail);
             if (n == 0 or n > avail) break;
@@ -636,20 +713,25 @@ pub const ZigInterpreter = struct {
     }
 };
 
-/// Fixed-capacity factory that allocates `ZigInterpreter` instances from
-/// pre-provisioned storage (TigerStyle, zero unbounded allocation).
+/// Bounded-concurrency factory that allocates each `ZigInterpreter` via
+/// `page_allocator` on checkout and frees it on `shutdown`, avoiding both
+/// multi-MiB arena retention and concurrent slot-reuse races.
 pub const ZigInterpreterFactory = struct {
     pub const slots_max: usize = 8;
 
+    const Lease = struct {
+        owner: *ZigInterpreterFactory,
+        interp: ZigInterpreter,
+    };
+
     io: std.Io,
     options: Options,
-    slots: [slots_max]ZigInterpreter = undefined,
-    in_use: [slots_max]std.atomic.Value(bool) = @splat(.init(false)),
+    active_count: std.atomic.Value(usize) = .init(0),
 
     pub fn initInPlace(self: *ZigInterpreterFactory, io: std.Io, options: Options) void {
         self.io = io;
         self.options = options;
-        for (&self.in_use) |*flag| flag.* = .init(false);
+        self.active_count = .init(0);
     }
 
     pub fn factory(self: *ZigInterpreterFactory) ci.Factory {
@@ -663,31 +745,31 @@ pub const ZigInterpreterFactory = struct {
     fn create(ptr: *anyopaque) ci.CodeInterpreterError!ci.CodeInterpreter {
         const self: *ZigInterpreterFactory = @ptrCast(@alignCast(ptr));
         if (builtin.os.tag != .linux or target_triple == null) return error.UnsupportedPlatform;
-        self.reclaimClosed();
-        for (&self.in_use, &self.slots) |*flag, *slot| {
-            if (flag.cmpxchgStrong(false, true, .acquire, .monotonic) == null) {
-                slot.initInPlace(self.io, self.options);
-                return slot.codeInterpreter();
+        // Atomically reserve a concurrency slot up to slots_max.
+        var cur = self.active_count.load(.acquire);
+        while (true) {
+            if (cur >= slots_max) return error.InterpreterSetupFailed;
+            if (self.active_count.cmpxchgWeak(cur, cur + 1, .acq_rel, .acquire)) |updated| {
+                cur = updated;
+            } else {
+                break;
             }
         }
-        return error.InterpreterSetupFailed;
+        const lease = std.heap.page_allocator.create(Lease) catch {
+            _ = self.active_count.fetchSub(1, .release);
+            return error.OutOfMemory;
+        };
+        lease.owner = self;
+        lease.interp.initInPlace(self.io, self.options);
+        lease.interp.on_shutdown = releaseLease;
+        return lease.interp.codeInterpreter();
     }
 
-    fn releaseSlot(slot: *ZigInterpreter) void {
-        // Recover owning factory via @fieldParentPtr on the slots array is not
-        // possible for an arbitrary index, so we scan from the slot address?
-        // Instead, callers that need multi-slot reuse can call reset() or use
-        // ZigInterpreter directly; releaseSlot is cleared when reset.
-        _ = slot;
-    }
-
-    /// Release all slots whose interpreters have been shut down.
-    pub fn reclaimClosed(self: *ZigInterpreterFactory) void {
-        for (&self.in_use, &self.slots) |*flag, *slot| {
-            if (flag.load(.acquire) and slot.closed) {
-                flag.store(false, .release);
-            }
-        }
+    fn releaseLease(interp: *ZigInterpreter) void {
+        const lease: *Lease = @fieldParentPtr("interp", interp);
+        const owner = lease.owner;
+        std.heap.page_allocator.destroy(lease);
+        _ = owner.active_count.fetchSub(1, .release);
     }
 };
 
@@ -715,9 +797,13 @@ fn waitFd(fd: i32, events: i16, deadline_ns: u64) ZigInterpreter.RunError!void {
     while (true) {
         const now = nowNs();
         if (now >= deadline_ns) return error.InterpreterTimeout;
-        const rem_ms: i32 = @intCast(@min((deadline_ns - now) / 1_000_000 + 1, 60_000));
+        const rem_ns = @min(deadline_ns - now, @as(u64, 60_000_000_000));
+        var ts: linux.timespec = .{
+            .sec = @intCast(rem_ns / 1_000_000_000),
+            .nsec = @intCast(rem_ns % 1_000_000_000),
+        };
         var pfd = [1]PollFd{.{ .fd = fd, .events = events, .revents = 0 }};
-        const res = linux.syscall3(.poll, @intFromPtr(&pfd), 1, @intCast(rem_ms));
+        const res = linux.syscall5(.ppoll, @intFromPtr(&pfd), 1, @intFromPtr(&ts), 0, 0);
         if (res == 0) return error.InterpreterTimeout;
         if (res > 1) {
             if (res == 0 -% @as(usize, @backingInt(linux.E.INTR))) continue;
