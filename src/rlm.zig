@@ -1232,6 +1232,7 @@ const CodeInterpreterBridge = struct {
             .tools = self.tools,
             .max_calls = execution.calls_remaining,
             .history = &execution.history,
+            .interpreter_factory = self.ci_factory,
         };
         const res = self.interpreter.execute(
             execution.ctx.arena,

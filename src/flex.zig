@@ -117,11 +117,14 @@ pub fn Flex(comptime Sig: type) type {
             const arena = ctx.arena;
             const input_record = try value.toRecord(arena, Input, input);
 
-            const default_ci_factory: ?ci.Factory = if (self.io) |io_handle| blk: {
-                const default_zig = try arena.create(zig_interpreter.ZigInterpreterFactory);
-                default_zig.initInPlace(io_handle, self.zig_options);
-                break :blk default_zig.factory();
-            } else null;
+            const default_ci_factory: ?ci.Factory = if (self.interpreter_factory == null)
+                if (self.io) |io_handle| blk: {
+                    const default_zig = try arena.create(zig_interpreter.ZigInterpreterFactory);
+                    default_zig.initInPlace(io_handle, self.zig_options);
+                    break :blk default_zig.factory();
+                } else null
+            else
+                null;
 
             const factory = try ci.resolveInterpreterFactory(
                 null,
@@ -137,6 +140,7 @@ pub fn Flex(comptime Sig: type) type {
                 .ctx = ctx,
                 .tools = self.tools,
                 .max_calls = self.max_predictor_calls,
+                .interpreter_factory = factory,
             };
 
             const exec_res = try interp.execute(arena, self.state.instructions, &input_record, &sandbox);
@@ -233,7 +237,7 @@ pub fn generateBaselineSource(
         try writeZigStringLiteral(&src_aw.writer, sig_str);
         try src_aw.writer.writeAll(", ");
         try writeZigStringLiteral(&src_aw.writer, Sig.instructions);
-        try src_aw.writer.writeAll(", inputs_json, 4);\n");
+        try src_aw.writer.writeAll(", inputs_json);\n");
     } else {
         try src_aw.writer.writeAll("    const out = try ctx.predict(");
         try writeZigStringLiteral(&src_aw.writer, sig_str);
