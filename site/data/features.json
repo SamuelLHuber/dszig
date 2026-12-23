@@ -825,7 +825,7 @@
    "category": "Tools",
    "dszig": [],
    "checks": "",
-   "warning": "",
+   "warning": "Unsandboxed in-process Python execution. Deliberately not offered: DSZig only executes guest code inside a sandbox -- the zero-dependency seccomp-bpf ZigInterpreter (native, Zig guest code) or the supervised python-compat bundle (Python guest code). Unsandboxed execution is the vulnerability, not the feature.",
    "upstream": "primitives/local_interpreter.py"
   },
   {
@@ -1089,7 +1089,7 @@
    "category": "Tools",
    "dszig": [],
    "checks": "",
-   "warning": "",
+   "warning": "Injection of live Python objects into the RLM sandbox via pydantic hooks. Inherent to the Python runtime: the DSZig sandbox boundary is JSON-serializable values by design, so host objects never cross into guest execution.",
    "upstream": "primitives/sandbox_serializable.py"
   },
   {
@@ -1258,7 +1258,7 @@
    "category": "Utils",
    "dszig": [],
    "checks": "",
-   "warning": "",
+   "warning": "Python-runtime logging configuration (logging module handlers). Deliberately permanent-missing: DSZig is zero-dependency and surfaces diagnostics through explicit callbacks, not a global logging framework.",
    "upstream": "utils/logging_utils.py"
   },
   {
@@ -1534,7 +1534,7 @@
    "category": "Utils",
    "dszig": [],
    "checks": "",
-   "warning": "",
+   "warning": "Python-runtime settings persistence (cloudpickle of interpreter state). Deliberately permanent-missing: DSZig programs are typed Zig with explicit Context, so there is no dynamic interpreter state to pickle; program state round-trips through dump_state/load_state JSON.",
    "upstream": "dsp/utils/settings.py"
   },
   {

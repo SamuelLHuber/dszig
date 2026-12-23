@@ -936,7 +936,8 @@
    "checks": "",
    "bench": [],
    "upstream": "primitives/local_interpreter.py",
-   "sha256": "f3fbf6e7b6173ed0774f5bfddc94ee8ae87a589ed591e07ac20cfa0f85eaa47e"
+   "sha256": "f3fbf6e7b6173ed0774f5bfddc94ee8ae87a589ed591e07ac20cfa0f85eaa47e",
+   "warning": "Unsandboxed in-process Python execution. Deliberately not offered: DSZig only executes guest code inside a sandbox -- the zero-dependency seccomp-bpf ZigInterpreter (native, Zig guest code) or the supervised python-compat bundle (Python guest code). Unsandboxed execution is the vulnerability, not the feature."
   },
   {
    "name": "MIPROv2",
@@ -1242,7 +1243,8 @@
    "checks": "",
    "bench": [],
    "upstream": "primitives/sandbox_serializable.py",
-   "sha256": "1b00dfed67c7b36276fca2ed6505d1e4aa340b08ac52cdd74771e25421b73e92"
+   "sha256": "1b00dfed67c7b36276fca2ed6505d1e4aa340b08ac52cdd74771e25421b73e92",
+   "warning": "Injection of live Python objects into the RLM sandbox via pydantic hooks. Inherent to the Python runtime: the DSZig sandbox boundary is JSON-serializable values by design, so host objects never cross into guest execution."
   },
   {
    "name": "Signature",
@@ -1435,7 +1437,8 @@
    "checks": "",
    "bench": [],
    "upstream": "utils/logging_utils.py",
-   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6"
+   "sha256": "fa0046d4c4e091bebf9ee591be4c6d7f6b120462f04b7f7df009f457b63faba6",
+   "warning": "Python-runtime logging configuration (logging module handlers). Deliberately permanent-missing: DSZig is zero-dependency and surfaces diagnostics through explicit callbacks, not a global logging framework."
   },
   {
    "name": "context",
@@ -1752,7 +1755,8 @@
    "checks": "",
    "bench": [],
    "upstream": "dsp/utils/settings.py",
-   "sha256": "f7acef6914c2dc587ea2655c02b4ddd1ce5d6e2cc071a8b098f14892c43b6292"
+   "sha256": "f7acef6914c2dc587ea2655c02b4ddd1ce5d6e2cc071a8b098f14892c43b6292",
+   "warning": "Python-runtime settings persistence (cloudpickle of interpreter state). Deliberately permanent-missing: DSZig programs are typed Zig with explicit Context, so there is no dynamic interpreter state to pickle; program state round-trips through dump_state/load_state JSON."
   },
   {
    "name": "majority",
