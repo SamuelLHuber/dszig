@@ -524,10 +524,23 @@ pub const SandboxSession = struct {
         };
         defer self.calls_used += child_session.calls_used;
 
+        var tool_desc: std.ArrayList(u8) = .empty;
+        if (self.tools.len > 0) {
+            try tool_desc.appendSlice(arena, "\nAvailable host tools (call via `ctx.tool(name, args_json)`):\n");
+            for (self.tools) |t| {
+                try tool_desc.appendSlice(arena, "- ");
+                try tool_desc.appendSlice(arena, t.name);
+                if (t.desc.len > 0) {
+                    try tool_desc.appendSlice(arena, ": ");
+                    try tool_desc.appendSlice(arena, t.desc);
+                }
+                try tool_desc.append(arena, '\n');
+            }
+        }
         const action_instr = try std.fmt.allocPrint(
             arena,
-            "Sub-RLM for signature `{s}`. {s}\n{s}",
-            .{ sig_val.string, instructions, interp.executionInstructions() },
+            "Sub-RLM for signature `{s}`. {s}{s}\n{s}",
+            .{ sig_val.string, instructions, tool_desc.items, interp.executionInstructions() },
         );
         const action_state = try buildDynamicPredictState(
             arena,
@@ -689,7 +702,16 @@ fn parseFieldSpec(arena: Allocator, spec: []const u8) CodeInterpreterError!Field
         .type_name = try arena.dupe(u8, type_str),
         .desc = "",
         .prefix = prefix,
+        .schema = if (kind == .json) "{\"type\":\"array\"}" else "",
+        .xml_schema = if (kind == .json) "{\"type\":\"array\"}" else "",
+        .validate = if (kind == .json) validateJsonArray else null,
+        .xml_validate = if (kind == .json) validateJsonArray else null,
     };
+}
+
+fn validateJsonArray(_: Allocator, v: Value) @import("types.zig").Error!Value {
+    if (v != .array) return error.ParseValue;
+    return v;
 }
 
 fn formatPrefix(arena: Allocator, name: []const u8) Allocator.Error![]const u8 {
