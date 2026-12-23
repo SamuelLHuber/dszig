@@ -194,12 +194,13 @@ pub const ZigInterpreter = struct {
         if (path.len >= self.workspace_path.len) return error.InterpreterSetupFailed;
         self.workspace_path[path.len] = 0;
         const path_z: [*:0]const u8 = @ptrCast(self.workspace_path[0..path.len :0].ptr);
+        const cwd = std.Io.Dir.cwd();
+        cwd.createDirPath(self.io, self.options.workspace_root) catch return error.InterpreterSetupFailed;
         // Exclusively create the workspace with mode 0700 (reject pre-existing dirs).
         const mk_res = linux.syscall3(.mkdirat, @bitCast(@as(isize, linux.AT.FDCWD)), @intFromPtr(path_z), 0o700);
         if (mk_res != 0) return error.InterpreterSetupFailed;
         self.workspace_len = path.len;
 
-        const cwd = std.Io.Dir.cwd();
         var dir = cwd.openDir(self.io, path, .{}) catch {
             _ = linux.syscall3(.unlinkat, @bitCast(@as(isize, linux.AT.FDCWD)), @intFromPtr(path_z), linux.AT.REMOVEDIR);
             self.workspace_len = 0;
@@ -331,17 +332,23 @@ pub const ZigInterpreter = struct {
         var compile_timed_out = false;
         if (compile_child.stderr) |stderr_file| {
             const linux = std.os.linux;
-            while (compile_stderr_len < compile_stderr.len) {
+            var discard: [1024]u8 = undefined;
+            while (true) {
                 waitFd(stderr_file.handle, 0x0001, compile_deadline_ns) catch |err| {
                     if (err == error.InterpreterTimeout) {
                         compile_timed_out = true;
                     }
                     break;
                 };
-                const avail = compile_stderr.len - compile_stderr_len;
-                const n = linux.read(stderr_file.handle, compile_stderr[compile_stderr_len..].ptr, avail);
-                if (n == 0 or n > avail) break;
-                compile_stderr_len += n;
+                if (compile_stderr_len < compile_stderr.len) {
+                    const avail = compile_stderr.len - compile_stderr_len;
+                    const n = linux.read(stderr_file.handle, compile_stderr[compile_stderr_len..].ptr, avail);
+                    if (n == 0 or n > avail) break;
+                    compile_stderr_len += n;
+                } else {
+                    const n = linux.read(stderr_file.handle, &discard, discard.len);
+                    if (n == 0 or n > discard.len) break;
+                }
             }
         }
         if (compile_timed_out) {
