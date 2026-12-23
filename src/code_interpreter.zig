@@ -350,6 +350,12 @@ pub const SandboxSession = struct {
         return stringifyJsonValue(arena, .{ .object = empty_obj });
     }
 
+    fn untracedCtx(self: *const SandboxSession) predict.Context {
+        var c = self.ctx;
+        c.trace = null;
+        return c;
+    }
+
     fn handlePredict(
         self: *SandboxSession,
         arena: Allocator,
@@ -369,7 +375,7 @@ pub const SandboxSession = struct {
 
         try self.reserve(1);
         const state = try buildDynamicPredictState(arena, sig_val.string, instructions, chain_of_thought);
-        const out_rec = state.call(self.ctx, &inputs_val.object) catch |err| {
+        const out_rec = state.call(self.untracedCtx(), &inputs_val.object) catch |err| {
             self.last_lm_error = err;
             return err;
         };
@@ -438,7 +444,7 @@ pub const SandboxSession = struct {
             var step_in: Record = .empty;
             try step_in.put(arena, "inputs_json", .{ .string = inputs_json });
             try step_in.put(arena, "trajectory", .{ .string = trajectory.items });
-            const step_out = step_state.call(self.ctx, &step_in) catch |err| {
+            const step_out = step_state.call(self.untracedCtx(), &step_in) catch |err| {
                 self.last_lm_error = err;
                 return err;
             };
@@ -476,7 +482,7 @@ pub const SandboxSession = struct {
             .{ instructions, trajectory.items },
         );
         const final_state = try buildDynamicPredictState(arena, sig_val.string, extract_instr, false);
-        const final_out = final_state.call(self.ctx, &inputs_val.object) catch |err| {
+        const final_out = final_state.call(self.untracedCtx(), &inputs_val.object) catch |err| {
             self.last_lm_error = err;
             return err;
         };
@@ -538,7 +544,7 @@ pub const SandboxSession = struct {
             try step_in.put(arena, "inputs_json", .{ .string = inputs_json });
             try step_in.put(arena, "repl_history", .{ .string = traj.items });
             try step_in.put(arena, "iteration", .{ .string = try std.fmt.allocPrint(arena, "{d}/{d}", .{ i + 1, max_iters }) });
-            const act = try action_state.call(self.ctx, &step_in);
+            const act = try action_state.call(self.untracedCtx(), &step_in);
             const code_str = if (act.get("code")) |v| (if (v == .string) v.string else "") else "";
             const exec_res = try interp.execute(arena, code_str, &inputs_val.object, &child_session);
             switch (exec_res) {
@@ -559,7 +565,7 @@ pub const SandboxSession = struct {
         try child_session.reserve(1);
         const extract_instr = try std.fmt.allocPrint(arena, "{s}\nREPL output:\n{s}", .{ instructions, traj.items });
         const final_state = try buildDynamicPredictState(arena, sig_val.string, extract_instr, false);
-        const final_out = try final_state.call(self.ctx, &inputs_val.object);
+        const final_out = try final_state.call(self.untracedCtx(), &inputs_val.object);
         return stringifyJsonValue(arena, .{ .object = final_out });
     }
 };
@@ -581,8 +587,8 @@ pub fn buildDynamicPredictState(
     var input_count: usize = 0;
 
     if (lhs.len > 0) {
-        var in_it = std.mem.splitScalar(u8, lhs, ',');
-        while (in_it.next()) |raw| {
+        const in_parts = try splitTopLevelCommas(arena, lhs);
+        for (in_parts) |raw| {
             const trimmed = std.mem.trim(u8, raw, " \t\r\n");
             if (trimmed.len == 0) continue;
             try fields.append(arena, try parseFieldSpec(arena, trimmed));
@@ -604,8 +610,8 @@ pub fn buildDynamicPredictState(
     }
 
     var out_count: usize = 0;
-    var out_it = std.mem.splitScalar(u8, rhs, ',');
-    while (out_it.next()) |raw| {
+    const out_parts = try splitTopLevelCommas(arena, rhs);
+    for (out_parts) |raw| {
         const trimmed = std.mem.trim(u8, raw, " \t\r\n");
         if (trimmed.len == 0) continue;
         try fields.append(arena, try parseFieldSpec(arena, trimmed));
@@ -632,6 +638,25 @@ pub fn buildDynamicPredictState(
     };
 }
 
+fn splitTopLevelCommas(arena: Allocator, text: []const u8) Allocator.Error![]const []const u8 {
+    var parts: std.ArrayList([]const u8) = .empty;
+    var depth: usize = 0;
+    var start: usize = 0;
+    for (text, 0..) |c, i| {
+        switch (c) {
+            '[', '(', '{' => depth += 1,
+            ']', ')', '}' => depth -|= 1,
+            ',' => if (depth == 0) {
+                try parts.append(arena, text[start..i]);
+                start = i + 1;
+            },
+            else => {},
+        }
+    }
+    try parts.append(arena, text[start..]);
+    return parts.toOwnedSlice(arena);
+}
+
 fn parseFieldSpec(arena: Allocator, spec: []const u8) CodeInterpreterError!Field {
     var name = spec;
     var type_str: []const u8 = "str";
@@ -648,7 +673,13 @@ fn parseFieldSpec(arena: Allocator, spec: []const u8) CodeInterpreterError!Field
         .float
     else if (std.mem.eql(u8, type_str, "bool"))
         .boolean
-    else if (std.mem.startsWith(u8, type_str, "list") or std.mem.startsWith(u8, type_str, "dict"))
+    else if (std.mem.eql(u8, type_str, "list[str]"))
+        .str_list
+    else if (std.mem.startsWith(u8, type_str, "list"))
+        .json
+    else if (std.mem.eql(u8, type_str, "dict[str, str]") or std.mem.eql(u8, type_str, "dict[str,str]"))
+        .str_dict
+    else if (std.mem.startsWith(u8, type_str, "dict"))
         .json_object
     else
         .str;
