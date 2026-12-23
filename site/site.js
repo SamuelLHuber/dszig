@@ -86,7 +86,7 @@ async function compatibility(){
     const paragraphs={
       native:`<p>${name} — Compatible within the verified interface.</p>${r.warning?`<p><strong>Requirements:</strong> ${esc(r.warning)}</p>`:''}<p><strong>Proof:</strong> ${esc(evidence)}</p>`,
       partial:`<p>${name} — Partial compatibility.</p><p><strong>Watch out:</strong> ${esc(r.warning||'The implemented surface is narrower than DSPy; inspect the linked tracking metadata before relying on it.')}</p><p><strong>Proof:</strong> ${esc(evidence)}</p>`,
-      missing:`<p>${name} — Not implemented yet.</p>`
+      missing:`<p>${name} — Not implemented${r.warning?'':' yet'}.</p>${r.warning?`<p><strong>Why:</strong> ${esc(r.warning)}</p>`:''}`
     }[r.status];
     const improvement=r.improvement?`<div class="improvement-box"><p class="improvement-title"><span class="improved-mark" aria-hidden="true">*</span> Improved over DSPy</p><p><strong>What is better:</strong> ${esc(r.improvement.benefit)}</p><p><strong>What changes for you:</strong> ${esc(r.improvement.api)}</p><p><strong>Proof:</strong> ${esc(r.improvement.evidence)}</p></div>`:'';
     const files=r.dszig.length?`<span><strong>Implementation:</strong> ${r.dszig.map(sourceLink).join(' ')}</span>`:'';
