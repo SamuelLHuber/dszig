@@ -3878,10 +3878,8 @@ pub const GEPA = struct {
                             if (module.is_code_component and run.trace.steps.items.len > 0) {
                                 for (run.trace.steps.items) |*step| {
                                     if (!predict.sameSignature(step.predictor, module)) continue;
-                                    const err_msg = if (step.outputs.get("__flex_error__")) |v|
-                                        (if (v == .string) v.string else "Code execution failed.")
-                                    else
-                                        "Code execution failed.";
+                                    const err_val = step.outputs.get("__flex_error__") orelse continue;
+                                    const err_msg = if (err_val == .string) err_val.string else "Code execution failed.";
                                     var item: Record = .empty;
                                     try item.put(e.out, "Inputs", .{ .object = step.inputs });
                                     try item.put(e.out, "Generated Outputs", .{ .object = step.outputs });
