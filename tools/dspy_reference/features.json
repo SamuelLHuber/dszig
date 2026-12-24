@@ -1675,11 +1675,11 @@
    "dszig": [
     "reanchor.zig"
    ],
-   "checks": "native unit tests in reanchor.zig; no committed DSPy oracle; decimal and arbitrary-precision evidence values are not implemented",
+   "checks": "reanchor_oracle.py (5 scenarios: threshold fit, unimproved rollback, fold-refusal restore, Choice weights, Score cuts; exact reports, fitted fields and engine-call counts), native unit tests in reanchor.zig; decimal and arbitrary-precision evidence values are not implemented",
    "bench": [],
    "upstream": "teleprompt/reanchor/reanchor.py",
    "sha256": "7bbdde21076d8fd1ed8bf742c0a597e4dad6b6e8c119bc978294826a02d01ffd",
-   "warning": "Calibration is implemented for supported numeric evidence and cached-LM setups. Decimal and arbitrary-precision evidence values are unsupported, there is no committed direct DSPy oracle, and cache/evaluator wiring mistakes can make calibration invalid or fail."
+   "warning": "Calibration is implemented for supported numeric evidence and cached-LM setups, proven byte-identical against real DSPy 3.5.0 by the committed differential oracle. Decimal and arbitrary-precision evidence values are unsupported, and cache/evaluator wiring mistakes can make calibration invalid or fail."
   },
   {
    "name": "experimental.Score",
