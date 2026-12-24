@@ -86,6 +86,8 @@ uv run --locked image_oracle.py "$tmp/image_consumer"
 uv run --locked audio_oracle.py "$tmp/audio_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/bootstrap_trace_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/bootstrap_trace_consumer")
 uv run --locked bootstrap_trace_oracle.py "$tmp/bootstrap_trace_consumer"
+(cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/reanchor_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/reanchor_consumer")
+uv run --locked reanchor_oracle.py "$tmp/reanchor_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/better_together_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/better_together_consumer")
 uv run --locked better_together_oracle.py "$tmp/better_together_consumer"
 (cd "$root" && zig build-exe "${zig_backend[@]}" --dep dszig -Mroot=tools/usage_tracker_consumer.zig -Mdszig=src/root.zig -femit-bin="$tmp/usage_tracker_consumer")
