@@ -1557,7 +1557,7 @@
    ],
    "checks": "zig build test",
    "warning": "",
-   "upstream": "predict/retry.py",
+   "upstream": null,
    "improvement": {
     "api": "dspy.Assert(condition, msg) becomes dszig.assertions.assertTrue(ctx, condition, msg) inside a module forward, wrapped by assertions.Retry(P) with max_backtracking_attempts.",
     "benefit": "DSPy 3.5.0 removed assertions entirely (retry.py is commented out; upstream docs deprecate the feature), so the reference offers no backtracking at all. DSZig implements the documented semantics: bounded retry with violation feedback injected as a predictor input; exhausted hard failures halt with AssertionFailed.",
@@ -1573,7 +1573,7 @@
    ],
    "checks": "zig build test",
    "warning": "",
-   "upstream": "predict/retry.py",
+   "upstream": null,
    "improvement": {
     "api": "dspy.Suggest(condition, msg) becomes dszig.assertions.suggestTrue(ctx, condition, msg): violations are recorded without unwinding the module.",
     "benefit": "Same removal gap as Assert, with the documented soft semantics: retries while budget remains, then continues with the last output instead of halting.",
@@ -1611,7 +1611,7 @@
    ],
    "checks": "mcp_oracle.py",
    "warning": "",
-   "upstream": "utils/mcp.py",
+   "upstream": null,
    "improvement": {
     "api": "dspy.Tool.from_mcp_tool(session, tool) becomes a direct client call: connect with dszig.mcp.Client.connectStdio or connectHttp (no external SDK), then convertInputSchema gives the same argument metadata; DSPy instead requires the external mcp Python package and an async session object.",
     "benefit": "Zero external dependencies for the full MCP client: DSZig implements the JSON-RPC 2.0 transport natively over both stdio and streamable HTTP, while DSPy implements no transport at all and cannot use MCP tools without installing the mcp SDK. Conversion output is oracle-proven identical against the reference python client on a live server.",

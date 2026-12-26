@@ -11,7 +11,11 @@ const Writer = std.Io.Writer;
 const graph = @import("json_graph.zig");
 const request_cache = @import("request_cache.zig");
 const http = @import("http.zig");
+const callback = @import("callback.zig");
 const predict = @import("predict.zig");
+const stream_status = @import("stream_status.zig");
+const Record = @import("value.zig").Record;
+const RecordStorage = @import("value.zig").RecordStorage;
 
 pub const Port = union(enum) {
     string: []const u8,
@@ -25,6 +29,9 @@ pub const Options = struct {
     max_response_bytes: usize = 4 * 1024 * 1024,
     /// requests uses a ten-second per-operation connect/read timeout.
     timeout_ns: ?u64 = 10_000_000_000,
+    /// Instance callbacks (`on_module_start/end` in DSPy 3.5.1, where they
+    /// fire from the process-wide registry), invoked around each `forward`.
+    callbacks: []const callback.Callback = &.{},
 };
 
 pub const CacheLayer = enum(u8) { outer, inner };
@@ -82,6 +89,7 @@ pub const ColBERTv2 = struct {
     post_requests: bool = false,
     max_response_bytes: usize = 4 * 1024 * 1024,
     timeout_ns: ?u64 = 10_000_000_000,
+    callbacks: []const callback.Callback = &.{},
 
     pub fn init(arena: Allocator, client: *std.http.Client, cache: *request_cache.Cache, workspaces: []Workspace, options: Options) !ColBERTv2 {
         if (workspaces.len == 0 or workspaces.len > 64) return error.InvalidWorkspaces;
@@ -102,10 +110,34 @@ pub const ColBERTv2 = struct {
             .post_requests = options.post_requests,
             .max_response_bytes = options.max_response_bytes,
             .timeout_ns = options.timeout_ns,
+            .callbacks = options.callbacks,
         };
     }
 
+    /// DSPy 3.5.1 decorates `__call__` with `with_callbacks`: module start/end
+    /// fire per call with the raw inputs, ahead of the cache decorators.
     pub fn forward(self: *ColBERTv2, query: []const u8, k: i64) !Result {
+        if (self.callbacks.len == 0) return self.forwardInner(query, k);
+        var storage: RecordStorage(2) = undefined;
+        try storage.init();
+        storage.record.putAssumeCapacity("query", .{ .string = query });
+        storage.record.putAssumeCapacity("k", .{ .integer = k });
+        const started = callback.start(&.{}, self.callbacks, null, .{ .module = .{
+            .instance = stream_status.View.borrow(ColBERTv2, self),
+            .inputs = stream_status.View.borrow(Record, &storage.record),
+            .name = "ColBERTv2",
+            .class_name = "ColBERTv2",
+        } }) orelse return self.forwardInner(query, k);
+        const result = self.forwardInner(query, k);
+        if (result) |*output| {
+            started.end(.{ .module = .{ .output = stream_status.View.borrow(Result, output) } });
+        } else |failure| {
+            started.end(.{ .module = .{ .failure = failure } });
+        }
+        return result;
+    }
+
+    fn forwardInner(self: *ColBERTv2, query: []const u8, k: i64) !Result {
         const outer_key = self.cacheKey(query, k, .outer);
         if (try self.cache.get(outer_key)) |payload| {
             errdefer payload.release();
