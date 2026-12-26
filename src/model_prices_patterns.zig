@@ -43,8 +43,8 @@ pub const Pattern = enum(u8) {
     meta_muse_spark,
 };
 
-/// Exact pattern texts, indexed by @intFromEnum(Pattern). Two of the twenty-six
-/// bundled rules share one text, so twenty-three distinct patterns remain.
+/// Exact pattern texts, indexed by @intFromEnum(Pattern). The twenty-six
+/// bundled rules carry twenty-three distinct texts.
 const sources = [_][]const u8{
     "^(?:[a-z-]+\\.)?anthropic\\.claude-",
     "^claude-[a-z]+-\\d+(?:[-.]\\d+)?(?:-\\d{8})?$",

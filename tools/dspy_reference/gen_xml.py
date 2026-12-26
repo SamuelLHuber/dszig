@@ -1,4 +1,4 @@
-"""Generate XML formatting/parsing evidence with the installed DSPy 3.5.0.
+"""Generate XML formatting/parsing evidence with the installed DSPy 3.5.1.
 
 No expected outputs are implemented here: both prompts and outcomes come from
 DSPy's XMLAdapter. Usage: uv run --locked gen_xml.py [out_dir]

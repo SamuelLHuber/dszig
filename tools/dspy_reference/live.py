@@ -12,7 +12,7 @@ import dspy
 
 import live_suite
 
-DEFAULT_OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "live" / "dspy_3.5.0_gpt-4o-mini.json"
+DEFAULT_OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "live" / "dspy_3.5.1_gpt-4o-mini.json"
 
 
 def main():
