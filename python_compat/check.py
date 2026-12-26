@@ -581,7 +581,7 @@ def optimizers():
 
 
 if __name__ == "__main__":
-    assert dspy.__version__ == "3.5.0"
+    assert dspy.__version__ == "3.5.1"
     for group in (examples, semantics, isolation, optimize, advanced, errors, optimizers):
         if len(sys.argv) == 1 or group.__name__ in sys.argv:
             group()

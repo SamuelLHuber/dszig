@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.streamify` against DSZig.
+"""Differential oracle for DSPy 3.5.1 `dspy.streamify` against DSZig.
 
 Unlike a parser-only probe, every case executes DSPy's actual streamify wrapper
 around a wrapper module. The listener therefore uses DSPy's predictor discovery
@@ -174,7 +174,7 @@ def main():
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 streamify oracle matched ({len(cases)} cases across chat/json/xml)")
+        print(f"ok: DSPy 3.5.1 streamify oracle matched ({len(cases)} cases across chat/json/xml)")
     finally:
         path.unlink(missing_ok=True)
 

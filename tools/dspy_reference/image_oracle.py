@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.Image` against DSZig (`src/image.zig`)."""
+"""Differential oracle for DSPy 3.5.1 `dspy.Image` against DSZig (`src/image.zig`)."""
 
 import base64
 import json
@@ -98,7 +98,7 @@ def main():
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 Image oracle matched ({len(cases)} cases)")
+        print(f"ok: DSPy 3.5.1 Image oracle matched ({len(cases)} cases)")
 
 
 if __name__ == "__main__":

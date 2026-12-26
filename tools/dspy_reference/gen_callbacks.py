@@ -1,4 +1,4 @@
-"""Golden callback event order from real DSPy 3.5.0 with a scripted text engine.
+"""Golden callback event order from real DSPy 3.5.1 with a scripted text engine.
 
 Records every `BaseCallback` handler invocation in order: handler name, call
 index (call IDs numbered by first start), parent call index (DSPy's

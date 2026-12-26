@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.bootstrap_trace_data` against DSZig.
+"""Differential oracle for DSPy 3.5.1 `dspy.bootstrap_trace_data` against DSZig.
 
 Drives scripted-LM scenarios through real DSPy, records the exact completion texts
 DummyLM produced, projects every TraceData row to a canonical shape, then asks the
@@ -190,7 +190,7 @@ def main():
             sys.stderr.write(proc.stdout[-4000:])
             sys.stderr.write(proc.stderr[-4000:])
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 bootstrap_trace_data oracle matched ({len(scenarios)} scenarios)")
+        print(f"ok: DSPy 3.5.1 bootstrap_trace_data oracle matched ({len(scenarios)} scenarios)")
 
         bad = json.loads(oracle_path.read_text(encoding="utf-8"))
         for sc in bad["scenarios"]:

@@ -507,7 +507,7 @@ def finite_json(value):
 
 
 def main():
-    assert dspy.__version__ == "3.5.0", dspy.__version__
+    assert dspy.__version__ == "3.5.1", dspy.__version__
     receipt = finite_json({"dspy": dspy.__version__, "defaults": defaults_probe(),
                            "rules": rules_probe(), "formatting": formatting_probe(),
                            "compile": compile_probe(), "split_and_null": split_and_null_probe(),

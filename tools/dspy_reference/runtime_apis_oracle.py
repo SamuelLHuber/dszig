@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 FinalOutput, Provider, TrainingJob,
+"""Differential oracle for DSPy 3.5.1 FinalOutput, Provider, TrainingJob,
 enable_logging/disable_logging, enable_litellm_logging, and ReActV2."""
 
 import io
@@ -233,7 +233,7 @@ def main():
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
-        print("ok: DSPy 3.5.0 runtime APIs oracle matched (FinalOutput, Provider, logging, litellm, ReActV2, legacy fields, reasoning configuration)")
+        print("ok: DSPy 3.5.1 runtime APIs oracle matched (FinalOutput, Provider, logging, litellm, ReActV2, legacy fields, reasoning configuration)")
     finally:
         path.unlink(missing_ok=True)
 

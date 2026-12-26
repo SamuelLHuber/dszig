@@ -63,6 +63,16 @@ pub const Start = union(enum) {
         name: []const u8,
         class_name: []const u8 = "",
     },
+    /// `Embedder.__call__` (DSPy 3.5.1 `on_embedding_start`): `instance` is
+    /// the Embedder, `inputs` a view of the `[]const []const u8` texts and
+    /// `kwargs` the merged per-call keyword arguments.
+    embedding: struct {
+        instance: status.View,
+        inputs: status.View,
+        batch_size: isize,
+        caching: bool,
+        kwargs: *const Record,
+    },
 };
 
 /// One synchronous compile frame in a `Context`. Walking the parent chain is
@@ -94,6 +104,8 @@ pub const End = union(enum) {
     evaluate: union(enum) { output: status.View, failure: anyerror },
     /// The compiled program or optimizer result on success.
     compile: union(enum) { output: status.View, failure: anyerror },
+    /// `output` views the result Matrix (`embedder.Matrix`) on success.
+    embedding: union(enum) { output: status.View, failure: anyerror },
 };
 
 pub const Event = struct {

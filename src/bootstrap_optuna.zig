@@ -97,7 +97,7 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher_in: ?P,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
@@ -114,7 +114,7 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher: anytype,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
@@ -130,10 +130,12 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher_in: ?T,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
+        // DSPy 3.5.1 (#11080): compile's max_demos defaults to the constructor value.
+        const resolved_max_demos = max_demos orelse self.max_bootstrapped_demos;
         // Bootstrap state outlives every trial, so it lives with the result.
         const arena = out;
         const student = try copyProgram(P, arena, arena, student_in, true);
@@ -141,7 +143,7 @@ pub const BootstrapFewShotWithOptuna = struct {
 
         var bootstrap: optimize.BootstrapFewShot = .{
             .metric = self.metric,
-            .max_bootstrapped_demos = max_demos,
+            .max_bootstrapped_demos = resolved_max_demos,
             .max_labeled_demos = self.max_labeled_demos,
             .max_rounds = self.max_rounds,
             .max_errors = self.max_errors,

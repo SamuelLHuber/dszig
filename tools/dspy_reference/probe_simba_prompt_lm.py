@@ -1,6 +1,6 @@
 """Run from the repo root with tools/dspy_reference/.venv/bin/python.
 
-Exercise the real DSPy 3.5.0 SIMBA constructor and compile on a local script.
+Exercise the real DSPy 3.5.1 SIMBA constructor and compile on a local script.
 """
 
 from importlib.metadata import version
@@ -50,7 +50,7 @@ def metric(example, prediction):
 
 
 def main():
-    assert version("dspy") == "3.5.0", version("dspy")
+    assert version("dspy") == "3.5.1", version("dspy")
     train = [dspy.Example(question="ok?", answer="yes").with_inputs("question")]
     for case in ("explicit", "captured", "fallback"):
         calls = []

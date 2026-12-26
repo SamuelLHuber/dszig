@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seeded trace-derived adapter differential fuzzing for DSPy 3.5.0 and DSZig.
+"""Seeded trace-derived adapter differential fuzzing for DSPy 3.5.1 and DSZig.
 
 `generate` extracts real assistant completions from the committed DSPy mock and
 live-model transcripts, mutates them deterministically, executes the locked DSPy
@@ -24,8 +24,8 @@ import dspy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reference as ref  # noqa: E402
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 ROOT = Path(__file__).resolve().parents[2]
 TRANSCRIPTS = [

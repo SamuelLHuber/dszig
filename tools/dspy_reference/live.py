@@ -1,4 +1,4 @@
-"""Run the live suite against a real model with DSPy 3.5.0 and write the
+"""Run the live suite against a real model with DSPy 3.5.1 and write the
 transcript (every request and real completion) for DSZig to replay.
 
     OPENAI_API_KEY=... uv run --locked live.py [out.json] [model]"""

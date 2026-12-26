@@ -1,5 +1,5 @@
 {
- "dspy": "3.5.0",
+ "dspy": "3.5.1",
  "statuses": {
   "native": "implemented and compared against DSPy-generated fixtures or oracles",
   "partial": "implemented with documented limits (README: Compatibility limits)",

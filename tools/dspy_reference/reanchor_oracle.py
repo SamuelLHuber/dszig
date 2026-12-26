@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.teleprompt.reanchor.ReAnchor` against DSZig.
+"""Differential oracle for DSPy 3.5.1 `dspy.teleprompt.reanchor.ReAnchor` against DSZig.
 
 Drives decision-output programs (Noul thresholds, Choice weights, Score cuts)
 through real DSPy with scripted evidence completions, records the exact engine
@@ -31,8 +31,8 @@ import reference as ref
 from dspy.adapters.types.decision import Noul, Choice, Score
 from dspy.teleprompt.reanchor import ReAnchor
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 
 class NoulSig(dspy.Signature):
@@ -230,7 +230,7 @@ def main():
             sys.stderr.write(proc.stdout[-4000:])
             sys.stderr.write(proc.stderr[-4000:])
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 ReAnchor oracle matched ({len(scenarios)} scenarios)")
+        print(f"ok: DSPy 3.5.1 ReAnchor oracle matched ({len(scenarios)} scenarios)")
 
         # Negative control: a corrupted expectation must be rejected.
         bad = json.loads(oracle_path.read_text(encoding="utf-8"))

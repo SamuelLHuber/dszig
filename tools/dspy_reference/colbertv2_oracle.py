@@ -425,7 +425,7 @@ def main():
     parser.add_argument("--serve", action="store_true", help="Serve reusable HTTP response fixtures; do not run DSPy cases")
     parser.add_argument("--port", type=int, default=0, help="Local fixture port; 0 selects an available port")
     args = parser.parse_args()
-    assert dspy.__version__ == "3.5.0", dspy.__version__
+    assert dspy.__version__ == "3.5.1", dspy.__version__
     if args.serve:
         if args.output:
             parser.error("--output saves source observations and cannot be combined with --serve")

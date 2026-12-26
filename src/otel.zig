@@ -482,6 +482,7 @@ pub const Exporter = struct {
         const span_kind = switch (kind) {
             .lm => "LLM",
             .tool => "TOOL",
+            .embedding => "EMBEDDING",
             .module, .adapter_format, .adapter_parse, .evaluate, .compile => "CHAIN",
         };
         self.addAttribute(slot, "openinference.span.kind", .{ .string = span_kind });
@@ -509,6 +510,7 @@ pub const Exporter = struct {
                 self.addJson(slot, "input.value", "input.mime_type", RecordJson{ .record = payload.input });
             },
             .evaluate => {},
+            .embedding => self.addAttribute(slot, "embedding.batch_size", .{ .int = @intCast(payload.batch_size) }),
             .compile => self.addAttribute(slot, "dspy.compile.trainset_size", .{ .int = @intCast(payload.trainset_len) }),
         }
     }
@@ -536,7 +538,7 @@ pub const Exporter = struct {
                 }
             },
             .adapter_format => unreachable,
-            .compile => {},
+            .compile, .embedding => {},
             .adapter_parse => self.addJson(slot, "output.value", "output.mime_type", RecordJson{ .record = output }),
             .tool => self.addJson(slot, "output.value", "output.mime_type", ValueJson{ .value = &output }),
         }
@@ -587,6 +589,10 @@ pub const Exporter = struct {
             },
             .evaluate => {
                 const slot = self.open(event, parent, "Evaluate", ".__call__") orelse return;
+                self.startAttributes(slot, kind, payload);
+            },
+            .embedding => {
+                const slot = self.open(event, parent, "Embedder", ".__call__") orelse return;
                 self.startAttributes(slot, kind, payload);
             },
             .compile => {
@@ -862,6 +868,7 @@ const Recorder = struct {
                     .adapter_parse => |f| f.adapter.className(),
                     .tool => |t| t.name,
                     .evaluate => "Evaluate",
+                    .embedding => "Embedder",
                     .compile => |c| if (c.class_name.len > 0) c.class_name else c.name,
                 };
             },

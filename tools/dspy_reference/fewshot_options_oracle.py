@@ -150,7 +150,7 @@ def search_case(name, restrict, labeled_sample=True, teacher="none", metric_name
 
 
 def main():
-    assert dspy.__version__ == "3.5.0", dspy.__version__
+    assert dspy.__version__ == "3.5.1", dspy.__version__
     counts = [0, 1, 3, 6, 16, 2**63, -1, -2, -5, -6, -7, -100, -(2**127)]
     labeled = [labeled_case(k, sample) for sample in (True, False) for k in counts]
     labeled += [labeled_case(k, sample, train=0) for sample in (True, False) for k in (3, -1)]

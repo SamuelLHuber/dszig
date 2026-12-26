@@ -245,8 +245,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    if dspy.__version__ != "3.5.0":
-        raise RuntimeError(f"This oracle requires actual DSPy 3.5.0, installed {dspy.__version__}")
+    if dspy.__version__ != "3.5.1":
+        raise RuntimeError(f"This oracle requires actual DSPy 3.5.1, installed {dspy.__version__}")
     receipt = {
         "format_version": 1,
         "dspy": dspy.__version__,

@@ -31,8 +31,8 @@ import json_repair
 sys.path.insert(0, "tools/dspy_reference")
 import file_oracle as fo  # noqa: E402
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 if importlib.metadata.version("json-repair") != "0.64.2":
     raise RuntimeError("This oracle requires json-repair 0.64.2")
 

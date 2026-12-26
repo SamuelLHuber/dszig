@@ -1,0 +1,1774 @@
+{
+ "format": "dszig-feature-map-v1",
+ "dspy": "3.5.0",
+ "counts": {
+  "native": 95,
+  "partial": 38,
+  "missing": 4,
+  "improved": 31
+ },
+ "categories": [
+  "Adapters",
+  "Evaluation",
+  "Experimental",
+  "Models",
+  "Modules",
+  "Optimizers",
+  "Primitives",
+  "Signatures",
+  "Tools",
+  "Utils"
+ ],
+ "features": [
+  {
+   "name": "Adapter",
+   "status": "partial",
+   "category": "Adapters",
+   "dszig": [
+    "adapter.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "warning": "Only the built-in Chat, JSON, XML and TwoStep adapter kinds are available. Arbitrary Python Adapter subclasses and adapter instance callbacks are not supported; custom formatting or parsing behavior must be ported explicitly.",
+   "upstream": "adapters/base.py",
+   "improvement": {
+    "api": "Select one of the built-in adapter kinds explicitly; arbitrary Python Adapter subclasses are not the extension mechanism.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "AdapterParseError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "adapter.zig"
+   ],
+   "checks": "errors_oracle.py (DSPyError hierarchy + non-retryable), error.AdapterParse outcome compared in suite cases",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "Audio",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "audio.zig"
+   ],
+   "checks": "tools/dspy_reference/audio_oracle.py + tools/audio_consumer.zig: exact equality of constructor outcomes, format parts, repr, and str serialization across 27 cases, with negative control",
+   "warning": "Only already-encoded audio bytes, data URIs, files and URLs are supported. Constructors do not decode, sniff or transcode audio, so convert raw PCM or unsupported codecs yourself; there is no committed direct DSPy oracle for this type.",
+   "upstream": "adapters/types/audio.py"
+  },
+  {
+   "name": "AvatarOptimizer",
+   "status": "partial",
+   "category": "Optimizers",
+   "dszig": [
+    "avatar_optimizer.zig",
+    "avatar.zig"
+   ],
+   "checks": "native unit tests in avatar.zig/avatar_optimizer.zig; no committed DSPy oracle (DSPy 3.5 constructor calls removed TypedPredictor)",
+   "warning": "DSPy 3.5.0's own AvatarOptimizer constructor is broken because it calls the removed TypedPredictor, so there is no executable upstream oracle. DSZig follows the unchanged methods with Predict as comparator, but uses explicit randomness, serial examples and native capacity/ownership boundaries.",
+   "upstream": "teleprompt/avatar_optimizer.py"
+  },
+  {
+   "name": "BaseLM",
+   "status": "partial",
+   "category": "Models",
+   "dszig": [
+    "lm.zig"
+   ],
+   "checks": "lm_response_oracle.py, request_schema_oracle.py",
+   "warning": "The usable surface is DSZig's native LM interface rather than Python BaseLM subclassing. Python-style inheritance, mutable runtime attributes, engine/asynchronous-engine introspection and exact copy/history object semantics are absent or represented natively; custom providers must implement the native vtable.",
+   "upstream": "clients/base_lm.py"
+  },
+  {
+   "name": "BaseModule",
+   "status": "partial",
+   "category": "Modules",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "named predictor discovery tests",
+   "warning": "Programs are plain typed Zig structs rather than Python BaseModule subclasses. Supported native shapes get predictor discovery and compilation, but dynamic attribute mutation, arbitrary Python object graphs and exact deepcopy semantics are unavailable.",
+   "upstream": "primitives/base_module.py"
+  },
+  {
+   "name": "BestOfN",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "best_of_n.zig"
+   ],
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
+   "warning": "",
+   "upstream": "predict/best_of_n.py"
+  },
+  {
+   "name": "BetterTogether",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "better_together.zig"
+   ],
+   "checks": "tools/dspy_reference/better_together_oracle.py + tools/better_together_consumer.zig: exact equality of candidate strategies/scores/demo sequences and winner selection across 4 scripted-compile scenarios, with negative control",
+   "warning": "Implemented optimizers can be composed for compatible typed native programs and teachers. There is no direct DSPy differential oracle; arbitrary Python callables, dynamic teacher objects, callback training facades, unimplemented providers and optimizer combinations are outside the supported surface.",
+   "upstream": "teleprompt/bettertogether.py"
+  },
+  {
+   "name": "BootstrapFewShot",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py",
+   "warning": "",
+   "upstream": "teleprompt/bootstrap.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "Recorded bootstrap workloads replay in 0.24 ms, 0.43 ms and 1.48 ms versus 52 ms, 116 ms and 161 ms in DSPy while preserving exact compiled artifacts and scores. This makes local prompt-optimization iteration substantially cheaper.",
+    "evidence": "bootstrap_rag.json, bootstrap_multihop.json, trace_selection.json, live replay, module_fuzz.py and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "BootstrapFewShotWithOptuna",
+   "status": "partial",
+   "category": "Optimizers",
+   "dszig": [
+    "bootstrap_optuna.zig",
+    "tpe.zig"
+   ],
+   "checks": "bootstrap_optuna_oracle.py, optuna_tpe.json",
+   "warning": "The port covers Optuna's independent integer TPE path, not categorical or multivariate search. A known integer logarithm-rounding discrepancy can select a different candidate, so validate optimization-sensitive experiments against DSPy before relying on exact candidate identity.",
+   "upstream": "teleprompt/teleprompt_optuna.py"
+  },
+  {
+   "name": "BootstrapFewShotWithRandomSearch",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "suite replay candidates, module_fuzz.py",
+   "warning": "",
+   "upstream": "teleprompt/random_search.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded random-search workload replays in 1.37 ms versus 346 ms in DSPy while preserving exact selected candidates and scores. This reduces the wall-clock cost of local optimization studies.",
+    "evidence": "random-search replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "BootstrapFinetune",
+   "status": "partial",
+   "category": "Optimizers",
+   "dszig": [
+    "bootstrap_finetune.zig",
+    "bootstrap_finetune_data.zig",
+    "training.zig"
+   ],
+   "checks": "finetune-data tests in tests/behavior.zig and bootstrap_finetune_data.zig; no committed DSPy oracle",
+   "warning": "Only bounded OpenAI supervised fine-tuning jobs are implemented. Other providers and job types, arbitrary Python training callbacks, dynamic teacher objects and direct DSPy oracle coverage are absent; jobs use startup-provisioned native resources and must join before the student changes.",
+   "upstream": "teleprompt/bootstrap_finetune.py"
+  },
+  {
+   "name": "BootstrapRS",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "alias of BootstrapFewShotWithRandomSearch",
+   "warning": "",
+   "upstream": "teleprompt/random_search.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded random-search workload replays in 1.37 ms versus 346 ms in DSPy while preserving exact selected candidates and scores. This reduces the wall-clock cost of local optimization studies.",
+    "evidence": "random-search replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "BoundingBox",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "bounding_box.zig"
+   ],
+   "checks": "bounding_box_oracle.py, bounding_box_identity_oracle.py",
+   "warning": "",
+   "upstream": "adapters/types/bounding_box.py"
+  },
+  {
+   "name": "COPRO",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "copro.zig"
+   ],
+   "checks": "suite replay candidates and scores, module_fuzz.py",
+   "warning": "",
+   "upstream": "teleprompt/copro_optimizer.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded COPRO workload replays in 1.14 ms versus 368 ms in DSPy while preserving exact instruction candidates and scores. This reduces local optimization iteration cost.",
+    "evidence": "COPRO replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "ChainOfThought",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "warning": "",
+   "upstream": "predict/chain_of_thought.py",
+   "improvement": {
+    "api": "Programs and signatures are statically typed Zig types with explicit Context, rather than dynamic Python classes and runtime attributes.",
+    "benefit": "The recorded ChainOfThought workload replays in 0.16 ms versus 23 ms in DSPy while preserving exact outputs and parser outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "suite replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "ChatAdapter",
+   "status": "native",
+   "category": "Adapters",
+   "dszig": [
+    "adapter.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py",
+   "warning": "",
+   "upstream": "adapters/chat_adapter.py",
+   "improvement": {
+    "api": "Choose the built-in Chat adapter explicitly; provider-specific behavior is native rather than a Python subclass hook.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "Code",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "code.zig"
+   ],
+   "checks": "code_oracle.py, code_identity_oracle.py",
+   "warning": "",
+   "upstream": "adapters/types/code.py"
+  },
+  {
+   "name": "CodeExecutionError",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "code_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig and zig_interpreter.zig unit tests (recoverable guest compile/runtime diagnostics)",
+   "warning": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "CodeInterpreter",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "code_interpreter.zig",
+    "zig_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig and zig_interpreter.zig unit tests (vtable protocol, SandboxSession host facade, seccomp-bpf Linux ZigInterpreter)",
+   "warning": "Vtable protocol (`CodeInterpreter`) and `SandboxSession` host facade work cross-platform; the zero-dependency built-in `ZigInterpreter` backend is Linux-only under seccomp-bpf.",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "CodeInterpreterError",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "code_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig unit tests (terminal interpreter lifecycle/protocol/budget errors)",
+   "warning": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "ColBERTv2",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "colbertv2.zig"
+   ],
+   "checks": "colbertv2_oracle.py (81 HTTP requests)",
+   "warning": "",
+   "upstream": "dsp/colbertv2.py"
+  },
+  {
+   "name": "Completions",
+   "status": "partial",
+   "category": "Primitives",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "suite replay",
+   "warning": "Multiple completions are available as typed rows through Prediction.completions, not as a dynamic dict-like dspy.Completions object. Python indexing, dot access, mutation and exact object semantics are absent.",
+   "upstream": "primitives/prediction.py"
+  },
+  {
+   "name": "ContextWindowExceededError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "gemini.zig",
+    "anthropic.zig"
+   ],
+   "checks": "errors_oracle.py (20-class hierarchy plus provider envelope classification across 336 envelopes), context-length classification tests in lm.zig/gemini.zig/anthropic.zig",
+   "warning": "Recognized DSPy/provider context-length failures surface as distinct error.ContextWindowExceeded. It is still a Zig error value rather than a Python exception object; unknown provider shapes correctly retain the broader invalid-request/provider classification rather than being guessed as context overflow.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "DSPyError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "Embedder",
+   "status": "native",
+   "category": "Models",
+   "dszig": [
+    "embedder.zig"
+   ],
+   "checks": "embeddings_oracle.py",
+   "warning": "",
+   "upstream": "clients/embedding.py"
+  },
+  {
+   "name": "Embeddings",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "embeddings.zig"
+   ],
+   "checks": "embeddings_oracle.py",
+   "warning": "",
+   "upstream": "retrievers/embeddings.py"
+  },
+  {
+   "name": "EmbeddingsWithScores",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "embeddings.zig"
+   ],
+   "checks": "embeddings_oracle.py",
+   "warning": "",
+   "upstream": "retrievers/embeddings.py"
+  },
+  {
+   "name": "Ensemble",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "ensemble.zig"
+   ],
+   "checks": "ensemble.json",
+   "warning": "",
+   "upstream": "teleprompt/ensemble.py"
+  },
+  {
+   "name": "Evaluate",
+   "status": "partial",
+   "category": "Evaluation",
+   "dszig": [
+    "optimize.zig",
+    "parallel.zig"
+   ],
+   "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
+   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration.",
+   "upstream": "evaluate/evaluate.py",
+   "improvement": {
+    "api": "Evaluation programs and metrics are typed native interfaces, and parallelism/capacity are explicit rather than ambient Python thread and settings state.",
+    "benefit": "Recorded evaluation workloads replay in 0.24 ms and 0.43 ms versus 52 ms and 116 ms in DSPy. The bounded evaluator also gives deterministic ordered results and cooperative cancellation without unbounded worker growth.",
+    "evidence": "bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py, parallel evaluator order checks and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "Example",
+   "status": "partial",
+   "category": "Primitives",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "suite replay",
+   "warning": "Examples are record values with explicit input keys for training and evaluation. Python's dynamic dictionary/dot-access object model and complete helper/copy semantics are not reproduced.",
+   "upstream": "primitives/example.py"
+  },
+  {
+   "name": "File",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "file.zig"
+   ],
+   "checks": "file_oracle.py",
+   "warning": "",
+   "upstream": "adapters/types/file.py"
+  },
+  {
+   "name": "FinalOutput",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "rlm.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (FinalOutput repr and recursive equality vs DSPy 3.5.0)",
+   "warning": "Typed `dszig.FinalOutput` wrapping `dszig.Value` with `eql`, `formatRepr`, and `asResult`; arbitrary Python object payloads are represented as JSON/runtime values.",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "Flex",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "flex.zig",
+    "code_interpreter.zig",
+    "zig_interpreter.zig",
+    "gepa.zig",
+    "python_compat.zig"
+   ],
+   "checks": "flex.zig end-to-end native Zig + GEPA tests, python_compat/check.py, docs.py, blogs.py, public.py",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `Flex(Sig)` compiling Zig `module_src` under Linux seccomp-bpf (`ZigInterpreter`) and evolvable by native `GEPA`; (2) the optional python-compat bundle (Linux x86-64, macOS arm64) for drop-in Python `Flex` proven identical to DSPy 3.5.0 by the differential gate.",
+   "upstream": "predict/flex/flex.py"
+  },
+  {
+   "name": "GEPA",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "gepa.zig",
+    "flex.zig",
+    "python_compat.zig"
+   ],
+   "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), flex.zig native GEPA code-component tests, suite replay, module_fuzz.py, python_compat/check.py",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `GEPA` covering record-style programs, custom proposers, and native Zig `Flex(Sig)` code components (`ProposeCode` / `code_proposer`); (2) the optional python-compat bundle (Linux x86-64, macOS arm64) for Python `Flex` programs and `instruction_proposer_src`. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
+   "upstream": "teleprompt/gepa/gepa.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "On the verified GEPA workload, replay finishes in 1.64 ms versus 264 ms in DSPy while preserving exact artifacts and scores. This reduces local reflective-optimization iteration cost; unsupported Flex and dynamic-runtime surfaces remain partial.",
+    "evidence": "GEPA restart/scoring oracles, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "History",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "history.zig"
+   ],
+   "checks": "react.json",
+   "warning": "",
+   "upstream": "adapters/types/history.py"
+  },
+  {
+   "name": "Image",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "image.zig",
+    "media_download.zig"
+   ],
+   "checks": "image_oracle.py (16 DSPy 3.5.0 cases: URLs, data URIs, legacy dicts, fromPath, invalid inputs), src/image.zig unit tests",
+   "warning": "Explicit constructors (`fromValue`, `fromString`, `fromUrl`, `fromPath`, `fromEncodedBytes`) without implicit network I/O or pixel decoding; callers provide an allocator and explicit `std.Io` for file or URL reads. File/byte constructors require a caller-chosen inclusive byte cap (unlike DSPy's unbounded read); a file growing past that cap or an undersized cap fails with `error.StreamTooLong`.",
+   "upstream": "adapters/types/image.py",
+   "improvement": {
+    "api": "Images are explicit URLs, data URIs or caller-supplied encoded bytes; DSZig does not silently decode pixels or transform image data.",
+    "benefit": "Verified exact wire bodies are produced with lower peak memory and lower serialization time because inline media can stream without Python object/copy chains.",
+    "evidence": "single-image wire-equivalence measurements and media-gym benchmarks published in the site/release data"
+   }
+  },
+  {
+   "name": "InferRules",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "infer_rules.zig"
+   ],
+   "checks": "infer_rules_oracle.py",
+   "warning": "",
+   "upstream": "teleprompt/infer_rules.py"
+  },
+  {
+   "name": "InputField",
+   "status": "partial",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "compile-fail cases, format_cases.json",
+   "warning": "Input metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions.",
+   "upstream": "signatures/field.py",
+   "improvement": {
+    "api": "Signatures and field metadata are static Zig type declarations checked while compiling, rather than mutable Python classes or annotations.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
+  },
+  {
+   "name": "InterpreterPool",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "interpreter_pool.zig"
+   ],
+   "checks": "interpreter_pool.zig unit tests (pre-warm, checkout, refill, shutdown, closed rejection)",
+   "warning": "",
+   "upstream": "primitives/interpreter_pool.py"
+  },
+  {
+   "name": "JSONAdapter",
+   "status": "native",
+   "category": "Adapters",
+   "dszig": [
+    "adapter.zig",
+    "json_repair.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
+   "warning": "",
+   "upstream": "adapters/json_adapter.py",
+   "improvement": {
+    "api": "Choose the built-in JSON adapter explicitly; parser repair behavior is native rather than customized by subclassing.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "KNN",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "knn.zig"
+   ],
+   "checks": "knn_oracle.py",
+   "warning": "",
+   "upstream": "predict/knn.py"
+  },
+  {
+   "name": "KNNFewShot",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "knn_fewshot.zig"
+   ],
+   "checks": "knn_oracle.py",
+   "warning": "",
+   "upstream": "teleprompt/knn_fewshot.py"
+  },
+  {
+   "name": "LM",
+   "status": "partial",
+   "category": "Models",
+   "dszig": [
+    "lm.zig",
+    "http.zig",
+    "anthropic.zig",
+    "gemini.zig"
+   ],
+   "checks": "wire_fuzz.py, lm_response_oracle.py, live transcripts (OpenAI Chat Completions/Responses only); Anthropic/Gemini covered by native loopback tests, no hosted recordings",
+   "warning": "OpenAI Chat Completions and Responses are the only provider paths with hosted transcript evidence. Anthropic and Gemini have native loopback evidence but no hosted recordings, so provider edge behavior can diverge; LiteLLM model routing, implicit global configuration, Python exception classes and some provider-specific keyword behavior are not reproduced.",
+   "upstream": "clients/lm.py"
+  },
+  {
+   "name": "LMAuthError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMBillingError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMCollectionLimitError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMConfigurationError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMInvalidRequestError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMLockTimeoutError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMNotConfiguredError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMProviderError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMRateLimitError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMServerError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMStreamAssemblyError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMTimeoutError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMTransportError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMUnexpectedError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMUnsupportedFeatureError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LMUnsupportedModelError",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "lm.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (20 classes, 16 HTTP statuses, 51 OpenAI/Anthropic/Gemini envelopes), src/errors.zig unit tests, src/lm.zig loopback classification tests",
+   "warning": "Errors are typed Zig error sets (`dszig.errors.*`) with explicit hierarchy predicates and `Kind` metadata rather than heap-allocated Python exception objects with tracebacks; callers switch on error values or inspect `errors.Kind.fromError(err)`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "LabeledFewShot",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "optimize.zig"
+   ],
+   "checks": "golden tests",
+   "warning": "",
+   "upstream": "teleprompt/vanilla.py"
+  },
+  {
+   "name": "LocalInterpreter",
+   "status": "missing",
+   "category": "Tools",
+   "dszig": [],
+   "checks": "",
+   "warning": "Unsandboxed in-process Python execution. Deliberately not offered: DSZig only executes guest code inside a sandbox -- the zero-dependency seccomp-bpf ZigInterpreter (native, Zig guest code) or the supervised python-compat bundle (Python guest code). Unsandboxed execution is the vulnerability, not the feature.",
+   "upstream": "primitives/local_interpreter.py"
+  },
+  {
+   "name": "MIPROv2",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "mipro.zig",
+    "tpe.zig"
+   ],
+   "checks": "suite replay instructions and trial logs, optuna_tpe.json, module_fuzz.py",
+   "warning": "",
+   "upstream": "teleprompt/mipro_optimizer_v2.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "Recorded MIPROv2 workloads replay in 1.56 ms and 0.85 ms versus 396 ms and 211 ms in DSPy while preserving exact artifacts and scores. This reduces local optimization iteration cost.",
+    "evidence": "MIPROv2 replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "Module",
+   "status": "partial",
+   "category": "Modules",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "comptime program structs",
+   "warning": "Native modules are typed structs with a forward method and explicit Context. Python Module subclassing, dynamic attributes, arbitrary mutation, exact copy/deepcopy behavior and runtime monkey-patching are not available.",
+   "upstream": "primitives/module.py"
+  },
+  {
+   "name": "MultiChainComparison",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "multi_chain_comparison.zig"
+   ],
+   "checks": "behavior tests vs DSPy source, module_fuzz.py",
+   "warning": "",
+   "upstream": "predict/multi_chain_comparison.py"
+  },
+  {
+   "name": "OldField",
+   "status": "native",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
+   "warning": "Legacy compatibility field object implements DSPy finalize/equality/repr semantics. `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field.",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "OldInputField",
+   "status": "native",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
+   "warning": "Legacy compatibility field object implements DSPy finalize/equality/repr semantics. `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field.",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "OldOutputField",
+   "status": "native",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (finalize fallbacks, equality including format, repr vs DSPy 3.5.0), src/signature.zig unit test",
+   "warning": "Legacy compatibility field object implements DSPy finalize/equality/repr semantics. `finalize` requires an explicit arena because Zig cannot allocate hidden fallback strings; stored values are borrowed slices whose backing memory must outlive the field.",
+   "upstream": "signatures/field.py"
+  },
+  {
+   "name": "OutputField",
+   "status": "partial",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "compile-fail cases, format_cases.json",
+   "warning": "Output metadata is declared in Zig types at compile time. Runtime-created fields, dynamic mutation and Python annotation objects are unsupported; structural mistakes become compile errors rather than Python runtime exceptions.",
+   "upstream": "signatures/field.py",
+   "improvement": {
+    "api": "Signatures and field metadata are static Zig type declarations checked while compiling, rather than mutable Python classes or annotations.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
+  },
+  {
+   "name": "Parallel",
+   "status": "partial",
+   "category": "Modules",
+   "dszig": [
+    "parallel.zig",
+    "parallel_state.zig"
+   ],
+   "checks": "parallel.json (DSPy ParallelExecutor order, failures, max_errors cancel) on the native pool; concurrency_fuzz.py; tests/parallel.zig (typed program/Example bindings, straggler duplicates, cancellation joins, seeded scheduling); no progress bar, SIGINT or thread-local settings; attempts bounded (`AttemptCapacity`)",
+   "warning": "Parallel execution is a bounded native thread pool with typed tasks and explicit contexts. Python callback objects, progress bars, SIGINT behavior, thread-local settings and unbounded attempts are absent; callers must provision capacity and every forward joins before storage is reused.",
+   "upstream": "predict/parallel.py",
+   "improvement": {
+    "api": "Parallelism is an explicit startup-provisioned native worker pool with typed tasks and capacity limits rather than implicit Python thread creation.",
+    "benefit": "Result order is deterministic, while worker creation, queued work and cancellation joins are bounded. This improves resource predictability under failures and stragglers rather than claiming a universal speedup.",
+    "evidence": "parallel.json, concurrency_fuzz.py, seeded scheduling tests, cancellation joins and worker-count negative controls"
+   }
+  },
+  {
+   "name": "Predict",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "warning": "",
+   "upstream": "predict/predict.py",
+   "improvement": {
+    "api": "Programs and signatures are statically typed Zig types with explicit Context, rather than dynamic Python classes and runtime attributes.",
+    "benefit": "The recorded Predict workload replays in 0.16 ms versus 23 ms in DSPy while preserving exact outputs and parser outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "suite replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "Prediction",
+   "status": "partial",
+   "category": "Primitives",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "suite replay",
+   "warning": "Predictions preserve typed/record fields, completion rows, usage and trace metadata needed by programs. They are not dynamic Python Example subclasses: Python operators, arbitrary attribute mutation, exact repr/copy semantics and completion object behavior are absent.",
+   "upstream": "primitives/prediction.py"
+  },
+  {
+   "name": "Provider",
+   "status": "partial",
+   "category": "Models",
+   "dszig": [
+    "training.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (Provider.default + Provider.openai flags, model matching, unsupported base finetune), src/training.zig unit tests",
+   "warning": "Native `Provider` vtable with `Provider.default` and `Provider.openai` (`finetunable=true`, `openai/` model matching, `finetune` dispatch to `TrainingJob`). Reinforcement learning (`reinforceable`), local server `launch`/`kill`, and non-OpenAI providers are unsupported.",
+   "upstream": "clients/provider.py"
+  },
+  {
+   "name": "PythonInterpreter",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "python_compat.zig"
+   ],
+   "checks": "test-python, python_compat/limits.py, check.py",
+   "warning": "Requires the optional python-compat bundle (Linux x86-64, macOS arm64). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
+   "upstream": "primitives/python_interpreter.py"
+  },
+  {
+   "name": "RLM",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "rlm.zig",
+    "code_interpreter.zig",
+    "zig_interpreter.zig",
+    "generated_zig_guest.zig",
+    "bounded_python.zig",
+    "bounded_python_rlm.zig",
+    "python_compat.zig"
+   ],
+   "checks": "rlm.zig and zig_interpreter.zig seccomp-bpf multi-turn stateful tests, native bounded guest tests, python_compat/check.py, docs.py, cohort.py, public.py",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `RLM(Sig)` using Linux seccomp-bpf `ZigInterpreter` with checkpointed JSON state, live `ctx.history()`, host tools, sub-agents (`Predict`/`ChainOfThought`/`ReAct`/`RLM`), and `ctx.submit`/`ctx.submitVar`; (2) the optional python-compat bundle (Linux x86-64, macOS arm64) for drop-in Python `RLM` proven identical to DSPy 3.5.0 by the differential gate.",
+   "upstream": "predict/rlm.py"
+  },
+  {
+   "name": "ReAct",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "react.zig",
+    "tool.zig"
+   ],
+   "checks": "react.json, refine_react_oracle.py, suite replay, module_fuzz.py",
+   "warning": "",
+   "upstream": "predict/react.py",
+   "improvement": {
+    "api": "Programs and signatures are statically typed Zig types with explicit Context, rather than dynamic Python classes and runtime attributes.",
+    "benefit": "The recorded ReAct workload replays in 1.48 ms versus 161 ms in DSPy while preserving exact actions, observations and outcomes, reducing agent-loop orchestration cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "rag_react replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "ReActV2",
+   "status": "partial",
+   "category": "Modules",
+   "dszig": [
+    "react.zig",
+    "root.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (ReActV2 availability and deprecated-alias behavior; warning emission is a documented mismatch), react.json, refine_react_oracle.py",
+   "warning": "Compile-time alias `pub const ReActV2 = ReAct` preserves the deprecated name's runtime behavior, but does not emit DSPy's Python `DeprecationWarning` and runtime type introspection sees the same Zig type rather than a distinct subclass. Use `ReAct` for new code.",
+   "upstream": "predict/react_v2.py"
+  },
+  {
+   "name": "Reasoning",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "reasoning.zig"
+   ],
+   "checks": "reasoning_identity_oracle.py",
+   "warning": "",
+   "upstream": "adapters/types/reasoning.py"
+  },
+  {
+   "name": "Refine",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "refine.zig"
+   ],
+   "checks": "refine_oracle.py, module_fuzz.py",
+   "warning": "",
+   "upstream": "predict/refine.py"
+  },
+  {
+   "name": "Retrieve",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "bootstrap_rag.json, suite replay",
+   "warning": "",
+   "upstream": "retrievers/retrieve.py",
+   "improvement": {
+    "api": "Retrieval indexes and embedding behavior are explicit typed native interfaces rather than dynamic Python retrieval objects.",
+    "benefit": "The recorded retrieval workload replays in 0.24 ms versus 52 ms in DSPy while preserving exact retrieval behavior needed by the RAG pipeline. This reduces local retrieval/orchestration CPU cost; real embedding or vector-service latency can still dominate.",
+    "evidence": "rag replay, bootstrap_rag_eval scores and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "SIMBA",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "simba.zig",
+    "nprandom.zig"
+   ],
+   "checks": "simba.json (serial and native-pool rollouts), suite replay train scores, module_fuzz.py",
+   "warning": "",
+   "upstream": "teleprompt/simba.py",
+   "improvement": {
+    "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
+    "benefit": "The recorded SIMBA workload replays in 2.10 ms versus 282 ms in DSPy while preserving exact artifacts and scores. This reduces local optimization iteration cost.",
+    "evidence": "SIMBA replay, module_fuzz.py differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "SandboxSerializable",
+   "status": "missing",
+   "category": "Tools",
+   "dszig": [],
+   "checks": "",
+   "warning": "Injection of live Python objects into the RLM sandbox via pydantic hooks. Inherent to the Python runtime: the DSZig sandbox boundary is JSON-serializable values by design, so host objects never cross into guest execution.",
+   "upstream": "primitives/sandbox_serializable.py"
+  },
+  {
+   "name": "Signature",
+   "status": "partial",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "compile-fail cases, format_cases.json, nested.json",
+   "warning": "Signatures are static Zig types checked at compile time. Dynamic signature creation, inheritance, mutation and Python annotation objects are unsupported; runtime-generated signatures must be generated as Zig types outside the running program.",
+   "upstream": "signatures/signature.py",
+   "improvement": {
+    "api": "Signatures and field metadata are static Zig type declarations checked while compiling, rather than mutable Python classes or annotations.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
+  },
+  {
+   "name": "SignatureMeta",
+   "status": "partial",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "comptime signatures",
+   "warning": "There is no Python-style runtime metaclass. Signature construction and validation happen through Zig comptime types, so direct SignatureMeta introspection, mutation and dynamic class creation are unavailable.",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "Tool",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "tool.zig"
+   ],
+   "checks": "react.json, tool_argument_repair_oracle.py",
+   "warning": "",
+   "upstream": "adapters/types/tool.py"
+  },
+  {
+   "name": "ToolCallResults",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "tool.zig"
+   ],
+   "checks": "react.json",
+   "warning": "",
+   "upstream": "adapters/types/tool.py"
+  },
+  {
+   "name": "ToolCalls",
+   "status": "native",
+   "category": "Primitives",
+   "dszig": [
+    "tool.zig"
+   ],
+   "checks": "react.json",
+   "warning": "",
+   "upstream": "adapters/types/tool.py"
+  },
+  {
+   "name": "TrainingJob",
+   "status": "partial",
+   "category": "Models",
+   "dszig": [
+    "training.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (TrainingStatus 6-state enum + terminal/cancel parity), native unit tests in training.zig (OpenAI jobs)",
+   "warning": "Bounded OpenAI supervised fine-tuning jobs with DSPy 3.5.0 `TrainingStatus` parity. Other providers/job types and arbitrary Python Future callbacks are absent; jobs require startup-provisioned native resources and explicit join/cancel handling.",
+   "upstream": "clients/provider.py"
+  },
+  {
+   "name": "TwoStepAdapter",
+   "status": "native",
+   "category": "Adapters",
+   "dszig": [
+    "adapter.zig"
+   ],
+   "checks": "two_step_oracle.py",
+   "warning": "",
+   "upstream": "adapters/two_step_adapter.py"
+  },
+  {
+   "name": "Type",
+   "status": "partial",
+   "category": "Primitives",
+   "dszig": [
+    "types.zig"
+   ],
+   "checks": "nested.json",
+   "warning": "Static nested Zig types receive DSPy/Pydantic-style schemas and lax validation. Arbitrary Python classes, runtime-created types, complete object identity and Pydantic's exact exception objects/messages are outside the supported surface.",
+   "upstream": "adapters/types/base_type.py"
+  },
+  {
+   "name": "XMLAdapter",
+   "status": "native",
+   "category": "Adapters",
+   "dszig": [
+    "xml.zig",
+    "xml_schema.zig"
+   ],
+   "checks": "xml.json, adapter_fuzz.py",
+   "warning": "",
+   "upstream": "adapters/xml_adapter.py",
+   "improvement": {
+    "api": "Choose the built-in XML adapter explicitly; parser behavior is native rather than customized by subclassing.",
+    "benefit": "The recorded adapter workload replays in 0.16 ms versus 23 ms in DSPy while producing the same prompts or parsed outcomes, reducing orchestration CPU cost. Hosted-model latency can still dominate real calls.",
+    "evidence": "format_cases.json, xml.json, 3,000 trace-seeded adapter differential cases and the committed replay benchmark"
+   }
+  },
+  {
+   "name": "asyncify",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "asyncify.zig"
+   ],
+   "checks": "native unit tests in asyncify.zig (independent invocations overlap, typed outputs survive, fixed-capacity exhaustion is explicit, cancellation joins); streaming_response_oracle.py executes AsyncProgram end-to-end through the native streaming path",
+   "warning": "Zig has no Python coroutine objects or hidden global worker limit. `Asyncified` is one explicit reusable invocation slot and `AsyncRunner` has comptime capacity; exhaustion is an immediate error. Contexts are copied explicitly, so concurrent invocations need disjoint or externally synchronized arenas, sinks and mutable program state.",
+   "upstream": "utils/asyncify.py",
+   "improvement": {
+    "api": "Use `dszig.Asyncified(Program)` for one invocation slot or `dszig.AsyncRunner(Program, capacity)` for a fixed pool, then `start` and `wait`/`cancel`. There is no Python `async def` boundary or hidden global `async_max_workers` setting.",
+    "benefit": "Concurrency is explicit Zig `std.Io` work with typed results, static capacity and deterministic cancellation joins. This avoids DSPy's hidden Python thread/coroutine bridging while preserving the same program outputs.",
+    "evidence": "asyncify.zig overlap, capacity-exhaustion, typed-result and cancellation tests; streaming_response_oracle.py end-to-end native AsyncProgram execution"
+   }
+  },
+  {
+   "name": "bootstrap_trace_data",
+   "status": "native",
+   "category": "Optimizers",
+   "dszig": [
+    "better_together.zig"
+   ],
+   "checks": "tools/dspy_reference/bootstrap_trace_oracle.py + tools/bootstrap_trace_consumer.zig: exact equality of row projections (inputs, prediction fields or completion text, trace steps, scores, completion counts) across 7 scripted-LM scenarios, with negative control",
+   "warning": "Trace collection works for supported native programs and metrics, including fallback rows. There is no committed direct DSPy oracle for this helper; Python exception reconstruction, arbitrary object traces and exact failure text are not reproduced.",
+   "upstream": "teleprompt/bootstrap_trace.py"
+  },
+  {
+   "name": "configure",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "explicit Context instead of global settings",
+   "warning": "There is no global mutable DSPy settings object. Configuration is explicit through Context and must be passed through calls; code relying on ambient DSPy settings, context managers or thread-local state must be ported.",
+   "upstream": "dsp/utils/settings.py"
+  },
+  {
+   "name": "configure_cache",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "cache.zig",
+    "request_cache.zig"
+   ],
+   "checks": "cache tests",
+   "warning": "Caching is the explicit in-memory CachedLM wrapper with DSZig's JSON persistence. DSPy's diskcache storage format, key hashing, global cache configuration and exact eviction/config knobs are not shared.",
+   "upstream": "clients/__init__.py"
+  },
+  {
+   "name": "configure_dspy_loggers",
+   "status": "missing",
+   "category": "Utils",
+   "dszig": [],
+   "checks": "",
+   "warning": "Python-runtime logging configuration (logging module handlers). Deliberately permanent-missing: DSZig is zero-dependency and surfaces diagnostics through explicit callbacks, not a global logging framework.",
+   "upstream": "utils/logging_utils.py"
+  },
+  {
+   "name": "context",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "explicit Context",
+   "warning": "There is no ambient DSPy context manager. Native Context is passed explicitly and carries allocator, LM, adapter, retriever, trace, callbacks and related state; code depending on thread-local or global implicit state must be ported.",
+   "upstream": null
+  },
+  {
+   "name": "disable_litellm_logging",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (explicit error.UnsupportedFeature vs DSPy 3.5.0 missing-litellm ImportError), src/logging.zig unit tests",
+   "warning": "DSZig is zero-dependency and does not use LiteLLM; `disableLitellmLogging` is an explicit public entry point that returns `error.UnsupportedFeature`.",
+   "upstream": "clients/__init__.py"
+  },
+  {
+   "name": "disable_logging",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (enable/disable/isLoggingEnabled + gated Stream output vs DSPy 3.5.0), src/logging.zig unit tests",
+   "warning": "Atomic boolean toggle (`enableLogging`/`disableLogging`/`isLoggingEnabled`) and gated `logging.Stream` rather than Python global `logging` logger hierarchies.",
+   "upstream": "utils/logging_utils.py"
+  },
+  {
+   "name": "enable_litellm_logging",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (explicit error.UnsupportedFeature vs DSPy 3.5.0 missing-litellm ImportError), src/logging.zig unit tests",
+   "warning": "DSZig is zero-dependency and does not use LiteLLM; `enableLitellmLogging` and `disableLitellmLogging` are explicit public entry points that return `error.UnsupportedFeature`.",
+   "upstream": "clients/__init__.py"
+  },
+  {
+   "name": "enable_logging",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "logging.zig"
+   ],
+   "checks": "runtime_apis_oracle.py (enable/disable/isLoggingEnabled + gated Stream output vs DSPy 3.5.0), src/logging.zig unit tests",
+   "warning": "Atomic boolean toggle (`enableLogging`/`disableLogging`/`isLoggingEnabled`) and gated `logging.Stream` rather than Python global `logging` logger hierarchies.",
+   "upstream": "utils/logging_utils.py"
+  },
+  {
+   "name": "ensure_signature",
+   "status": "partial",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "comptime",
+   "warning": "Validation is compile-time for static Zig signature types. It cannot accept or validate runtime-created Python signature classes or dynamic strings.",
+   "upstream": "signatures/signature.py",
+   "improvement": {
+    "api": "Validation is compile-time for static Zig signature types rather than runtime inspection of Python objects.",
+    "benefit": "Invalid signature metadata fails at compile time before deployment instead of surfacing as a runtime construction or formatting error.",
+    "evidence": "compile-fail cases, format_cases.json and nested annotation oracle evidence"
+   }
+  },
+  {
+   "name": "evaluate.CompleteAndGrounded",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "auto_evaluation.zig"
+   ],
+   "checks": "auto_evaluation_oracle.py (14 DSPy-scripted cases: exact judge prompts, adapter fallback, numeric/pass outcomes, clamping and context formatting); native unit tests in auto_evaluation.zig",
+   "warning": "DSPy returns a dynamic one-field Prediction; DSZig returns a static discriminated Score union (numeric score or pass boolean). Decompositional mode is the separate compile-time DecompositionalSemanticF1 type rather than a runtime constructor flag, and missing or wrongly typed record fields fail as native errors rather than Python exception objects.",
+   "upstream": "evaluate/auto_evaluation.py"
+  },
+  {
+   "name": "evaluate.EM",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig"
+   ],
+   "checks": "answer_metrics_oracle.py",
+   "warning": "",
+   "upstream": "evaluate/metrics.py"
+  },
+  {
+   "name": "evaluate.EvaluationResult",
+   "status": "partial",
+   "category": "Evaluation",
+   "dszig": [
+    "optimize.zig",
+    "bootstrap_trace.zig"
+   ],
+   "checks": "bootstrap_rag_eval scores, suite replay, concurrency_fuzz.py; native aggregate and detailed rows are separate types, not the complete Python Prediction subclass API",
+   "warning": "Evaluation score, totals and rows exist, but aggregate and detailed row representations are separate native types rather than one Python Prediction subclass. Exact Python object behavior, result tuple shapes and repr semantics are absent.",
+   "upstream": "evaluate/evaluate.py"
+  },
+  {
+   "name": "evaluate.SemanticF1",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "auto_evaluation.zig"
+   ],
+   "checks": "auto_evaluation_oracle.py (14 DSPy-scripted cases: exact judge prompts, adapter fallback, numeric/pass outcomes, clamping and context formatting); native unit tests in auto_evaluation.zig",
+   "warning": "DSPy returns a dynamic one-field Prediction; DSZig returns a static discriminated Score union (numeric score or pass boolean). Decompositional mode is the separate compile-time DecompositionalSemanticF1 type rather than a runtime constructor flag, and missing or wrongly typed record fields fail as native errors rather than Python exception objects.",
+   "upstream": "evaluate/auto_evaluation.py"
+  },
+  {
+   "name": "evaluate.answer_exact_match",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig"
+   ],
+   "checks": "answer_metrics_oracle.py",
+   "warning": "",
+   "upstream": "evaluate/metrics.py"
+  },
+  {
+   "name": "evaluate.answer_passage_match",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig",
+    "dpr.zig"
+   ],
+   "checks": "answer_metrics_oracle.py",
+   "warning": "",
+   "upstream": "evaluate/metrics.py"
+  },
+  {
+   "name": "evaluate.normalize_text",
+   "status": "native",
+   "category": "Evaluation",
+   "dszig": [
+    "metrics.zig",
+    "ensemble.zig",
+    "unicode.zig"
+   ],
+   "checks": "answer_metrics_oracle.py, exhaustive Unicode normalization oracle",
+   "warning": "",
+   "upstream": "evaluate/metrics.py"
+  },
+  {
+   "name": "experimental.Choice",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "decision.zig",
+    "decision_evidence.zig"
+   ],
+   "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
+   "warning": "Static compile-time Choice declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled.",
+   "upstream": "adapters/types/decision.py"
+  },
+  {
+   "name": "experimental.Citations",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "citation.zig"
+   ],
+   "checks": "citation_oracle.py, request_schema_oracle.py, gepa_restart_oracle.py; finite passing observations do not establish complete Citations parity",
+   "warning": "Citation models and provider/schema behavior pass finite oracle cases, but unsupported Decimal, bytearray and dynamic-model rows remain. Complete Python object identity, mutation and citation behavior are not proven.",
+   "upstream": "adapters/types/citation.py"
+  },
+  {
+   "name": "experimental.Document",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "document.zig"
+   ],
+   "checks": "native unit tests in document.zig; no provider-native citation marking or Python DocumentPart object interface",
+   "warning": "Documents serialize as canonical text/PDF content parts. Provider-native citation marking and the mutable Python DocumentPart object interface are absent; PDF bytes are checked at formatting time rather than construction time.",
+   "upstream": "adapters/types/document.py"
+  },
+  {
+   "name": "experimental.Noul",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "decision.zig",
+    "decision_evidence.zig"
+   ],
+   "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
+   "warning": "Static compile-time Noul declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled.",
+   "upstream": "adapters/types/decision.py"
+  },
+  {
+   "name": "experimental.ReAnchor",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "reanchor.zig"
+   ],
+   "checks": "reanchor_oracle.py (5 scenarios: threshold fit, unimproved rollback, fold-refusal restore, Choice weights, Score cuts; exact reports, fitted fields and engine-call counts), native unit tests in reanchor.zig; decimal and arbitrary-precision evidence values are not implemented",
+   "warning": "Calibration is implemented for supported numeric evidence and cached-LM setups, proven byte-identical against real DSPy 3.5.0 by the committed differential oracle. Decimal and arbitrary-precision evidence values are unsupported, and cache/evaluator wiring mistakes can make calibration invalid or fail.",
+   "upstream": "teleprompt/reanchor/reanchor.py"
+  },
+  {
+   "name": "experimental.Score",
+   "status": "partial",
+   "category": "Experimental",
+   "dszig": [
+    "decision.zig",
+    "decision_evidence.zig"
+   ],
+   "checks": "decision_oracle.py, gepa_restart_oracle.py; static native declaration API, not Python mutable runtime class construction",
+   "warning": "Static compile-time Score declarations and validation are implemented. Python mutable runtime class construction, class identity/LRU behavior and arbitrary dynamic criteria are not modeled.",
+   "upstream": "adapters/types/decision.py"
+  },
+  {
+   "name": "infer_prefix",
+   "status": "partial",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "format_cases.json",
+   "warning": "The prefix algorithm matches tested DSPy cases, but it is comptime-only in Zig. Runtime-generated field names cannot be passed to it unless they are generated into Zig source or handled by a separate runtime port.",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "inspect_history",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "history_log.zig",
+    "lm_history.zig"
+   ],
+   "checks": "DSPy 3.5.0 pretty_print_history fixture, plain and colored (history_log.zig)",
+   "warning": "",
+   "upstream": "clients/base_lm.py"
+  },
+  {
+   "name": "is_retryable_lm_error",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "errors.zig",
+    "http.zig"
+   ],
+   "checks": "errors_oracle.py (exact retryable parity across all 20 DSPy 3.5.0 error classes), src/errors.zig + src/http.zig tests",
+   "warning": "Classifies Zig error values (`dszig.isRetryableLmError(err)`) and `errors.Kind.isRetryable()` rather than Python exception instances; provider `Retry-After` delta-seconds, HTTP-dates and millisecond headers are parsed through `errors.parseRetryAfterSecondsAt`/`parseRetryAfterMilliseconds`.",
+   "upstream": "utils/exceptions.py"
+  },
+  {
+   "name": "load",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "state.zig"
+   ],
+   "checks": "check_artifact.py (DSPy loads and re-saves DSZig artifacts)",
+   "warning": "",
+   "upstream": "utils/saving.py"
+  },
+  {
+   "name": "load_settings",
+   "status": "missing",
+   "category": "Utils",
+   "dszig": [],
+   "checks": "",
+   "warning": "Python-runtime settings persistence (cloudpickle of interpreter state). Deliberately permanent-missing: DSZig programs are typed Zig with explicit Context, so there is no dynamic interpreter state to pickle; program state round-trips through dump_state/load_state JSON.",
+   "upstream": "dsp/utils/settings.py"
+  },
+  {
+   "name": "majority",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "ensemble.zig"
+   ],
+   "checks": "ensemble.json",
+   "warning": "",
+   "upstream": "predict/aggregation.py"
+  },
+  {
+   "name": "Assert",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "assertions.zig"
+   ],
+   "checks": "zig build test",
+   "warning": "",
+   "upstream": "predict/retry.py",
+   "improvement": {
+    "api": "dspy.Assert(condition, msg) becomes dszig.assertions.assertTrue(ctx, condition, msg) inside a module forward, wrapped by assertions.Retry(P) with max_backtracking_attempts.",
+    "benefit": "DSPy 3.5.0 removed assertions entirely (retry.py is commented out; upstream docs deprecate the feature), so the reference offers no backtracking at all. DSZig implements the documented semantics: bounded retry with violation feedback injected as a predictor input; exhausted hard failures halt with AssertionFailed.",
+    "evidence": "Unit tests in src/assertions.zig prove retry-until-success, exhaustion propagation after exactly max+1 attempts, and feedback text reaching the retried prompt."
+   }
+  },
+  {
+   "name": "Suggest",
+   "status": "native",
+   "category": "Modules",
+   "dszig": [
+    "assertions.zig"
+   ],
+   "checks": "zig build test",
+   "warning": "",
+   "upstream": "predict/retry.py",
+   "improvement": {
+    "api": "dspy.Suggest(condition, msg) becomes dszig.assertions.suggestTrue(ctx, condition, msg): violations are recorded without unwinding the module.",
+    "benefit": "Same removal gap as Assert, with the documented soft semantics: retries while budget remains, then continues with the last output instead of halting.",
+    "evidence": "Unit tests in src/assertions.zig prove the violating output is returned after exactly max+1 attempts."
+   }
+  },
+  {
+   "name": "make_signature",
+   "status": "partial",
+   "category": "Signatures",
+   "dszig": [
+    "signature.zig"
+   ],
+   "checks": "comptime",
+   "warning": "Signatures can be composed only from comptime-known Zig type and field metadata. Runtime strings, dynamic field additions and Python-style mutable signature classes are unsupported.",
+   "upstream": "signatures/signature.py"
+  },
+  {
+   "name": "resolve_interpreter_factory",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "code_interpreter.zig"
+   ],
+   "checks": "code_interpreter.zig unit tests (explicit > configured > default precedence)",
+   "warning": "",
+   "upstream": "primitives/code_interpreter.py"
+  },
+  {
+   "name": "Tool.from_mcp_tool",
+   "status": "native",
+   "category": "Tools",
+   "dszig": [
+    "mcp.zig"
+   ],
+   "checks": "mcp_oracle.py",
+   "warning": "",
+   "upstream": "utils/mcp.py",
+   "improvement": {
+    "api": "dspy.Tool.from_mcp_tool(session, tool) becomes a direct client call: connect with dszig.mcp.Client.connectStdio or connectHttp (no external SDK), then convertInputSchema gives the same argument metadata; DSPy instead requires the external mcp Python package and an async session object.",
+    "benefit": "Zero external dependencies for the full MCP client: DSZig implements the JSON-RPC 2.0 transport natively over both stdio and streamable HTTP, while DSPy implements no transport at all and cannot use MCP tools without installing the mcp SDK. Conversion output is oracle-proven identical against the reference python client on a live server.",
+    "evidence": "tools/dspy_reference/mcp_oracle.py runs the zig client over stdio and streamable HTTP against a live python mcp-sdk server and requires byte-identical canonical output to the reference python client, with a negative control in the cross-check."
+   }
+  },
+  {
+   "name": "settings",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "predict.zig"
+   ],
+   "checks": "explicit Context",
+   "warning": "There is no global settings singleton. Native code must pass explicit Context state; code that reads or mutates dspy.settings globally, or relies on thread-local overrides, must be ported.",
+   "upstream": null
+  },
+  {
+   "name": "streamify",
+   "status": "partial",
+   "category": "Utils",
+   "dszig": [
+    "predict_stream.zig",
+    "async_stream.zig",
+    "asyncify.zig",
+    "openai_stream.zig",
+    "chat_stream_listener.zig",
+    "json_stream_listener.zig",
+    "xml_stream_listener.zig",
+    "stream_status.zig"
+   ],
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries, predictor/field metadata and is_last_chunk; mutated-metadata negative control), streaming_response_oracle.py raw async-path SSE evidence, native unit tests in predict_stream.zig/async_stream.zig/asyncify.zig",
+   "warning": "Statically reflected module graphs stream typed field fragments, status messages and a final prediction through native sync/async APIs, oracle-proven through actual nested-module DSPy streamify execution. This is not a Python async-generator object. Arbitrary custom non-LM Python objects are not passed through the stream; use the typed native event union or extend it explicitly.",
+   "upstream": "streaming/streamify.py",
+   "improvement": {
+    "api": "Use static listeners plus `callStream` for synchronous routing or `AsyncProgram` for pull-based native concurrency; events are typed and caller-acknowledged rather than arbitrary Python objects on an async generator.",
+    "benefit": "Streaming has bounded backpressure, typed final results and explicit cancellation joins without hiding producer threads or queue growth. Zig `std.Io` concurrency is the native execution mechanism rather than Python thread/coroutine bridging.",
+    "evidence": "streamify_oracle.py exact nested-module events, streaming_response_oracle.py raw async SSE bytes, and async_stream.zig/asyncify.zig cancellation, overlap and capacity tests"
+   }
+  },
+  {
+   "name": "streaming.StatusMessage",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "stream_status.zig"
+   ],
+   "checks": "stream_status_oracle.py (default/custom provider emission, event payload propagation, finish/Completed suppression, tool/module/LM event coverage; mutated-message negative control); native unit tests in stream_status.zig",
+   "warning": "Status messages use borrowed prefix/text/suffix segments and an explicit writer rather than a mutable Python dataclass with one owned string; concatenated output is oracle-identical.",
+   "upstream": "streaming/messages.py",
+   "improvement": {
+    "api": "Read the three borrowed segments or write them to an explicit writer instead of mutating a Python dataclass string.",
+    "benefit": "Tool names and fixed message text are concatenated at emission without a hidden allocation or copy, while preserving the exact DSPy message bytes.",
+    "evidence": "stream_status_oracle.py exact default/custom message comparison and bounded stream_status.zig unit tests"
+   }
+  },
+  {
+   "name": "streaming.StatusMessageProvider",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "stream_status.zig",
+    "async_stream.zig"
+   ],
+   "checks": "stream_status_oracle.py (default provider and custom hook across tool/module/LM start/end events, including event payload propagation and failure/tool-output suppression; mutated-message negative control); native unit tests in stream_status.zig/async_stream.zig",
+   "warning": "Customization is an explicit native event hook rather than Python subclass methods. The hook sees a typed event union and returns optional borrowed message segments; dynamic monkey-patching and class identity are absent.",
+   "upstream": "streaming/messages.py"
+  },
+  {
+   "name": "streaming.StreamListener",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "predict_stream.zig",
+    "chat_stream_listener.zig",
+    "json_stream_listener.zig",
+    "xml_stream_listener.zig"
+   ],
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 cases across Chat/JSON/XML listeners with exact emitted chunk boundaries, predictor/field metadata and is_last_chunk; mutated-metadata negative control), native unit tests in predict_stream.zig and stream listeners",
+   "warning": "Listeners are static native configurations with caller-provisioned disjoint buffers rather than Python objects with hidden mutable buffering. All DSPy-supported Chat/JSON/XML adapters are covered; unsupported fields and buffer exhaustion are explicit native errors.",
+   "upstream": "streaming/streaming_listener.py"
+  },
+  {
+   "name": "streaming.StreamResponse",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "predict_stream.zig",
+    "async_stream.zig"
+   ],
+   "checks": "streamify_oracle.py exact chunk text, predictor/field metadata and final-boundary comparison across Chat/JSON/XML plus native routed-fragment tests in predict_stream.zig/async_stream.zig",
+   "warning": "Stream responses are immutable native fragment/event values carrying predictor name, field name, chunk text and final-chunk state rather than a mutable Python dataclass; object identity and mutation are absent.",
+   "upstream": "streaming/messages.py"
+  },
+  {
+   "name": "streaming.apply_sync_streaming",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "async_stream.zig",
+    "predict_stream.zig"
+   ],
+   "checks": "streamify_oracle.py (7 DSPy 3.5.0 listener cases through the synchronous native path), streaming_response_oracle.py (AsyncProgram pull iteration end-to-end), native async_stream.zig cancellation/error-join tests",
+   "warning": "There is no Python generator object to convert. `dszig.applySyncStreaming(Program)` constructs the native stream type whose `.next()` is the synchronous blocking pull iterator over native concurrent production; each event is acknowledged before the producer may reuse its storage.",
+   "upstream": "streaming/streamify.py",
+   "improvement": {
+    "api": "Consume `dszig.applySyncStreaming(Program)` with blocking `.next()` calls instead of wrapping an async generator; use `.cancel()` to stop and join early.",
+    "benefit": "Backpressure is bounded to caller-visible events rather than an unbounded Python queue and daemon thread. Cancellation joins the producer before storage is reused.",
+    "evidence": "streamify_oracle.py exact sync-stream events, streaming_response_oracle.py end-to-end SSE bytes, and async_stream.zig error/cancellation join tests"
+   }
+  },
+  {
+   "name": "streaming.streaming_response",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "streaming_response.zig",
+    "async_stream.zig",
+    "openai_stream.zig",
+    "predict.zig"
+   ],
+   "checks": "streaming_response_oracle.py (3 DSPy 3.5.0 raw-stream cases covering text, Unicode escaping, thinking, citation, tool-call, image and audio chunks; exact SSE bytes modulo process-specific predictor ids; corrupted-byte negative control), exact-byte unit test in streaming_response.zig",
+   "warning": "The typed serializer accepts raw canonical chunks and final typed Predictions. Routed StreamResponse/status events fail explicitly, matching DSPy's unknown-chunk rejection rather than inventing a wire shape. Python `predict_id` object ids and Zig predictor addresses are both process-specific and are not stable API values.",
+   "upstream": "streaming/streamify.py",
+   "improvement": {
+    "api": "Use `streaming_response.Serializer(Program, max_tools, max_tool_index_bytes, max_response_id_bytes, max_model_bytes)` and write events into a caller-provided writer; capacity is comptime-visible instead of depending on hidden dynamic dictionaries.",
+    "benefit": "SSE emission is bounded and allocation-explicit while preserving DSPy's exact nested EngineChunk JSON string format, Python-style ASCII escaping, compact prediction JSON and `[DONE]` terminator.",
+    "evidence": "streaming_response_oracle.py cross-runtime SSE comparison with negative control plus streaming_response.zig exact-byte unit test"
+   }
+  },
+  {
+   "name": "syncify",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "asyncify.zig"
+   ],
+   "checks": "native unit tests in asyncify.zig (`syncify` drives the concurrent invocation to completion and returns the same typed result; overlap/capacity tests prove the underlying execution)",
+   "warning": "Zig programs are not async-colored and there is no Python `forward`/`aforward` monkey-patching. `dszig.syncify` is a synchronous façade over an explicit concurrent Zig invocation; programs that are already synchronous do not need conversion.",
+   "upstream": "utils/syncify.py",
+   "improvement": {
+    "api": "Call `dszig.syncify(io, program, context, input)` when a synchronous caller must wait for native concurrent execution; no wrapper object or in-place method mutation is needed.",
+    "benefit": "The conversion is typechecked at compile time and cannot diverge into separate Python `forward`/`aforward` implementations. Resource lifetimes stay explicit.",
+    "evidence": "asyncify.zig syncify typed-result test plus overlap and capacity tests for the underlying native execution"
+   }
+  },
+  {
+   "name": "track_usage",
+   "status": "native",
+   "category": "Utils",
+   "dszig": [
+    "usage_tracker.zig",
+    "lm_usage.zig"
+   ],
+   "checks": "usage_tracker_oracle.py (multi-model merge, exact numeric type/value equality, bool exclusion, nested dict merge, nested Scope rollup + post-exit isolation), src/usage_tracker.zig unit tests",
+   "warning": "Explicit `usage_tracker.Scope` with bounded `Limits` and caller-owned storage instead of Python thread-local context managers; shared mutable input graphs still require external synchronization.",
+   "upstream": null
+  }
+ ]
+}

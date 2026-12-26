@@ -56,6 +56,8 @@
 
 const Workspace = @import("workspace.zig").Workspace;
 const std = @import("std");
+const callback = @import("callback.zig");
+const stream_status = @import("stream_status.zig");
 const lm = @import("lm.zig");
 const value = @import("value.zig");
 const pyjson = @import("pyjson.zig");
@@ -115,6 +117,9 @@ pub const Options = struct {
     /// boxed number per two response bytes (the densest JSON array); for
     /// custom backends, custom_scratch_bytes.
     scratch_bytes_max: ?usize = null,
+    /// DSPy 3.5.1 `Embedder(callbacks=...)`: instance callbacks receive
+    /// `embedding` start/end events around every `embed`/`embedOne` call.
+    callbacks: []const callback.Callback = &.{},
 };
 
 pub const EnvironmentEntry = struct { name: []const u8, value: []const u8 };
@@ -228,6 +233,24 @@ pub const Embedder = struct {
     }
 
     pub fn embed(self: *Embedder, arena: Allocator, inputs: []const []const u8, options: CallOptions) anyerror!Matrix {
+        // DSPy reports the raw call arguments, not the resolved merge.
+        const started = callback.start(&.{}, self.options.callbacks, null, .{ .embedding = .{
+            .instance = stream_status.View.borrow(Embedder, self),
+            .inputs = stream_status.View.borrow(@TypeOf(inputs), &inputs),
+            .batch_size = options.batch_size orelse 0,
+            .caching = options.caching orelse self.options.caching,
+            .kwargs = &options.kwargs,
+        } }) orelse return self.embedInner(arena, inputs, options);
+        const result = self.embedInner(arena, inputs, options);
+        if (result) |*matrix| {
+            started.end(.{ .embedding = .{ .output = stream_status.View.borrow(Matrix, matrix) } });
+        } else |failure| {
+            started.end(.{ .embedding = .{ .failure = failure } });
+        }
+        return result;
+    }
+
+    fn embedInner(self: *Embedder, arena: Allocator, inputs: []const []const u8, options: CallOptions) anyerror!Matrix {
         // The native Matrix contract makes the Python empty (0,) array explicit.
         if (inputs.len == 0) return empty_matrix;
         var memory = self.workspace.open();
@@ -1238,6 +1261,75 @@ test "Embedder cache owns results and retains current-call hits through LRU evic
     try testing.expectEqual(@as(usize, 2), state.calls);
     try testing.expectEqual(@as(usize, 1), model.entries.count());
     try testing.expectEqualSlices(f32, &.{ 1, 16_777_216, 3, 16_777_216 }, output.values);
+}
+
+test "Embedder fires embedding start and end callbacks on success and failure" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const Log = struct {
+        events: [8]enum { none, start, end_ok, end_fail } = @splat(.none),
+        len: usize = 0,
+        inputs_len: usize = 0,
+        batch_size: isize = 0,
+        rows: usize = 0,
+        fn record(self: *@This(), event: *const callback.Event) void {
+            switch (event.phase) {
+                .start => |begin| switch (begin) {
+                    .embedding => |payload| {
+                        self.events[self.len] = .start;
+                        const texts = payload.inputs.as([]const []const u8).?;
+                        self.inputs_len = texts.len;
+                        self.batch_size = payload.batch_size;
+                    },
+                    else => return,
+                },
+                .end => |finish| switch (finish) {
+                    .embedding => |outcome| switch (outcome) {
+                        .output => |view| {
+                            self.events[self.len] = .end_ok;
+                            self.rows = view.as(Matrix).?.rows;
+                        },
+                        .failure => self.events[self.len] = .end_fail,
+                    },
+                    else => return,
+                },
+            }
+            self.len += 1;
+        }
+        fn onEvent(context: *anyopaque, event: *const callback.Event) void {
+            record(@ptrCast(@alignCast(context)), event);
+        }
+    };
+    var log: Log = .{};
+    const callbacks = [_]callback.Callback{.{ .context = &log, .on_event = Log.onEvent }};
+    var state: TestCustom = .{};
+    var model = try Embedder.initCustom(testing.allocator, .{ .context = &state, .embed = TestCustom.run }, .{
+        .batch_size = 7,
+        .callbacks = &callbacks,
+    });
+    defer model.deinit();
+    const result = try model.embed(arena, &.{ "a", "bb" }, .{});
+    try testing.expectEqual(@as(usize, 2), result.rows);
+    try testing.expectEqual(@as(usize, 2), log.len);
+    try testing.expectEqual(.start, log.events[0]);
+    try testing.expectEqual(.end_ok, log.events[1]);
+    try testing.expectEqual(@as(usize, 2), log.inputs_len);
+    try testing.expectEqual(@as(isize, 0), log.batch_size);
+    try testing.expectEqual(@as(usize, 2), log.rows);
+
+    // Failure path: a failing backend must produce exactly one end_fail.
+    log.len = 0;
+    log.events = @splat(.none);
+    var failing_state: TestCustom = .{ .fail_second_once = true };
+    var failing = try Embedder.initCustom(testing.allocator, .{ .context = &failing_state, .embed = TestCustom.run }, .{
+        .callbacks = &callbacks,
+    });
+    defer failing.deinit();
+    try testing.expectError(error.LaterBatchFailed, failing.embed(arena, &.{"second"}, .{}));
+    try testing.expectEqual(@as(usize, 2), log.len);
+    try testing.expectEqual(.start, log.events[0]);
+    try testing.expectEqual(.end_fail, log.events[1]);
 }
 
 test "Embedder callback top-level kwargs mutations do not poison another batch" {

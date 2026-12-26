@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Generates DSPy 3.5.0 golden fixtures and checks DSZig artifacts load in DSPy."
 requires-python = "==3.11.17"
 dependencies = [
-    "dspy[numpy,optuna]==3.5.0",
+    "dspy[numpy,optuna]==3.5.1",
     "openinference-instrumentation-dspy==0.1.59",
     "opentelemetry-proto==1.46.1",
     "opentelemetry-sdk==1.46.1",

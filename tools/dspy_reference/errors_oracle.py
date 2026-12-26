@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 error taxonomy, retryability, and provider
+"""Differential oracle for DSPy 3.5.1 error taxonomy, retryability, and provider
 HTTP error classification against DSZig (`src/errors.zig`)."""
 
 import json
@@ -432,7 +432,7 @@ def main():
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
         print(
-            f"ok: DSPy 3.5.0 error taxonomy oracle matched "
+            f"ok: DSPy 3.5.1 error taxonomy oracle matched "
             f"({len(data['taxonomy'])} classes, {len(data['status_cases'])} HTTP statuses, "
             f"{len(data['provider_cases'])} provider envelopes, "
             f"{len(data['retry_after_cases']) + len(data['retry_after_ms_cases'])} retry hints)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 streaming status-message behavior."""
+"""Differential oracle for DSPy 3.5.1 streaming status-message behavior."""
 import asyncio
 import json
 import pathlib
@@ -11,8 +11,8 @@ import dspy
 from dspy.dsp.utils.settings import settings
 from dspy.streaming.messages import StatusMessageProvider, StatusStreamingCallback
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 
 class Queue:
@@ -118,7 +118,7 @@ def main():
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 stream status oracle matched ({len(cases)} cases, {len(EVENTS)} events each)")
+        print(f"ok: DSPy 3.5.1 stream status oracle matched ({len(cases)} cases, {len(EVENTS)} events each)")
     finally:
         path.unlink(missing_ok=True)
 
