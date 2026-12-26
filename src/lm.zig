@@ -2,7 +2,7 @@
 //! `LM`, so a scripted mock, a keyword mock, or an OpenAI-compatible HTTP
 //! endpoint can be swapped without touching program code.
 //!
-//! Upstream (DSPy 3.5.0): dspy/clients/base_lm.py, dspy/clients/lm.py, dspy/utils/exceptions.py
+//! Upstream (DSPy 3.5.1): dspy/clients/base_lm.py, dspy/clients/lm.py, dspy/utils/exceptions.py
 
 const Workspace = @import("workspace.zig").Workspace;
 const std = @import("std");
@@ -2279,7 +2279,7 @@ pub const OpenAI = struct {
         return asciiDigitSlice(rest[1..5]) and asciiDigitSlice(rest[6..8]) and asciiDigitSlice(rest[9..11]);
     }
 
-    /// DSPy 3.5.0 `_is_openai_reasoning_model`: the final model path segment,
+    /// DSPy 3.5.1 `_is_openai_reasoning_model`: the final model path segment,
     /// ASCII case-insensitively. `gpt-5*-chat` is the documented exception.
     pub fn isOpenAIReasoningModel(model: []const u8) bool {
         const family = if (std.mem.lastIndexOfScalar(u8, model, '/')) |slash| model[slash + 1 ..] else model;
@@ -2317,7 +2317,7 @@ pub const OpenAI = struct {
         if (!isOpenAIReasoningModel(model)) return false;
         if (config.temperature) |temperature| {
             // Python's truthiness guard means an explicit 0.0 bypasses this
-            // validation exactly as it does in DSPy 3.5.0.
+            // validation exactly as it does in DSPy 3.5.1.
             if (temperature != 0 and temperature != 1.0) return true;
         }
         const invalid_limit = switch (config.max_tokens) {

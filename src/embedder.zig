@@ -52,7 +52,7 @@
 //! options fail explicitly. Cache hashes are native, not DSPy's Python
 //! disk-cache serialization.
 //!
-//! Upstream (DSPy 3.5.0): dspy/clients/embedding.py
+//! Upstream (DSPy 3.5.1): dspy/clients/embedding.py
 
 const Workspace = @import("workspace.zig").Workspace;
 const std = @import("std");

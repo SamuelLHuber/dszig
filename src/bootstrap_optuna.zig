@@ -1,4 +1,4 @@
-//! DSPy 3.5.0 BootstrapFewShotWithOptuna, with Optuna 4.5.0's default
+//! DSPy 3.5.1 BootstrapFewShotWithOptuna, with Optuna 4.5.0's default
 //! independent integer TPE (not categorical/multivariate search).
 //!
 //! `compile` requires explicit I/O. A null seed obtains real entropy lazily;
@@ -14,14 +14,14 @@
 //! every returned trial/program/demo and parameter name lives in it. Temporary
 //! bootstrap, history and TPE workspaces use `gpa` and never escape compile.
 //!
-//! Source: dspy/teleprompt/teleprompt_optuna.py, DSPy 3.5.0. The source's
+//! Source: dspy/teleprompt/teleprompt_optuna.py, DSPy 3.5.1. The source's
 //! constructor max_bootstrapped_demos is informational: compile's REQUIRED
 //! max_demos alone configures the one bootstrap pass. Every candidate then
 //! selects precisely ONE demo per predictor, regardless of that constructor
 //! value. Failed evaluation exceptions abort the study; NaN objectives instead
 //! mark trials failed and let optimization continue.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/teleprompt_optuna.py
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/teleprompt_optuna.py
 
 // DSPy-derived portions: MIT License.
 // Copyright (c) 2023 Stanford Future Data Systems

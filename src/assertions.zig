@@ -22,7 +22,7 @@
 //! preparation hook Refine uses for advice. The observable behavior — retry
 //! with feedback, bounded attempts, hard/soft exhaustion — is the same.
 //!
-//! Upstream (DSPy 3.5.0): feature removed; see dspy/predict/retry.py.
+//! Upstream (DSPy 3.5.1): feature removed; see dspy/predict/retry.py.
 
 const std = @import("std");
 const predict = @import("predict.zig");

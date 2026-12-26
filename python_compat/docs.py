@@ -1,4 +1,4 @@
-"""Run the DSPy 3.5.0 API examples with deterministic inputs and model replies."""
+"""Run the DSPy 3.5.1 API examples with deterministic inputs and model replies."""
 import hashlib
 import json
 from pathlib import Path

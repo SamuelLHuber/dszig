@@ -2,7 +2,7 @@
 //! draws from: `SeedSequence` seeding of PCG64 (XSL-RR), `random()` and
 //! `poisson(lam)`, plus `np.percentile` with linear interpolation.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/simba.py, NumPy 2.4 numpy/random (PCG64, SeedSequence, Generator)
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/simba.py, NumPy 2.4 numpy/random (PCG64, SeedSequence, Generator)
 
 const std = @import("std");
 const assert = std.debug.assert;

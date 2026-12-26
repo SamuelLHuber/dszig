@@ -2,7 +2,7 @@
 //! program with `otel.Exporter` registered as a DSPy callback and writes the
 //! exported OTLP `ExportTraceServiceRequest` bodies to the given file. The
 //! oracle decodes them with opentelemetry-proto and compares the span tree
-//! with what OpenInference's `DSPyInstrumentor` emits for DSPy 3.5.0.
+//! with what OpenInference's `DSPyInstrumentor` emits for DSPy 3.5.1.
 const std = @import("std");
 const dszig = @import("dszig");
 

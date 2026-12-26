@@ -2,7 +2,7 @@
 //! HTTP/TLS, inactivity timeouts, response bounds and redirects stay in http.zig.
 //! Cache keys are native identities, not Python diskcache-compatible hashes.
 //!
-//! Upstream (DSPy 3.5.0): dspy/dsp/colbertv2.py
+//! Upstream (DSPy 3.5.1): dspy/dsp/colbertv2.py
 const assert = std.debug.assert;
 const Workspace = @import("workspace.zig").Workspace;
 const std = @import("std");

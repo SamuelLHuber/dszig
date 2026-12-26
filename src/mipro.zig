@@ -1,4 +1,4 @@
-//! `dspy.MIPROv2` (DSPy 3.5.0): bootstrap few-shot candidate sets, propose
+//! `dspy.MIPROv2` (DSPy 3.5.1): bootstrap few-shot candidate sets, propose
 //! instructions grounded in a dataset summary, the predictor's demos and a
 //! random prompting tip, then search instruction × demo-set combinations with
 //! Optuna's TPE sampler (src/tpe.zig), on minibatches with periodic full
@@ -10,7 +10,7 @@
 //! without it, like `program_aware_proposer=False`, when none is given.
 //! Not supported: Python object deepcopy and LM call counters.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/mipro_optimizer_v2.py
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/mipro_optimizer_v2.py
 
 const std = @import("std");
 const assert = std.debug.assert;

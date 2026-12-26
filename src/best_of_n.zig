@@ -23,7 +23,7 @@
 //! integers/floats; other Python `__add__` behavior is not modeled and
 //! unsupported IDs return `error.UnsupportedRolloutId`.
 //!
-//! Upstream (DSPy 3.5.0): dspy/predict/best_of_n.py
+//! Upstream (DSPy 3.5.1): dspy/predict/best_of_n.py
 
 const std = @import("std");
 const lm_mod = @import("lm.zig");

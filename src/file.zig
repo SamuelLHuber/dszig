@@ -2,7 +2,7 @@
 //! Constructors validate model fields, not media: malformed inline data is
 //! deliberately rejected only by format/serialize, just as it is upstream.
 //!
-//! Upstream (DSPy 3.5.0): dspy/adapters/types/file.py
+//! Upstream (DSPy 3.5.1): dspy/adapters/types/file.py
 const std = @import("std");
 const pyjson = @import("pyjson.zig");
 const unicode = @import("unicode.zig");

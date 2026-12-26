@@ -2,7 +2,7 @@
 //! and train/test splitting with HF-datasets/pandas type inference and CPython
 //! `random` semantics.
 //!
-//! Upstream (DSPy 3.5.0): dspy/datasets/dataloader.py. `from_huggingface`,
+//! Upstream (DSPy 3.5.1): dspy/datasets/dataloader.py. `from_huggingface`,
 //! `from_pandas` and `from_parquet` require the external Python data ecosystem
 //! and are out of scope; `from_rm` depends on a live retrieval module. The
 //! reference reads the process-global `random` module; here the caller passes

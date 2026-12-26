@@ -1,10 +1,10 @@
-//! Native DSPy 3.5.0 error taxonomy, hierarchy predicates, retry classification,
+//! Native DSPy 3.5.1 error taxonomy, hierarchy predicates, retry classification,
 //! and provider HTTP error classifiers (ported from `dspy/utils/exceptions.py`,
 //! `dspy/clients/errors.py`, and vendored `lm15` error mapping).
 //!
 //! Zig uses flat error sets rather than Python exception object hierarchies.
 //! Each DSPy exception class maps to a distinct Zig error value, composed into
-//! error sets that mirror DSPy 3.5.0's class hierarchy, paired with `Kind` for
+//! error sets that mirror DSPy 3.5.1's class hierarchy, paired with `Kind` for
 //! exhaustive switching, `defaultCode()`, and hierarchy queries.
 const std = @import("std");
 const assert = std.debug.assert;
@@ -81,7 +81,7 @@ pub const Kind = enum {
     code_interpreter,
     code_execution,
 
-    /// Matches `default_code` on each class in DSPy 3.5.0 `utils/exceptions.py`.
+    /// Matches `default_code` on each class in DSPy 3.5.1 `utils/exceptions.py`.
     pub fn defaultCode(self: Kind) ?[]const u8 {
         return switch (self) {
             .dspy_error, .code_interpreter, .code_execution => null,
@@ -107,7 +107,7 @@ pub const Kind = enum {
         };
     }
 
-    /// Matches `_RETRYABLE_LM_ERRORS` in DSPy 3.5.0 `utils/exceptions.py`:
+    /// Matches `_RETRYABLE_LM_ERRORS` in DSPy 3.5.1 `utils/exceptions.py`:
     /// `(LMRateLimitError, LMTimeoutError, LMServerError, LMTransportError, LMLockTimeoutError)`.
     pub fn isRetryable(self: Kind) bool {
         return switch (self) {
@@ -215,7 +215,7 @@ pub const Kind = enum {
 };
 
 /// Native equivalent of `dspy.is_retryable_lm_error(error)`.
-/// Matches DSPy 3.5.0: retryable iff the error is one of `LMRateLimit`,
+/// Matches DSPy 3.5.1: retryable iff the error is one of `LMRateLimit`,
 /// `LMTimeout`, `LMServer`, `LMTransport`, `LMLockTimeout` (or an explicit
 /// custom-engine `RetryableLMFailure`).
 pub fn isRetryableLmError(err: anyerror) bool {
@@ -989,7 +989,7 @@ fn getCodeString(scratch: Allocator, obj: Value, key: []const u8) Allocator.Erro
     };
 }
 
-test "error taxonomy hierarchy, default codes, and retryability match DSPy 3.5.0" {
+test "error taxonomy hierarchy, default codes, and retryability match DSPy 3.5.1" {
     const testing = std.testing;
 
     // Retryable set: exactly LMRateLimit, LMTimeout, LMServer, LMTransport, LMLockTimeout
@@ -1040,7 +1040,7 @@ test "error taxonomy hierarchy, default codes, and retryability match DSPy 3.5.0
     try testing.expectEqual(@as(?[]const u8, null), Kind.dspy_error.defaultCode());
 }
 
-test "HTTP and provider error classification matches DSPy 3.5.0" {
+test "HTTP and provider error classification matches DSPy 3.5.1" {
     const testing = std.testing;
     try testing.expectEqual(Kind.auth, mapHttpStatus(401));
     try testing.expectEqual(Kind.auth, mapHttpStatus(403));

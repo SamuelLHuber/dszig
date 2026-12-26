@@ -2,7 +2,7 @@
 //! CompleteAndGrounded metrics. The judges are ordinary ChainOfThought
 //! modules, so their prompts and parsing reuse the proven adapter path.
 //!
-//! Upstream (DSPy 3.5.0): dspy/evaluate/auto_evaluation.py
+//! Upstream (DSPy 3.5.1): dspy/evaluate/auto_evaluation.py
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;

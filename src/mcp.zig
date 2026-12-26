@@ -1,7 +1,7 @@
 //! Zero-dependency MCP (Model Context Protocol) client: JSON-RPC 2.0 over
 //! streamable HTTP and stdio, with DSPy `Tool.from_mcp_tool` conversion parity.
 //!
-//! DSPy 3.5.0 does not implement MCP transport itself; it relies on the
+//! DSPy 3.5.1 does not implement MCP transport itself; it relies on the
 //! external `mcp` Python SDK and bridges tools through
 //! `dspy.utils.mcp.convert_mcp_tool` (dspy/utils/mcp.py). DSZig implements the
 //! transport natively — an improvement over the reference, since no external

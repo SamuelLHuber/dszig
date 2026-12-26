@@ -1,4 +1,4 @@
-//! `dspy.SIMBA` (DSPy 3.5.0): stochastic introspective mini-batch ascent.
+//! `dspy.SIMBA` (DSPy 3.5.1): stochastic introspective mini-batch ascent.
 //! Each step samples trajectories of the best programs on a mini-batch at
 //! temperature 1.0 (one rollout id per candidate), buckets them per example
 //! by score spread, and builds new programs from the most variable buckets by
@@ -16,7 +16,7 @@
 //! Metrics can return either a numeric score or a score with rule-writing metadata.
 //! `np.exp` is Zig's `@exp`.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/simba.py
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/simba.py
 
 const std = @import("std");
 const assert = std.debug.assert;

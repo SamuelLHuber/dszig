@@ -1,4 +1,4 @@
-//! `dspy.Ensemble` and `dspy.majority` (DSPy 3.5.0).
+//! `dspy.Ensemble` and `dspy.majority` (DSPy 3.5.1).
 //!
 //! `Ensemble(P, n)` runs every program (or, with `size`, a `random.sample`
 //! of them drawn from `rng`, which stands in for Python's global `random`)
@@ -6,7 +6,7 @@
 //! `forwardAll` returns unreduced outputs; `EnsembleWithReducer` lets a
 //! compiled ensemble return a caller-defined result type.
 //!
-//! Upstream (DSPy 3.5.0): dspy/predict/aggregation.py, dspy/teleprompt/ensemble.py
+//! Upstream (DSPy 3.5.1): dspy/predict/aggregation.py, dspy/teleprompt/ensemble.py
 
 const std = @import("std");
 const assert = std.debug.assert;

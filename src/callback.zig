@@ -6,7 +6,7 @@
 //! inner calls. Each start is followed by exactly one end, on success and on
 //! every error path. With no active callback nothing is numbered or dispatched.
 //!
-//! Upstream (DSPy 3.5.0): dspy/utils/callback.py, dspy/utils/callback_context.py
+//! Upstream (DSPy 3.5.1): dspy/utils/callback.py, dspy/utils/callback_context.py
 
 const std = @import("std");
 const assert = std.debug.assert;
