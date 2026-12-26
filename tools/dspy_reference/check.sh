@@ -207,7 +207,7 @@ uv run --locked gen_xml.py "$tmp/fixtures"
 uv run --locked gen_callbacks.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_suite_replay.py "$tmp/fixtures" 2>/dev/null
 diff -r --exclude=live "$root/tests/fixtures" "$tmp/fixtures"
-echo "ok: DSPy 3.5.0 regenerates tests/fixtures unchanged"
+echo "ok: DSPy 3.5.1 regenerates tests/fixtures unchanged"
 uv run --locked gen_unicode.py "$tmp/src"
 zig fmt "$tmp/src/unicode_tables.zig" >/dev/null
 diff "$root/src/unicode_tables.zig" "$tmp/src/unicode_tables.zig"
@@ -215,11 +215,11 @@ echo "ok: CPython 3.11 regenerates src/unicode_tables.zig unchanged"
 uv run --locked gen_dpr_unicode.py "$tmp/src/dpr_unicode.zig"
 zig fmt "$tmp/src/dpr_unicode.zig" >/dev/null
 diff "$root/src/dpr_unicode.zig" "$tmp/src/dpr_unicode.zig"
-echo "ok: DSPy 3.5.0/regex regenerates src/dpr_unicode.zig unchanged"
+echo "ok: DSPy 3.5.1/regex regenerates src/dpr_unicode.zig unchanged"
 uv run --locked gen_program_code.py "$tmp/program_code"
 diff "$root/examples/dates_program_code.txt" "$tmp/program_code/dates_program_code.txt"
 diff "$root/examples/dates_class_source.txt" "$tmp/program_code/dates_class_source.txt"
-echo "ok: DSPy 3.5.0 regenerates examples/dates_program_code.txt and dates_class_source.txt unchanged"
+echo "ok: DSPy 3.5.1 regenerates examples/dates_program_code.txt and dates_class_source.txt unchanged"
 
 (cd "$root" && zig build bootstrap -- "$tmp/dszig_rag.json" >/dev/null)
 uv run --locked upstream_report.py
