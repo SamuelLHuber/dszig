@@ -2,7 +2,7 @@
 //!
 //! The catalogue's `fallback_generalizations` rules name Python `re` patterns.
 //! There is no general regular-expression engine here: every pattern text the
-//! bundled snapshot (LiteLLM 1.108.3) carries is ported by hand, and identify()
+//! bundled snapshot (LiteLLM 1.114.1) carries is ported by hand, and identify()
 //! recognises a pattern only by its exact text. Any other text is unknown, so
 //! the catalogue refuses it instead of guessing what it matches.
 //!
@@ -19,34 +19,61 @@ const unicode = @import("unicode.zig");
 pub const Pattern = enum(u8) {
     bedrock_claude_prefix,
     claude_bare_id,
+    jev_release,
     claude_family,
     claude_version_from_4_6,
     claude_version_4_6,
     claude_fable_or_mythos,
+    claude_fable_mythos_or_5_5,
+    claude_sonnet_from_5_5,
+    claude_major_5_plus,
     claude_version_from_4_8,
     claude_version_from_4_5,
+    claude_version_from_5_1,
     wandb_prefix,
+    minimax_prefix,
     openai_reasoning_family,
+    gemini_prefixed_3_plus_tier,
+    gemini_prefixed_4_plus,
     gemini_chat,
+    zai_glm_5_plus,
+    deepseek_v4_plus,
+    moonshot_kimi_k3_plus,
+    xiaomi_mimo_v2_plus,
+    meta_muse_spark,
 };
 
-/// Exact pattern texts, indexed by @intFromEnum(Pattern). Two of the twelve
-/// bundled rules share one text, so eleven distinct patterns remain.
+/// Exact pattern texts, indexed by @intFromEnum(Pattern).
 const sources = [_][]const u8{
     "^(?:[a-z-]+\\.)?anthropic\\.claude-",
     "^claude-[a-z]+-\\d+(?:[-.]\\d+)?(?:-\\d{8})?$",
+    "^jev-(?:latest|preview|1\\.13\\.0|1\\.14\\.0)$",
     "claude-[a-z]+-\\d+(?:[-.]\\d+)?(?:-\\d{8})?",
     "claude-[a-z]+-(?:4[-._](?:[6-9]|[1-9]\\d)(?!\\d)|[5-9](?!\\d)(?:[-._]\\d{1,2}(?!\\d))?)",
     "claude-[a-z]+-4[-._]6(?!\\d)",
     "claude-(?:fable|mythos)-",
+    "claude-(?:fable|mythos)-|claude-(?:opus|sonnet)-(?:5[-._](?:[5-9]|[1-9]\\d)|[6-9])(?!\\d)",
+    "claude-sonnet-(?:5[-._](?:[5-9]|[1-9]\\d)|[6-9])(?!\\d)",
+    "claude-[a-z]+-[5-9](?!\\d)",
     "claude-[a-z]+-(?:4[-._](?:[89]|[1-9]\\d)(?!\\d)|[5-9](?!\\d)(?:[-._]\\d{1,2}(?!\\d))?)",
     "claude-[a-z]+-(?:4[-._](?:[5-9]|[1-9]\\d)(?!\\d)|[5-9](?!\\d)(?:[-._]\\d{1,2}(?!\\d))?)",
+    "claude-[a-z]+-(?:5[-._](?:[1-9]|[1-9]\\d)(?!\\d)|[6-9](?!\\d)(?:[-._]\\d{1,2}(?!\\d))?)",
     "^wandb/",
+    "^minimax/",
     "^(?!.*search-api)(?:[a-z0-9_.-]+/)*(?:ft:)?(?:o[1-9]\\d*(?![a-z0-9])|gpt-[5-9](?:\\.\\d+)?" ++
         "(?![0-9.])|(?:gpt-\\d+(?:\\.\\d+)?(?:-[a-z0-9]+)*-)?(?:codex|deep-research|chat-latest)" ++
         "(?![a-z0-9]))",
+    "^gemini/gemini-(?!.*(?:-tts|-image|-live|-audio|-embedding|-computer-use|-robotics|-transcribe" ++
+        "|-translate))(?:[3-9]|[1-9][0-9]+)(?:\\.\\d+)?-(?:pro|flash|argon)(?:-|$)",
+    "^gemini/gemini-(?!.*(?:-tts|-image|-live|-audio|-embedding|-computer-use|-robotics|-transcribe" ++
+        "|-translate))(?:[4-9]|[1-9][0-9]+)(?:[.-]|$)",
     "gemini-(?!.*(?:-tts|-image|-live|-audio|-embedding|-computer-use|-robotics|-transcribe" ++
         "|-translate))(?:2[.-][5-9]|[3-9](?:[.-]\\d{1,2})?)-(?:pro|flash)(?:-lite)?(?![a-z])",
+    "(?:^|/)z-ai/glm-[5-9]",
+    "(?:^|/)deepseek/deepseek-v[4-9]",
+    "(?:^|/)moonshotai/kimi-k[3-9]",
+    "(?:^|/)xiaomi/mimo-v[2-9]",
+    "(?:^|/)meta/muse-spark",
 };
 
 comptime {
@@ -71,16 +98,32 @@ pub fn search(pattern: Pattern, model: []const u8) bool {
     return switch (pattern) {
         .bedrock_claude_prefix => bedrockClaudePrefix(model),
         .claude_bare_id => claudeBareId(model),
+        .jev_release => jevRelease(model),
         .claude_family => claudeFamily(model),
-        .claude_version_from_4_6 => claudeVersion(model, '6'),
+        .claude_version_from_4_6 => claudeVersion(model, '4', '6'),
         .claude_version_4_6 => claudeVersionExact(model),
         .claude_fable_or_mythos => std.mem.indexOf(u8, model, "claude-fable-") != null or
             std.mem.indexOf(u8, model, "claude-mythos-") != null,
-        .claude_version_from_4_8 => claudeVersion(model, '8'),
-        .claude_version_from_4_5 => claudeVersion(model, '5'),
+        .claude_fable_mythos_or_5_5 => std.mem.indexOf(u8, model, "claude-fable-") != null or
+            std.mem.indexOf(u8, model, "claude-mythos-") != null or
+            claudeNamedFrom55(model, "claude-opus-") or
+            claudeNamedFrom55(model, "claude-sonnet-"),
+        .claude_sonnet_from_5_5 => claudeNamedFrom55(model, "claude-sonnet-"),
+        .claude_major_5_plus => claudeMajor5Plus(model),
+        .claude_version_from_4_8 => claudeVersion(model, '4', '8'),
+        .claude_version_from_4_5 => claudeVersion(model, '4', '5'),
+        .claude_version_from_5_1 => claudeVersion(model, '5', '1'),
         .wandb_prefix => std.mem.startsWith(u8, model, "wandb/"),
+        .minimax_prefix => std.mem.startsWith(u8, model, "minimax/"),
         .openai_reasoning_family => openaiReasoningFamily(model),
+        .gemini_prefixed_3_plus_tier => geminiPrefixed3PlusTier(model),
+        .gemini_prefixed_4_plus => geminiPrefixed4Plus(model),
         .gemini_chat => geminiChat(model),
+        .zai_glm_5_plus => segmentPrefixRange(model, "z-ai/glm-", '5', '9'),
+        .deepseek_v4_plus => segmentPrefixRange(model, "deepseek/deepseek-v", '4', '9'),
+        .moonshot_kimi_k3_plus => segmentPrefixRange(model, "moonshotai/kimi-k", '3', '9'),
+        .xiaomi_mimo_v2_plus => segmentPrefixRange(model, "xiaomi/mimo-v", '2', '9'),
+        .meta_muse_spark => segmentPrefix(model, "meta/muse-spark"),
     };
 }
 
@@ -210,14 +253,15 @@ fn claudeFamily(model: []const u8) bool {
     return false;
 }
 
-/// `claude-[a-z]+-(?:4[-._](?:[M-9]|[1-9]\d)(?!\d)|[5-9](?!\d)(?:…)?)` where
-/// `minor_min` is M. The group after a bare major is optional and cannot fail.
-fn claudeVersion(model: []const u8, comptime minor_min: u8) bool {
+/// `claude-[a-z]+-(?:M[-._](?:[m-9]|[1-9]\d)(?!\d)|[M+1-9](?!\d)(?:…)?)`.
+/// The group after a bare major is optional and cannot fail.
+fn claudeVersion(model: []const u8, comptime major_min: u8, comptime minor_min: u8) bool {
+    comptime assert(major_min >= '1' and major_min <= '8');
     comptime assert(minor_min >= '1' and minor_min <= '9');
     var from: usize = 0;
     while (std.mem.indexOfPos(u8, model, from, "claude-")) |start| : (from = start + 1) {
         const major = claudeFamilyEnd(model, start) orelse continue;
-        if (byteAt(model, major) == '4') {
+        if (byteAt(model, major) == major_min) {
             if (isOneOf(byteAt(model, major + 1), "-._")) {
                 const minor = major + 2;
                 if (inRange(byteAt(model, minor), minor_min, '9')) {
@@ -231,8 +275,124 @@ fn claudeVersion(model: []const u8, comptime minor_min: u8) bool {
                 }
             }
         }
-        if (inRange(byteAt(model, major), '5', '9')) {
+        if (inRange(byteAt(model, major), major_min + 1, '9')) {
             if (digitBytes(model, major + 1) == 0) return true;
+        }
+    }
+    return false;
+}
+
+/// `^jev-(?:latest|preview|1\.13\.0|1\.14\.0)$`.
+fn jevRelease(model: []const u8) bool {
+    for ([_][]const u8{ "jev-latest", "jev-preview", "jev-1.13.0", "jev-1.14.0" }) |name| {
+        if (std.mem.startsWith(u8, model, name) and atEnd(model, name.len)) return true;
+    }
+    return false;
+}
+
+/// `<prefix>(?:5[-._](?:[5-9]|[1-9]\d)|[6-9])(?!\d)`.
+fn claudeNamedFrom55(model: []const u8, comptime prefix: []const u8) bool {
+    var from: usize = 0;
+    while (std.mem.indexOfPos(u8, model, from, prefix)) |start| : (from = start + 1) {
+        const major = start + prefix.len;
+        if (byteAt(model, major) == '5' and isOneOf(byteAt(model, major + 1), "-._")) {
+            const minor = major + 2;
+            if (inRange(byteAt(model, minor), '5', '9') and digitBytes(model, minor + 1) == 0) return true;
+            if (inRange(byteAt(model, minor), '1', '9')) {
+                const second = digitBytes(model, minor + 1);
+                if (second != 0 and digitBytes(model, minor + 1 + second) == 0) return true;
+            }
+        }
+        if (inRange(byteAt(model, major), '6', '9') and digitBytes(model, major + 1) == 0) return true;
+    }
+    return false;
+}
+
+/// `claude-[a-z]+-[5-9](?!\d)`.
+fn claudeMajor5Plus(model: []const u8) bool {
+    var from: usize = 0;
+    while (std.mem.indexOfPos(u8, model, from, "claude-")) |start| : (from = start + 1) {
+        const major = claudeFamilyEnd(model, start) orelse continue;
+        if (inRange(byteAt(model, major), '5', '9') and digitBytes(model, major + 1) == 0) return true;
+    }
+    return false;
+}
+
+const gemini_excluded = [_][]const u8{
+    "-tts",          "-image",    "-live",       "-audio",     "-embedding",
+    "-computer-use", "-robotics", "-transcribe", "-translate",
+};
+
+fn geminiHasExcluded(text: []const u8) bool {
+    for (gemini_excluded) |line| {
+        if (std.mem.indexOf(u8, text, line) != null) return true;
+    }
+    return false;
+}
+
+/// Match `(?:[min-9]|[1-9][0-9]+)` at `index`, returning end index or null.
+fn geminiMajorEnd(model: []const u8, index: usize, comptime min_single: u8) ?usize {
+    const first = byteAt(model, index) orelse return null;
+    if (first >= '1' and first <= '9') {
+        if (inRange(byteAt(model, index + 1), '0', '9')) {
+            var end = index + 2;
+            while (inRange(byteAt(model, end), '0', '9')) end += 1;
+            return end;
+        }
+        if (first >= min_single) return index + 1;
+    }
+    return null;
+}
+
+/// `^gemini/gemini-(?!.*excluded)(?:[3-9]|[1-9][0-9]+)(?:\.\d+)?-(?:pro|flash|argon)(?:-|$)`.
+fn geminiPrefixed3PlusTier(model: []const u8) bool {
+    const stem = "gemini/gemini-";
+    if (!std.mem.startsWith(u8, model, stem)) return false;
+    const version = stem.len;
+    const line_end = std.mem.indexOfScalarPos(u8, model, version, '\n') orelse model.len;
+    if (geminiHasExcluded(model[version..line_end])) return false;
+    var end = geminiMajorEnd(model, version, '3') orelse return false;
+    if (byteAt(model, end) == '.') {
+        const minor_end = digitsEnd(model, end + 1);
+        if (minor_end == end + 1) return false;
+        end = minor_end;
+    }
+    if (byteAt(model, end) != '-') return false;
+    for ([_][]const u8{ "pro", "flash", "argon" }) |tier| {
+        if (startsAt(model, end + 1, tier)) {
+            const after = end + 1 + tier.len;
+            return byteAt(model, after) == '-' or atEnd(model, after);
+        }
+    }
+    return false;
+}
+
+/// `^gemini/gemini-(?!.*excluded)(?:[4-9]|[1-9][0-9]+)(?:[.-]|$)`.
+fn geminiPrefixed4Plus(model: []const u8) bool {
+    const stem = "gemini/gemini-";
+    if (!std.mem.startsWith(u8, model, stem)) return false;
+    const version = stem.len;
+    const line_end = std.mem.indexOfScalarPos(u8, model, version, '\n') orelse model.len;
+    if (geminiHasExcluded(model[version..line_end])) return false;
+    const end = geminiMajorEnd(model, version, '4') orelse return false;
+    return isOneOf(byteAt(model, end), ".-") or atEnd(model, end);
+}
+
+/// `(?:^|/)<prefix>`.
+fn segmentPrefix(model: []const u8, comptime prefix: []const u8) bool {
+    var from: usize = 0;
+    while (std.mem.indexOfPos(u8, model, from, prefix)) |start| : (from = start + 1) {
+        if (start == 0 or model[start - 1] == '/') return true;
+    }
+    return false;
+}
+
+/// `(?:^|/)<prefix>[low-high]`.
+fn segmentPrefixRange(model: []const u8, comptime prefix: []const u8, comptime low: u8, comptime high: u8) bool {
+    var from: usize = 0;
+    while (std.mem.indexOfPos(u8, model, from, prefix)) |start| : (from = start + 1) {
+        if (start == 0 or model[start - 1] == '/') {
+            if (inRange(byteAt(model, start + prefix.len), low, high)) return true;
         }
     }
     return false;
