@@ -140,7 +140,31 @@ fn QueryBatcher(comptime RetrieverType: type) type {
 
         /// Caller memory is only used on the calling thread. Once admitted,
         /// wait until the worker has released its reference to this request.
+        /// DSPy fires the module callbacks inside `__call__`, ahead of the
+        /// unbatched path, so they wrap the coalesced wait rather than the
+        /// worker's batch embed.
         pub fn forward(self: *Self, out: Allocator, query: []const u8) anyerror!RetrieverType.Output {
+            const callbacks = self.retriever.callbacks;
+            if (callbacks.len == 0) return self.forwardInner(out, query);
+            var inputs: Record = .empty;
+            try inputs.put(out, "query", .{ .string = query });
+            const class_name = if (RetrieverType.Output == ScoredPrediction) "EmbeddingsWithScores" else "Embeddings";
+            const started = callback.start(&.{}, callbacks, null, .{ .module = .{
+                .instance = stream_status.View.borrow(RetrieverType, self.retriever),
+                .inputs = stream_status.View.borrow(Record, &inputs),
+                .name = class_name,
+                .class_name = class_name,
+            } }) orelse return self.forwardInner(out, query);
+            const result = self.forwardInner(out, query);
+            if (result) |*output| {
+                started.end(.{ .module = .{ .output = stream_status.View.borrow(RetrieverType.Output, output) } });
+            } else |failure| {
+                started.end(.{ .module = .{ .failure = failure } });
+            }
+            return result;
+        }
+
+        fn forwardInner(self: *Self, out: Allocator, query: []const u8) anyerror!RetrieverType.Output {
             var request: Request = .{ .query = query };
             self.mutex.lockUncancelable(self.io);
             const result = self.enqueue(&request);
@@ -1749,4 +1773,16 @@ test "Embeddings fires module start and end callbacks per query with raw inputs"
     _ = try scored.forward(arena, "scored");
     try testing.expectEqual(@as(usize, 2), log.len);
     try testing.expectEqualStrings("EmbeddingsWithScores", log.names[0]);
+
+    // The batcher path fires the same per-query pair on the calling thread.
+    var batcher: Embeddings.Batcher = undefined;
+    try batcher.init(testing.io, &retriever, .{ .batch_size = 1 });
+    defer batcher.close();
+    log.len = 0;
+    log.events = @splat(.none);
+    _ = try batcher.forward(arena, "batched");
+    try testing.expectEqual(@as(usize, 2), log.len);
+    try testing.expectEqual(.start, log.events[0]);
+    try testing.expectEqual(.end_ok, log.events[1]);
+    try testing.expectEqualStrings("batched", log.query);
 }
