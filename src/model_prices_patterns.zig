@@ -2,7 +2,7 @@
 //!
 //! The catalogue's `fallback_generalizations` rules name Python `re` patterns.
 //! There is no general regular-expression engine here: every pattern text the
-//! bundled snapshot (LiteLLM 1.108.3) carries is ported by hand, and identify()
+//! bundled snapshot (LiteLLM 1.114.1) carries is ported by hand, and identify()
 //! recognises a pattern only by its exact text. Any other text is unknown, so
 //! the catalogue refuses it instead of guessing what it matches.
 //!
@@ -43,8 +43,8 @@ pub const Pattern = enum(u8) {
     meta_muse_spark,
 };
 
-/// Exact pattern texts, indexed by @intFromEnum(Pattern). Two of the twelve
-/// bundled rules share one text, so eleven distinct patterns remain.
+/// Exact pattern texts, indexed by @intFromEnum(Pattern). Two of the twenty-six
+/// bundled rules share one text, so twenty-three distinct patterns remain.
 const sources = [_][]const u8{
     "^(?:[a-z-]+\\.)?anthropic\\.claude-",
     "^claude-[a-z]+-\\d+(?:[-.]\\d+)?(?:-\\d{8})?$",
