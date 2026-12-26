@@ -4,6 +4,7 @@ import hashlib
 import inspect
 from pathlib import Path
 import random
+import re
 import runpy
 import sys
 
@@ -59,16 +60,26 @@ class Recorder:
         return dict(value=_make_jsonable(result))
 
     def replay(self, name):
+        # CPython object addresses are nondeterministic; upstream regex-matches them.
+        def stable(value):
+            if isinstance(value, str):
+                return re.sub(r"object at 0x[0-9a-f]+", "object at 0x...", value)
+            if isinstance(value, list):
+                return [stable(item) for item in value]
+            if isinstance(value, dict):
+                return {key: stable(item) for key, item in value.items()}
+            return value
+
         tools = [describe(k, fn) for k, fn in self.tools.items()]
         spec = dict(kind="interpreter", steps=self.steps, tools=tools, output_fields=self.output_fields)
         result = drive(spec, self.reply)
-        assert result == self.expected, (name, result, self.expected)
+        assert stable(result) == stable(self.expected), (name, result, self.expected)
         print(name, len(result), digest(result), flush=True)
 
 
 def main(root):
     path = root / "tests/primitives/test_python_interpreter.py"
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == "c271ad6f0be3a8fe827ee3edc44035163fac6ac5775eff3feba3bcc8b8872c1e"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == "8bf34a4a659cb69f6e30c20b0219d2b4dca765883643fe399ddf85d084bec3fc"
     tests = runpy.run_path(str(path))
     random.seed(42)
     plain = [
@@ -87,6 +98,24 @@ def main(root):
     finally:
         pooled.direct.shutdown()
     pooled.replay(f"pooled/{len(plain)}")
+
+    fresh = Recorder()
+    try:
+        unserializable = [
+            ('{"a": 1}[:3]', r"KeyError: \['slice\(None, 3, None\)'\]"),
+            ("raise ValueError({(1, 2): 'bad'})", r"ValueError: \[\"\{\(1, 2\): 'bad'\}\"\]"),
+            ("x = []; x.append(x); raise ValueError(x)", r"ValueError: \['\[\[\.\.\.\]\]'\]"),
+            (
+                "class Bad:\n    def __repr__(self):\n        raise RuntimeError\nraise ValueError(Bad())",
+                r"ValueError: \['<[\w.]*Bad object at 0x[0-9a-f]+>'\]",
+            ),
+        ]
+        for code, expected in unserializable:
+            tests["test_exception_with_unserializable_args_is_recoverable"](fresh, code, expected)
+        tests["test_unserializable_result_does_not_report_stale_exception_args"](fresh)
+    finally:
+        fresh.direct.shutdown()
+    fresh.replay(f"fresh/{len(unserializable) + 1}")
 
     configured = [
         "submit_with_typed_signature", "submit_positional_args", "submit_multi_output", "submit_wrong_arg_count",
