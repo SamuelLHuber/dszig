@@ -447,7 +447,7 @@
     "python_compat.zig"
    ],
    "checks": "flex.zig end-to-end native Zig + GEPA tests, python_compat/check.py, docs.py, blogs.py, public.py",
-   "warning": "Available via two paths: (1) zero-dependency native Zig `Flex(Sig)` compiling Zig `module_src` under Linux seccomp-bpf (`ZigInterpreter`) and evolvable by native `GEPA`; (2) the optional python-compat bundle (Linux; macOS support in progress) for drop-in Python `Flex` proven identical to DSPy 3.5.0 by the differential gate.",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `Flex(Sig)` compiling Zig `module_src` under Linux seccomp-bpf (`ZigInterpreter`) and evolvable by native `GEPA`; (2) the optional python-compat bundle (Linux x86-64, macOS arm64) for drop-in Python `Flex` proven identical to DSPy 3.5.0 by the differential gate.",
    "upstream": "predict/flex/flex.py"
   },
   {
@@ -460,7 +460,7 @@
     "python_compat.zig"
    ],
    "checks": "gepa.json, gepa_merge.json (serial and native-pool rollouts), flex.zig native GEPA code-component tests, suite replay, module_fuzz.py, python_compat/check.py",
-   "warning": "Available via two paths: (1) zero-dependency native Zig `GEPA` covering record-style programs, custom proposers, and native Zig `Flex(Sig)` code components (`ProposeCode` / `code_proposer`); (2) the optional python-compat bundle (Linux; macOS support in progress) for Python `Flex` programs and `instruction_proposer_src`. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `GEPA` covering record-style programs, custom proposers, and native Zig `Flex(Sig)` code components (`ProposeCode` / `code_proposer`); (2) the optional python-compat bundle (Linux x86-64, macOS arm64) for Python `Flex` programs and `instruction_proposer_src`. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
    "upstream": "teleprompt/gepa/gepa.py",
    "improvement": {
     "api": "Students, teachers, metrics and seeds use typed native Zig interfaces rather than dynamic Python objects or callables.",
@@ -979,7 +979,7 @@
     "python_compat.zig"
    ],
    "checks": "test-python, python_compat/limits.py, check.py",
-   "warning": "Requires the optional python-compat bundle (Linux; macOS support in progress). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
+   "warning": "Requires the optional python-compat bundle (Linux x86-64, macOS arm64). Inputs must be JSON-serializable, guest packages are fixed at build time, and host tools are granted explicitly. Behavior is proven identical to DSPy 3.5.0 by the differential gate.",
    "upstream": "primitives/python_interpreter.py"
   },
   {
@@ -996,7 +996,7 @@
     "python_compat.zig"
    ],
    "checks": "rlm.zig and zig_interpreter.zig seccomp-bpf multi-turn stateful tests, native bounded guest tests, python_compat/check.py, docs.py, cohort.py, public.py",
-   "warning": "Available via two paths: (1) zero-dependency native Zig `RLM(Sig)` using Linux seccomp-bpf `ZigInterpreter` with checkpointed JSON state, live `ctx.history()`, host tools, sub-agents (`Predict`/`ChainOfThought`/`ReAct`/`RLM`), and `ctx.submit`/`ctx.submitVar`; (2) the optional python-compat bundle (Linux; macOS support in progress) for drop-in Python `RLM` proven identical to DSPy 3.5.0 by the differential gate.",
+   "warning": "Available via two paths: (1) zero-dependency native Zig `RLM(Sig)` using Linux seccomp-bpf `ZigInterpreter` with checkpointed JSON state, live `ctx.history()`, host tools, sub-agents (`Predict`/`ChainOfThought`/`ReAct`/`RLM`), and `ctx.submit`/`ctx.submitVar`; (2) the optional python-compat bundle (Linux x86-64, macOS arm64) for drop-in Python `RLM` proven identical to DSPy 3.5.0 by the differential gate.",
    "upstream": "predict/rlm.py"
   },
   {
