@@ -338,7 +338,7 @@ names are case-insensitive, and the first value for each recognized name
 is considered in DSPy order (`x-request-id` before `request-id`). If no
 recognized header supplies an ID, the field is null.
 
-Locked DSPy 3.5.0 confirmed the header precedence on a real loopback POST.
+Locked DSPy 3.5.1 confirmed the header precedence on a real loopback POST.
 The native loopback regression failed before the fix and passed in Debug
 and ReleaseSafe. It covers the raw stream and collected completion, including
 a no-header control. A standalone ReleaseSafe consumer verified one exact
@@ -400,7 +400,7 @@ to the inner value, which is retained even when it is zero.
 
 The two-turn HTTP regression failed before the fix and passed afterward in
 Debug and ReleaseSafe. A standalone ReleaseSafe consumer matched pinned
-DSPy 3.5.0's request bodies byte for byte across four loopback POSTs and
+DSPy 3.5.1's request bodies byte for byte across four loopback POSTs and
 replayed both tool calls on the next turn, including the exact ID
 `9007199254740993` and the fallback signature `"0"`. Formatting and the full
 Debug test and examples build passed (880 tests, 40 steps).
@@ -436,7 +436,7 @@ values as strings in the canonical response, so callers can correlate
 responses even when a gateway returns a numeric ID. Falsy values still
 produce no ID. This does not change streamed response IDs.
 
-Locked DSPy 3.5.0 and a standalone ReleaseSafe consumer agreed on seven
+Locked DSPy 3.5.1 and a standalone ReleaseSafe consumer agreed on seven
 loopback responses and their exact POST bodies. The retained HTTP regression
 failed before the fix because `9007199254740993` was dropped; it now checks
 that all digits survive. Formatting passed. Debug and ReleaseSafe test and
@@ -445,7 +445,7 @@ replay consumed all 687 requests across eight adapter cases and nine pipelines.
 
 No local blocker remains for this fix. Hosted inference was not needed, and
 the full offline reference gate was not run. Next, replay the two existing
-DSPy 3.5.0 live recordings in both runtimes offline, reusing the completed
+DSPy 3.5.1 live recordings in both runtimes offline, reusing the completed
 fixture and mock checks.
 
 ### Gemini streamed finish markers
