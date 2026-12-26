@@ -68,7 +68,7 @@ class Recorder:
 
 def main(root):
     path = root / "tests/primitives/test_python_interpreter.py"
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == "c271ad6f0be3a8fe827ee3edc44035163fac6ac5775eff3feba3bcc8b8872c1e"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == "8bf34a4a659cb69f6e30c20b0219d2b4dca765883643fe399ddf85d084bec3fc"
     tests = runpy.run_path(str(path))
     random.seed(42)
     plain = [
