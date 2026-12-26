@@ -112,7 +112,7 @@ interrupted connect and checks for cancellation before accepting it.
 
 The retained loopback regression reads the full POST and tests HTTP 201 and
 400 in both buffered and SSE calls, including context overflow and no events
-on streamed refusals. Pinned DSPy 3.5.0 confirmed those status-handling
+on streamed refusals. Pinned DSPy 3.5.1 confirmed those status-handling
 outcomes over loopback. A disposable fault injection turned a real successful
 connect into `EINTR`; the real retry returned `EISCONN`. The unpatched binary
 failed, the patched binary passed, and a first-call `EISCONN` still failed.
@@ -125,7 +125,7 @@ connect control against upstream before deciding whether to carry the patch.
 
 ### Gemini buffered continuation verification
 
-A locked DSPy 3.5.0 `GeminiLM.complete` loopback returned an empty thinking part
+A locked DSPy 3.5.1 `GeminiLM.complete` loopback returned an empty thinking part
 for a signed `text: null` response and sent the signature back on the next
 turn. The native `Gemini.completeRequest` regression reproduced the missing
 signature on the second HTTP request before the fix and passed afterward.
@@ -139,7 +139,7 @@ hosted Gemini inference was not exercised.
 
 ### Gemini streamed continuation verification
 
-The locked DSPy 3.5.0 `GeminiLM.stream` emitted an empty thinking delta and a
+The locked DSPy 3.5.1 `GeminiLM.stream` emitted an empty thinking delta and a
 continuation delta at the same index for a signed `text: null` part. Its
 assembled response replayed that signature on the next HTTP request. DSZig
 now distinguishes a present null `text` field from a missing field in
@@ -158,7 +158,7 @@ deadline, then finish the offline reference gate.
 
 ### Gemini streamed part correlation verification
 
-Pinned DSPy 3.5.0 `GeminiLM.stream` reserved a part index for inline PDF
+Pinned DSPy 3.5.1 `GeminiLM.stream` reserved a part index for inline PDF
 without emitting a media delta. DSZig now preserves that slot: text on
 either side stays in separate parts and subsequent function calls keep
 their correct correlation IDs. The retained HTTP regression saw delta
@@ -176,7 +176,7 @@ gate remain unconfirmed. Run ReleaseSafe next, then the offline gate.
 ### Gemini streamed tool-argument verification
 
 GenerateContent SSE now sends compact, ASCII-escaped JSON in
-`ToolCallDelta.input`, matching the locked DSPy 3.5.0 `GeminiLM.stream`.
+`ToolCallDelta.input`, matching the locked DSPy 3.5.1 `GeminiLM.stream`.
 The retained HTTP regression failed on the raw argument bytes before the
 fix and passed afterward. It also checks that the assembled call retains
 the Unicode key and value and the exact integer `9007199254740993`.
@@ -192,7 +192,7 @@ rerun here.
 ### Gemini generation HTTP status verification
 
 Gemini buffered and SSE generation now pass sub-400 HTTP responses to their
-response decoders, matching pinned DSPy 3.5.0 instead of rejecting every
+response decoders, matching pinned DSPy 3.5.1 instead of rejecting every
 status other than 200. DSPy accepted 201 in both modes over loopback and
 refused 400. The retained native regression failed on 201 before the fix
 and passed afterward; it also verifies that 400 produces no streaming
@@ -215,7 +215,7 @@ reports a context-length failure. Callers can distinguish this case from
 responses and explicit Google `API_KEY_INVALID` errors still return
 `error.LMFailure`; a failed streaming request emits no events.
 
-Pinned DSPy 3.5.0 classified the same loopback token-limit response as
+Pinned DSPy 3.5.1 classified the same loopback token-limit response as
 `ContextLengthError` in both modes, and classified an ordinary HTTP 400 as
 `InvalidRequestError`. The retained native HTTP regression reproduced the
 generic error before the fix and passed afterward in both modes. Formatting
@@ -232,7 +232,7 @@ before retrying, regardless of HTTP status. Callers receive
 An explicit Google `API_KEY_INVALID` error takes precedence and returns
 `error.LMFailure` without retrying. Ordinary transient failures still retry.
 
-Pinned DSPy 3.5.0 returned `ContextLengthError` on HTTP 413, 429, and 503 in
+Pinned DSPy 3.5.1 returned `ContextLengthError` on HTTP 413, 429, and 503 in
 both buffered and SSE loopback calls, and `AuthError` for the explicit
 invalid-key case. The retained native regression failed on HTTP 413 before
 the fix and passed afterward. It also checks that an ordinary 503 retries
@@ -256,7 +256,7 @@ terminal Google RPC status, even if the HTTP status alone would retry.
 SSE requests. Context-window detection and explicit invalid-key precedence
 are unchanged, and a transient `UNAVAILABLE` HTTP 503 still retries.
 
-Pinned DSPy 3.5.0 classified all five HTTP 503 envelopes as terminal over
+Pinned DSPy 3.5.1 classified all five HTTP 503 envelopes as terminal over
 loopback in buffered and SSE calls. Its public LM sent one request for each
 terminal case and two for the transient control. The retained native HTTP
 regression observed an unexpected retry before the fix. Afterward, the
@@ -277,7 +277,7 @@ and `DEADLINE_EXCEEDED`) even when the HTTP status alone would not retry.
 Terminal RPC errors still take precedence, and the configured retry budget
 still applies. Rejected attempts do not emit stream events.
 
-Pinned DSPy 3.5.0 recovered on a second loopback POST in both modes for HTTP
+Pinned DSPy 3.5.1 recovered on a second loopback POST in both modes for HTTP
 408 and for all four transient RPC errors carried in HTTP 400. It did not
 retry a plain HTTP 400 or a permission-denied HTTP 408. The retained native
 HTTP regression failed on 408 before the fix and passed afterward. A standalone
@@ -298,7 +298,7 @@ it is an object. An explicitly non-string object `message` falls back to
 the HTTP status instead of using the RPC status to decide whether to retry.
 A missing message still defaults to an empty string.
 
-Pinned DSPy 3.5.0 returned `ContextLengthError` for the string and array
+Pinned DSPy 3.5.1 returned `ContextLengthError` for the string and array
 envelopes on HTTP 413, and `InvalidRequestError` for an HTTP 400 envelope
 with `status: "UNAVAILABLE"` and `message: null`. Each buffered and streaming
 call made one loopback request. The retained native HTTP regression failed
@@ -320,7 +320,7 @@ The stream sink still receives the structured provider error after any
 partial text. There is no automatic retry, end event, or completed response.
 Ordinary in-stream invalid requests still return `error.LMFailure`.
 
-Pinned DSPy 3.5.0's public Gemini stream and response collector confirmed
+Pinned DSPy 3.5.1's public Gemini stream and response collector confirmed
 both cases over loopback. The retained native HTTP regression failed on
 the generic error before the fix and passed afterward. Formatting and the
 full Debug test and examples build passed (878 tests, 40 steps). The focused
@@ -364,7 +364,7 @@ takes precedence over `Retry-After-Ms`, then `X-MS-Retry-After-MS`. Invalid
 and nonfinite values fall through; zero is retained. HTTP-date hints and
 other rate-limit headers are not exposed.
 
-Pinned DSPy 3.5.0 and standalone Debug and ReleaseSafe consumers agreed
+Pinned DSPy 3.5.1 and standalone Debug and ReleaseSafe consumers agreed
 on five loopback cases: `2.5`, `0.1255`, `0`, and two absent hints. Each native
 consumer verified five exact POSTs and one rate-limit event per stream.
 The retained HTTP regression failed before the fix and passed in both
@@ -379,7 +379,7 @@ the completed fixture and mock checks.
 Buffered and streamed GenerateContent now convert non-null thinking and
 answer signatures to strings instead of rejecting the response. The retained
 two-turn HTTP regression failed on the buffered call before the fix and
-passed in both Debug and ReleaseSafe afterward. Pinned DSPy 3.5.0 and a
+passed in both Debug and ReleaseSafe afterward. Pinned DSPy 3.5.1 and a
 standalone ReleaseSafe consumer matched all four POSTs byte for byte:
 both modes replayed `9007199254740993` without rounding and `false` as
 `"False"`, then returned the second-turn answer.
@@ -417,7 +417,7 @@ than `stop` for case variants of Gemini's content-filter finish reasons.
 Exact uppercase refusal codes such as `SAFETY` still take the existing
 error path without publishing the rejected text.
 
-Pinned DSPy 3.5.0 and a standalone ReleaseSafe consumer agreed over
+Pinned DSPy 3.5.1 and a standalone ReleaseSafe consumer agreed over
 loopback on `safety`, `Recitation`, `SAFETY`, and `MAX_TOKENS` in both
 modes. The consumer verified all eight POST bodies and the SSE event
 sequence. The retained native HTTP regression failed before the fix and
@@ -455,7 +455,7 @@ even when a gateway sends a non-string marker. An unknown marker falls back
 to `stop` unless the frame contains a tool call. Falsy markers such as `0`
 and `false` do not end the stream on their own.
 
-Pinned DSPy 3.5.0 and a standalone ReleaseSafe `Gemini.streamRequest`
+Pinned DSPy 3.5.1 and a standalone ReleaseSafe `Gemini.streamRequest`
 consumer agreed on event order and finish reasons across six loopback
 responses and sent identical POST bodies. The retained regression reproduced
 the missing end event before the fix. Formatting and the full Debug test
@@ -474,7 +474,7 @@ values, including numeric markers, instead of returning a successful
 candidate from the same response. Buffered and SSE generation share the
 block check: zero and `BLOCK_REASON_UNSPECIFIED` do not block a response.
 
-Pinned DSPy 3.5.0 rejected numeric `1` over loopback in both modes. The
+Pinned DSPy 3.5.1 rejected numeric `1` over loopback in both modes. The
 retained native HTTP regression reproduced a successful buffered response
 before the fix and now checks that it returns `error.LMFailure`, that SSE
 emits only an invalid-request event, and that both nonblocking controls
@@ -498,7 +498,7 @@ uses the same conversion for file URIs and MIME types, with
 still produces no buffered part; streamed images and audio still emit an
 empty delta for falsy data. SSE does not add document or file-URI deltas.
 
-Pinned DSPy 3.5.0 and a standalone ReleaseSafe consumer agreed over loopback
+Pinned DSPy 3.5.1 and a standalone ReleaseSafe consumer agreed over loopback
 on five buffered parts and four SSE deltas, including numeric image data
 `1234`, ordinary audio, and the empty-image control. Both native POSTs
 matched the reference byte for byte. The retained HTTP regression found
@@ -519,7 +519,7 @@ thinking signature still leaves out both `thoughtSignature` and `thought`.
 This changes request encoding only; response signatures are still decoded
 as strings.
 
-Pinned DSPy 3.5.0's `GeminiLM.complete` sent the exact integer
+Pinned DSPy 3.5.1's `GeminiLM.complete` sent the exact integer
 `9007199254740993` on a thinking part, omitted a false signature on a text
 part, and retained an object signature on a tool call. The native loopback
 regression reproduced both dropped values before the fix and matched the
@@ -539,7 +539,7 @@ GenerateContent now returns `error.LMFailure` for a nonempty candidate
 object where Gemini should send a candidate array. Previously, a buffered
 call could report a successful empty answer, and SSE could emit a successful
 end event if the frame also carried usage. Both paths still accept an empty
-candidate object as an empty result, matching pinned DSPy 3.5.0.
+candidate object as an empty result, matching pinned DSPy 3.5.1.
 
 The reference rejected the malformed envelope over loopback in both modes.
 The retained native regression failed before the fix and now covers both
@@ -561,7 +561,7 @@ HTTP 200 carrying such a value could look like a successful empty answer.
 The malformed SSE frame emits no events. `0`, `false`, and `null` still
 behave like an empty list.
 
-Pinned DSPy 3.5.0 rejected `1` and `true` over loopback in both modes and
+Pinned DSPy 3.5.1 rejected `1` and `true` over loopback in both modes and
 accepted the three empty controls and a valid parts array. The retained
 native HTTP regression reproduced the false success before the fix and
 passed afterward. A standalone ReleaseSafe consumer exercised
@@ -582,7 +582,7 @@ without publishing the frame's text or an end event. Text from earlier valid
 frames remains delivered, and a valid terminal frame still delivers its
 text and reports usage at stream exhaustion.
 
-Pinned DSPy 3.5.0 and a standalone ReleaseSafe `Gemini.streamRequest`
+Pinned DSPy 3.5.1 and a standalone ReleaseSafe `Gemini.streamRequest`
 consumer agreed on three loopback cases: a malformed first frame, malformed
 usage after valid text, and a valid terminal frame. Their POST paths and
 bodies matched byte for byte. The retained regression reproduced premature
@@ -635,7 +635,7 @@ the offline DSPy reference gate (`devenv shell -- tools/dspy_reference/check.sh`
 ### Gemini audio token aggregation
 
 Buffered and streamed GenerateContent now sum audio breakdown rows before
-validating the final usage counters, matching locked DSPy 3.5.0. Fractional
+validating the final usage counters, matching locked DSPy 3.5.1. Fractional
 rows can add up to a valid integer count, including across prompt and
 tool-use breakdowns, and boolean rows contribute zero or one. A final
 fractional count, explicit null row count, or string row count still fails.
@@ -662,7 +662,7 @@ nested metadata. Assistant thought signatures still go back on the wire.
 The retained HTTP regression failed with `error.LMFailure` before the fix
 and passed afterward. A standalone ReleaseSafe consumer exercised
 `Gemini.completeRequest` and `Gemini.streamRequest` over loopback:
-both POST targets and bodies matched locked DSPy 3.5.0 byte for byte,
+both POST targets and bodies matched locked DSPy 3.5.1 byte for byte,
 and the consumer received the expected answer and SSE start/text/end
 sequence. Formatting and the full ReleaseSafe test and examples build
 passed (882 tests, 40 steps), completing the previous checkpoint's
@@ -674,7 +674,7 @@ offline reference gate was not rerun.
 ### Gemini continuation on tool results
 
 Buffered and streaming GenerateContent now accept canonical tool results
-that carry their own continuation metadata. As in locked DSPy 3.5.0, the
+that carry their own continuation metadata. As in locked DSPy 3.5.1, the
 metadata stays off the `functionResponse` wire object, while assistant
 thought signatures and the tool result's content are still sent.
 
@@ -694,7 +694,7 @@ on image and document parts rather than rejecting those parts.
 
 Buffered and streaming GenerateContent no longer reject media solely because
 it carries SDK continuation metadata. The metadata stays off `inlineData` and
-`fileData`, matching locked DSPy 3.5.0. Assistant thought signatures still go
+`fileData`, matching locked DSPy 3.5.1. Assistant thought signatures still go
 back on the wire. Local media paths were not part of that change.
 
 The retained HTTP regression failed with `error.LMFailure` before the fix
@@ -745,7 +745,7 @@ are sent to the configured endpoint. This does not add file uploads or
 change the inline-only `.audio` and `.image` session shortcuts.
 
 The retained loopback WebSocket regression matched seven input frames
-byte for byte against the locked DSPy 3.5.0 encoder, including WAV-to-PCM
+byte for byte against the locked DSPy 3.5.1 encoder, including WAV-to-PCM
 conversion and a file changed between calls. It also received a streamed
 reply and verified that a deleted file fails on the next session turn.
 Formatting and the full Debug and ReleaseSafe test and examples builds
@@ -792,7 +792,7 @@ isolated retry test passed 200 consecutive runs. The cause remains unknown.
 If it recurs, capture the failing case, HTTP status and transport error
 before changing retry behavior.
 
-The locked DSPy 3.5.0 reference gate passed, including all 687 deterministic
+The locked DSPy 3.5.1 reference gate passed, including all 687 deterministic
 requests, eight adapter cases and nine pipelines. Both current-version
 OpenAI recordings also replayed offline. No new hosted inference was run;
 Gemini Live remains verified over loopback only.
@@ -805,7 +805,7 @@ even on models without native audio input framing. Other detection settings
 are preserved, and those models still send media in `clientContent` turns.
 
 The retained loopback WebSocket regression failed before the fix. It now
-matches the pinned DSPy 3.5.0 setup and input frames byte for byte, receives
+matches the pinned DSPy 3.5.1 setup and input frames byte for byte, receives
 a reply, and closes the stream. Formatting passed, and the Debug and
 ReleaseSafe test and examples builds each passed 884 tests across 40 steps.
 The broader offline reference gate was not rerun for this change. Hosted
@@ -819,7 +819,7 @@ supplied sequence of system prompt parts even when it renders as empty text.
 An omitted system prompt still omits `systemInstruction`, and blank lines
 between text parts are preserved.
 
-The pinned DSPy 3.5.0 encoders produced the expected setup frames for both
+The pinned DSPy 3.5.1 encoders produced the expected setup frames for both
 Live paths. The retained regression failed before the fix and passed after it
 over loopback WebSocket, checking exact setup frames, a streamed reply, and
 a persistent session turn. Formatting and the full Debug and ReleaseSafe
@@ -849,7 +849,7 @@ is missing. Ordinary model names are unchanged.
 
 The loopback regression reproduced the unescaped setup frame before the fix.
 Afterward, `Gemini.streamRequest` and `Gemini.live` each sent all three setup
-frames byte for byte against the pinned DSPy 3.5.0 encoders. The stream
+frames byte for byte against the pinned DSPy 3.5.1 encoders. The stream
 received a reply, and the persistent session sent its first turn.
 Formatting, the focused ReleaseSafe regression,
 and the full Debug test and examples build passed (884 tests, 40 steps).
@@ -863,7 +863,7 @@ local file could make the request fail before the server saw the setup.
 If the server rejects setup, both `Gemini.streamRequest` and `Gemini.live`
 return `error.LMFailure` without sending a turn or publishing stream events.
 
-Pinned DSPy 3.5.0 raised `InvalidRequestError` on the same loopback refusal
+Pinned DSPy 3.5.1 raised `InvalidRequestError` on the same loopback refusal
 in both public paths. The retained Zig regression failed before the fix
 because the missing file prevented the connection. After the fix, a separate
 ReleaseSafe consumer checked three exact setup frames, no turn after either
@@ -904,7 +904,7 @@ index `0`, one without base64 padding, become a single WAV part. Transcription
 and subsequent text at index `0` join ahead of that audio part; text at
 index `1` follows it in the assembled response.
 
-Pinned DSPy 3.5.0 and standalone Zig consumers in Debug and ReleaseSafe
+Pinned DSPy 3.5.1 and standalone Zig consumers in Debug and ReleaseSafe
 matched the five deltas in arrival order, the stop reason, and all three
 assembled parts, including the exact WAV bytes. The focused regression
 passed in both modes without a production code change. Hosted Gemini and
@@ -918,7 +918,7 @@ merge. It covers usage nested under `serverContent`, precedence for top-level
 usage and Live's `responseTokenCount`, and an empty update followed by a
 terminal frame without usage.
 
-Pinned DSPy 3.5.0 and DSZig agreed over loopback WebSocket: 5 input tokens,
+Pinned DSPy 3.5.1 and DSZig agreed over loopback WebSocket: 5 input tokens,
 6 output tokens, and 11 total, with cache-read, reasoning, and output-audio
 counts preserved and the earlier input-audio count absent. Formatting and
 the focused Zig regression passed in Debug and ReleaseSafe. No runtime
@@ -948,7 +948,7 @@ transcription and its usage arrive before the interruption event, that
 top-level usage wins over nested usage, and that a frame marked both
 interrupted and complete reports its usage only on `turn_end`.
 
-Pinned DSPy 3.5.0's public Live session agreed over scripted transport.
+Pinned DSPy 3.5.1's public Live session agreed over scripted transport.
 Formatting and the focused Zig regression passed in Debug and ReleaseSafe
 without a runtime change. Hosted Gemini and the full repository gates were
 not rerun.
@@ -960,7 +960,7 @@ before reading the queued usage event. It verifies that the tool-call frame's
 9 tokens remain a separate `usage` event and that `turn_end` reports only the
 15 tokens from the terminal frame, not their sum.
 
-Pinned DSPy 3.5.0 agreed on the event sequence and client payloads over
+Pinned DSPy 3.5.1 agreed on the event sequence and client payloads over
 scripted transport. The focused Zig regression passed in Debug and ReleaseSafe
 without a runtime change. Hosted Gemini and the full repository gates were
 not rerun for that regression.
@@ -968,7 +968,7 @@ not rerun for that regression.
 ### Repository verification after the Gemini changes
 
 The full ReleaseSafe test and examples build passed all 884 tests and 40
-build steps. The locked DSPy 3.5.0 offline gate also passed: fixtures
+build steps. The locked DSPy 3.5.1 offline gate also passed: fixtures
 regenerated unchanged, DSPy round-tripped the DSZig artifact byte for byte,
 and both runtimes replayed all 687 mock requests and both saved OpenAI
 transcripts. The mock replay matched eight adapter cases and nine pipelines.
@@ -988,7 +988,7 @@ and ReleaseSafe afterward. It checks the streamed audio delta, exact WAV
 assembly, and audio delivery through `LiveSession.recv`.
 
 The full ReleaseSafe test and examples build passed all 884 tests and 40
-build steps after this change. The locked DSPy 3.5.0 offline gate also
+build steps after this change. The locked DSPy 3.5.1 offline gate also
 passed: fixtures regenerated unchanged, DSPy round-tripped the DSZig
 artifact byte for byte, and both runtimes replayed all 687 mock requests
 and both saved OpenAI transcripts.
@@ -999,7 +999,7 @@ Hosted Gemini Live text and tool round-tripping remains unverified until
 ### Gemini Live developer turns
 
 Non-audio-native `Gemini.streamRequest` now preserves developer messages
-as one `[developer]`-prefixed text part per turn, matching locked DSPy 3.5.0.
+as one `[developer]`-prefixed text part per turn, matching locked DSPy 3.5.1.
 Previously the WebSocket transcript silently sent those instructions as
 ordinary user parts. Live transcript turns and GenerateContent now share
 the same message encoder. Audio-native framing and persistent session sends
@@ -1014,7 +1014,7 @@ gates were not rerun for this change.
 
 ### Gemini Live default modality verification
 
-The locked DSPy 3.5.0 public `GeminiLM.stream` and `GeminiLM.live` methods
+The locked DSPy 3.5.1 public `GeminiLM.stream` and `GeminiLM.live` methods
 confirmed their different defaults over a scripted socket. The retained
 native WebSocket regression failed before the fix on the missing `TEXT`
 setting. It now checks the setup frames through `Gemini.streamRequest` and
@@ -1057,7 +1057,7 @@ and try again. The stream sink still receives the partial text and provider
 error, with no end event or completed response. Ordinary invalid requests
 still return `error.LMFailure`.
 
-Pinned DSPy 3.5.0's public Live stream and response collector confirmed
+Pinned DSPy 3.5.1's public Live stream and response collector confirmed
 both cases over a scripted socket. The retained Zig WebSocket regression
 failed before the fix and passed afterward, exercising both the raw stream
 and the collector. A standalone ReleaseSafe consumer verified the exact
@@ -1180,7 +1180,7 @@ the next recommended step is an authenticated text and tool round-trip.
 
 Canonical requests now reject an explicitly empty system part list with
 `error.InvalidResponse` in `Request.fromFields`, `Request.fromValue`, and
-`Request.fromPayload`, matching locked DSPy 3.5.0. Use `null` (or omit `system`
+`Request.fromPayload`, matching locked DSPy 3.5.1. Use `null` (or omit `system`
 in a record) when there is no system prompt. A nonempty list containing a
 blank text part remains valid.
 
@@ -1407,7 +1407,7 @@ Cleanup preserves the original result, does not wait for a peer reply, and
 does not send a second Close if the WebSocket layer already sent one.
 Persistent `Gemini.LiveSession` behavior is unchanged.
 
-Pinned DSPy 3.5.0's `GeminiLM.stream` closed its scripted socket once when an
+Pinned DSPy 3.5.1's `GeminiLM.stream` closed its scripted socket once when an
 acknowledged setup was followed by a missing image, without sending a turn
 or yielding an event. The retained native loopback regression saw TCP EOF
 before any Close on the old code. It now observes a single masked Close
@@ -1556,7 +1556,7 @@ reset.
 ### Offline replay of saved DSPy 3.5.0 recordings
 
 Both saved OpenAI recordings passed through the native `zig build replay`
-CLI and locked DSPy 3.5.0's `check_live.py`. Each runtime consumed all 679
+CLI and locked DSPy 3.5.1's `check_live.py`. Each runtime consumed all 679
 DSPy-recorded requests and all 680 DSZig-recorded requests. For each
 recording, eight adapter cases and nine pipelines matched, including
 scores, optimizer trials, and saved artifacts. No runtime code or
@@ -1684,7 +1684,7 @@ isolated ReleaseSafe runs. The full ReleaseSafe test and examples build
 also passed (893 tests, 40 steps). The historical failure did not recur,
 so its cause remains unknown and provider behavior was not changed. The
 expected store wire fields and Anthropic adaptations were checked against
-the locked DSPy 3.5.0 provider source.
+the locked DSPy 3.5.1 provider source.
 
 The retained regression now identifies the provider, store setting, and
 whether a failure occurred during loopback, cache lookup, or replay. A
@@ -1707,7 +1707,7 @@ invalid resource `models/gemini:models/gemini-2.5-flash` to the provider.
 The retained WebSocket regression reproduced that exact setup mismatch
 before the fix and passed afterward in Debug and ReleaseSafe. A standalone
 ReleaseSafe consumer used the public session API over loopback. Its setup
-and text turn matched locked DSPy 3.5.0 on a scripted socket using the bare
+and text turn matched locked DSPy 3.5.1 on a scripted socket using the bare
 model resource. The native session received text and `turn_end`, then
 sent a normal Close. Formatting and the full Debug test and examples
 build passed (893 tests, 40 steps).
@@ -1726,7 +1726,7 @@ or `GOOGLE_API_KEY` is available. No hosted inference was run here.
 detects a disconnected transport, before encoding the turn or reading a
 local media file. On a connected session, a local input error still leaves
 the connection usable. After the application calls `close()`, sends
-continue to return `error.SessionClosed`. The locked DSPy 3.5.0 session
+continue to return `error.SessionClosed`. The locked DSPy 3.5.1 session
 also rejects sends on an explicitly closed session before encoding input;
 DSZig separately reports a transport disconnect, consistent with
 [RFC 6455 §7.1.4](https://www.rfc-editor.org/rfc/rfc6455#section-7.1.4).
@@ -1748,7 +1748,7 @@ is available; neither was configured in the project shell.
 ### Gemini Live Unicode text frames
 
 `Gemini.streamRequest` and `Gemini.live` now ASCII-escape Unicode in their
-WebSocket JSON, matching locked DSPy 3.5.0. Ordinary text decodes unchanged,
+WebSocket JSON, matching locked DSPy 3.5.1. Ordinary text decodes unchanged,
 including supplementary characters. Python-style lone surrogates are
 preserved as JSON escapes rather than emitted as invalid UTF-8 bytes.
 
@@ -1814,7 +1814,7 @@ in the project shell.
 When a gateway sends `modelTurn.parts` as an object such as `{"text":"lost"}`
 instead of a parts array, Gemini Live now returns `error.LMFailure` rather than
 silently discarding the text and reporting a successful empty turn. Objects
-with only unrecognized keys are still ignored, matching locked DSPy 3.5.0.
+with only unrecognized keys are still ignored, matching locked DSPy 3.5.1.
 
 The locked reference confirmed both cases through public `GeminiLM.stream`
 and `GeminiLM.live` calls on a scripted socket. The native loopback regression
@@ -3405,7 +3405,7 @@ header match. Unicode whitespace counts in characters, not UTF-8 bytes.
 Typed JSON predictions with nested integer fields accept leading zero padding
 and separators between whole-part digits, but reject fractional separators
 such as `"1.0_0"`. The 4,300-digit limit applies to the integer after removing
-padding and separators. Pinned DSPy 3.5.0 `Predict` confirmed the accepted and
+padding and separators. Pinned DSPy 3.5.1 `Predict` confirmed the accepted and
 rejected cases, and a retained native `Predict` regression failed before the
 fix. A standalone native prediction also verified exact signed values at and
 beyond the `i64` boundary. Formatting passed; Debug and ReleaseSafe each
@@ -5104,7 +5104,7 @@ The bypass does not replace an existing entry or change request identity.
 This controls the native response cache, not the provider's prompt cache, and
 does not install caching on an uncached LM.
 
-Verification: pinned DSPy 3.5.0 `Predict` with a local counting engine
+Verification: pinned DSPy 3.5.1 `Predict` with a local counting engine
 confirmed that bypass skips lookup and storage, and that a per-call `true`
 or explicit null can supersede a stored `false`. The native public
 `Predict.call` smoke returned `original`, `fresh`, `original` from two
@@ -5124,7 +5124,7 @@ and `max_output_tokens` for Responses under the default wire policies. The
 override participates in cache and replay identity. It is not a total context
 limit, and TypeSafe decision calls reject it.
 
-Verification: pinned DSPy 3.5.0 `Predict` sent caps of 24, 48, no cap, and
+Verification: pinned DSPy 3.5.1 `Predict` sent caps of 24, 48, no cap, and
 96 on each OpenAI endpoint over loopback. The retained native regression
 checks the same cases plus a context cap, cache hits for each distinct
 setting, and out-of-order replay after option metadata round-trip. A standalone
@@ -5149,7 +5149,7 @@ closes the connection at the first match, including a match split across
 deltas. A cut does not report terminal usage, and closing the connection does
 not guarantee that the provider stops generating or billing.
 
-Verification: pinned DSPy 3.5.0 `Predict` confirmed per-call, stored, cleared
+Verification: pinned DSPy 3.5.1 `Predict` confirmed per-call, stored, cleared
 and LM-default stop lists with a local engine; its vendored OpenAI codecs
 establish the wire behavior. A standalone native typed `Predict` passed over
 loopback in Debug and ReleaseSafe: Chat received both sequences in order,
@@ -5170,7 +5170,7 @@ unspecified on that request. OpenAI Chat Completions and Responses send
 the inclusive range `[0, 1]`. The effective value participates in response
 cache and replay matching. Typed TypeSafe decision calls reject it.
 
-Verification: pinned DSPy 3.5.0 `Predict` sent `0`, `0.5`, no field, `0.75`,
+Verification: pinned DSPy 3.5.1 `Predict` sent `0`, `0.5`, no field, `0.75`,
 and `1` on each OpenAI endpoint over loopback and rejected `1.1` and NaN
 before HTTP. A standalone native typed `Predict.call` confirmed call
 override, stored value, explicit clearing, and pre-HTTP refusal of both
@@ -5196,7 +5196,7 @@ no seed field: it drops the seed under the normal adaptation policy, and
 refuses the request under `.refuse`. Even where supported, a seed does not
 guarantee repeatable hosted outputs.
 
-Verification: pinned DSPy 3.5.0 `Predict` and the retained native typed
+Verification: pinned DSPy 3.5.1 `Predict` and the retained native typed
 `Predict.call` regression exercised eight physical loopback requests per
 endpoint. They covered override precedence, clearing, zero, a negative seed,
 candidate fanout across the `i64` boundary, Responses drop records, and
@@ -5220,7 +5220,7 @@ OpenAI Chat Completions forwards both penalties. OpenAI Responses omits them
 and records a drop for each supplied penalty by default; `.refuse` rejects
 such a request. Native TypeSafe decision predictions reject non-null penalties.
 
-Verification: pinned DSPy 3.5.0 and a standalone native typed consumer matched
+Verification: pinned DSPy 3.5.1 and a standalone native typed consumer matched
 eight loopback requests across both OpenAI dialects. The retained typed
 `Predict.call` regression additionally checks each penalty independently for
 cache separation, out-of-order replay after JSON metadata round-trip, drop
@@ -5243,7 +5243,7 @@ Native Anthropic Messages sends `top_k`; Gemini GenerateContent sends
 by default, or reject the request under `.refuse`. Native TypeSafe decision
 predictions reject a non-null cutoff.
 
-Verification: pinned DSPy 3.5.0 and the retained native typed `Predict.call`
+Verification: pinned DSPy 3.5.1 and the retained native typed `Predict.call`
 regression exercised five loopback requests per dialect, covering precedence,
 clearing, integral floats, integers beyond `i64`, invalid values, and OpenAI
 drop/refuse behavior. The native regression also verifies cache separation
@@ -5269,7 +5269,7 @@ This setting is not a guarantee about provider logging or data retention.
 It does not disable the local `cache` or recording; the effective `store`
 value participates in cache and replay identity.
 
-Verification: pinned DSPy 3.5.0 and a standalone typed Zig consumer matched
+Verification: pinned DSPy 3.5.1 and a standalone typed Zig consumer matched
 eight loopback requests across both OpenAI dialects, covering context and
 predictor defaults, explicit clearing, and a per-call `false` overriding a
 stored `true`. The retained typed regression also checks cache separation
@@ -5292,7 +5292,7 @@ Anthropic Messages sends `metadata.user_id`. Gemini GenerateContent omits
 the identifier and records a drop by default; `.refuse` rejects the request.
 Native TypeSafe decision predictions reject a non-null identifier.
 
-Verification: pinned DSPy 3.5.0 provider calls established the wire mapping,
+Verification: pinned DSPy 3.5.1 provider calls established the wire mapping,
 omission and Gemini adaptation behavior over loopback HTTP. The retained
 native typed `Predict.call` regression covers five provider configurations,
 override precedence, explicit clearing, empty-identifier rejection, Gemini
@@ -5316,7 +5316,7 @@ Both OpenAI dialects and Anthropic Messages send `service_tier`; Gemini
 GenerateContent sends top-level `serviceTier`. TypeSafe System One omits it
 and records a drop by default, or refuses it before transport under `.refuse`.
 
-Verification: pinned DSPy 3.5.0 and the retained native typed regression each
+Verification: pinned DSPy 3.5.1 and the retained native typed regression each
 exercised 20 loopback requests across those five paths. The native regression
 also verifies override precedence, explicit clearing, empty-string rejection,
 cache separation, reverse-order replay after a JSON metadata round trip, and
@@ -5339,7 +5339,7 @@ steps, with 96 behavior tests rerun in each mode and other test targets reused
 from cache. No local blocker remains; hosted retention was not tested, and
 the offline fixture-regeneration gate was not rerun.
 
-Anthropic SSE verification: pinned DSPy 3.5.0 and the retained native typed
+Anthropic SSE verification: pinned DSPy 3.5.1 and the retained native typed
 `Predict.call` regression each exercised five loopback POSTs and one refusal
 before transport. All successful POSTs set `stream: true` and omit `store`.
 The stream start publishes `satisfied` for `false` and `dropped` for `true`
@@ -6614,7 +6614,7 @@ A corrupted native-output negative control exits nonzero and writes
 zig build test examples --summary all
 zig build test examples -Doptimize=ReleaseSafe --summary all
 
-# Regenerate the golden fixtures with locked DSPy 3.5.0, check artifact
+# Regenerate the golden fixtures with locked DSPy 3.5.1, check artifact
 # round-tripping, and replay the mock and available 3.5.0 recordings in both
 # runtimes without making model requests:
 tools/dspy_reference/check.sh
@@ -6653,7 +6653,7 @@ No blocker remained for object extraction at that checkpoint.
 
 For truncated JSON strings, escape decoding now updates brace and regex-class
 tracking in place instead of rescanning the accumulated string for every
-escape. A pinned DSPy 3.5.0 `Predict` with json-repair 0.64.2 confirmed the
+escape. A pinned DSPy 3.5.1 `Predict` with json-repair 0.64.2 confirmed the
 decoded output on 1 KiB and 256 KiB completions. The same standalone native
 ReleaseSafe `Predict` smoke recovered identical bytes before and after on
 256 KiB and 1 MiB completions; combined elapsed time fell from 26.23 s to
@@ -6670,7 +6670,7 @@ without a closing quote.
 
 For that no-closing-quote path, JSON repair now reuses the colon search miss
 and the next unescaped closing-brace position instead of rescanning the same
-suffix. Pinned DSPy 3.5.0 `Predict` with json-repair 0.64.2 confirmed the
+suffix. Pinned DSPy 3.5.1 `Predict` with json-repair 0.64.2 confirmed the
 recovered text on a 24 KiB completion and the escape-parity, nearby-brace,
 and unescaped-colon boundaries. The retained typed regression checks every
 output byte with 65,536 closing braces and covers those boundary cases.
@@ -6686,7 +6686,7 @@ measure the separate path where many braces look ahead to the same closing
 quote followed by a long whitespace suffix.
 
 JSON repair now classifies the text after each shared closing quote once per
-string scan. Pinned DSPy 3.5.0 `Predict` with json-repair 0.64.2 confirmed the
+string scan. Pinned DSPy 3.5.1 `Predict` with json-repair 0.64.2 confirmed the
 recovered text for an escaped value followed by a long whitespace suffix and
 no object close. The retained typed regression checks all output bytes with
 32,768 closing braces and covers Unicode whitespace and a later quote with
@@ -6702,7 +6702,7 @@ gate and authenticated inference were not rerun. Next, measure whether repeated
 closing quote.
 
 JSON repair now reuses the next unescaped quote when scanning closing brackets
-inside a quoted array item. Pinned DSPy 3.5.0 `Predict` with json-repair 0.64.2
+inside a quoted array item. Pinned DSPy 3.5.1 `Predict` with json-repair 0.64.2
 confirmed the decoded text and the missing-quote, odd/even backslash, and
 multiple-item boundaries. The retained typed regression checks every output
 byte with 32,768 brackets and covers those boundaries. The same standalone
@@ -6718,7 +6718,7 @@ whether repeated colons inside a malformed quoted object key rescan for the
 same later quotes.
 
 JSON repair now reuses the quote lookahead across colons in a malformed quoted
-object key. Pinned DSPy 3.5.0 `Predict` with json-repair 0.64.2 confirmed the
+object key. Pinned DSPy 3.5.1 `Predict` with json-repair 0.64.2 confirmed the
 decoded key and value with 8,192 colons, as well as escaped-quote, single-quote,
 multiple-key, and refusal cases. The retained typed `Predict` regression
 checks the full key with 32,768 colons and covers those boundaries. A standalone
@@ -6736,7 +6736,7 @@ quote.
 
 Malformed JSON keys with opening smart quotes now reuse a shared closing-quote
 search instead of rescanning the same suffix after each opening quote.
-Pinned DSPy 3.5.0 `Predict` with json-repair 0.64.2 established the expected
+Pinned DSPy 3.5.1 `Predict` with json-repair 0.64.2 established the expected
 dictionary for 8,192 repetitions and the outcomes for escaped delimiters,
 nested quote spans, multiple keys, and malformed input. The retained typed
 `Predict` regression checks the full decoded key at 32,768 repetitions and
@@ -6755,7 +6755,7 @@ rescan its growing prefix and revisit the same closing bracket.
 
 JSON repair now tracks whether the current regex character class contains
 whitespace as it decodes the string, and reuses the next unescaped closing
-bracket (or end of input) across bare quotes. Pinned DSPy 3.5.0 `Predict` with
+bracket (or end of input) across bare quotes. Pinned DSPy 3.5.1 `Predict` with
 json-repair 0.64.2 confirmed the decoded answer at 8,192 bare quotes and on
 six boundary cases. The retained typed `Predict` regression checks every
 output byte at 32,768 bare quotes and covers Unicode whitespace, new opening
@@ -6774,7 +6774,7 @@ comma repair path repeatedly scans past the same distant quote to distinguish
 an embedded comma from the next object member.
 
 JSON repair now classifies the text after a shared closing quote once when
-deciding whether embedded commas begin an object member. Pinned DSPy 3.5.0
+deciding whether embedded commas begin an object member. Pinned DSPy 3.5.1
 `Predict` with json-repair 0.64.2 confirmed the full answer at 4,096 commas
 and the boundary behavior for actual members, escaped quotes, a second
 quoted span, and end of input. The retained typed `Predict` regression
@@ -6792,7 +6792,7 @@ was needed or run. Next, measure whether malformed values with many braces
 before a Markdown fence repeatedly scan the same post-fence suffix.
 
 JSON repair now reuses the search for a closing quote across embedded Markdown
-fences that look ahead to the same suffix. A pinned DSPy 3.5.0 `Predict` with
+fences that look ahead to the same suffix. A pinned DSPy 3.5.1 `Predict` with
 json-repair 0.64.2 confirmed the decoded answer at 8,192 fences and five
 boundary cases covering wrapper fences, escaped quotes, nonclosing quotes,
 and post-fence containers. The retained typed `Predict` regression checks
@@ -7007,7 +7007,7 @@ both native function calls in order, verifies the successful lookup result in
 the trace, and checks the submitted code, which is not in the initial prompt.
 The document smoke forces Responses, attaches a synthetic text file, and
 checks the model's extracted code before writing its receipt. Both DSZig and
-the pinned DSPy 3.5.0 returned the expected code with `gpt-4o-mini` on the
+the pinned DSPy 3.5.1 returned the expected code with `gpt-4o-mini` on the
 official endpoint.
 
 `dz-live-verify` runs thirteen native workloads: ChainOfThought, typed SSE
@@ -7445,7 +7445,7 @@ target. The bundled live smoke is not an application acceptance test.
   the other suites. Native replay matched all 687 requests, eight adapter
   cases and nine pipelines. No blocker remains for this collision. The full
   Python reference gate was not rerun, and no live inference was needed.
-  Pinned DSPy 3.5.0 materialized three loopback Responses streams that
+  Pinned DSPy 3.5.1 materialized three loopback Responses streams that
   stopped after the same text: a cut inside the first scored token left no
   scores and incomplete coverage; a token-boundary cut kept one whole score;
   an unscored cut did not mark coverage incomplete. The reference peer
@@ -7645,7 +7645,7 @@ target. The bundled live smoke is not an application acceptance test.
   continuing. With the native rollout pool, cancellation stops queued work
   and joins callbacks already running; those callbacks are not forcibly
   interrupted. Ordinary rollout failures still use `failure_score`.
-  Pinned DSPy 3.5.0 propagated `asyncio.CancelledError` from seed evaluation.
+  Pinned DSPy 3.5.1 propagated `asyncio.CancelledError` from seed evaluation.
   The native regression previously returned a successful result with two
   zero scores; it now checks cancellation in both serial and pooled
   compilation. A standalone consumer also skipped the third of three
@@ -7658,7 +7658,7 @@ target. The bundled live smoke is not an application acceptance test.
   `GEPA.compile` propagates it without retrying the proposal or evaluating a
   child, including when a failed batch backend falls back to built-in
   reflection. Ordinary proposal failures retain their retry and skip behavior.
-  Pinned DSPy 3.5.0 / GEPA 0.1.4 and a standalone native `GEPA.compile`
+  Pinned DSPy 3.5.1 / GEPA 0.1.4 and a standalone native `GEPA.compile`
   consumer both stopped after two task calls and one reflection call.
   The retained regression returned a successful result before the fix;
   it now passes for both direct reflection and batch fallback. The focused
@@ -7787,7 +7787,7 @@ target. The bundled live smoke is not an application acceptance test.
   3.5.0 for three two-process restart workloads and a four-proposal iteration
   with rejected proposals and reversed validation order.
   The validation-file regression reproduced a missing seed file before the
-  fix. Pinned DSPy 3.5.0/GEPA 0.1.4 and a standalone native `GEPA.compile`
+  fix. Pinned DSPy 3.5.1/GEPA 0.1.4 and a standalone native `GEPA.compile`
   consumer then agreed on the parsed seed and improved prediction files,
   with four metric calls. The regression also covers tracking disabled,
   the explicit directory override, and preservation of an existing file
@@ -7809,7 +7809,7 @@ target. The bundled live smoke is not an application acceptance test.
   The in-memory tracking follow-up reproduced an extra empty prediction for
   a failed child tied with the seed. The retained regression now checks the
   full distinction: an empty failed-seed prediction, a child parse diagnostic,
-  and no output for a tied child whose metric failed. The pinned DSPy 3.5.0
+  and no output for a tied child whose metric failed. The pinned DSPy 3.5.1
   oracle and a standalone native `GEPA.compile` consumer agreed with fresh
   validation (ten calls) and cache reuse (eight). Focused Debug and ReleaseSafe
   each passed 20 tests; integrated Debug passed 846 tests and 40 build steps
@@ -7849,7 +7849,7 @@ target. The bundled live smoke is not an application acceptance test.
   validation rows nor the rerun seed populate that cache.
   The retained two-process `GEPA.compile` regression reproduced
   `IncompatibleGepaCheckpoint` before the fix. Afterward, native Debug and
-  ReleaseSafe matched pinned DSPy 3.5.0/GEPA 0.1.4: the fresh seed scores
+  ReleaseSafe matched pinned DSPy 3.5.1/GEPA 0.1.4: the fresh seed scores
   did not replace the archived scores, the newly cached reflection row was
   reused, and the previously uncached row produced a fresh parse diagnostic
   in memory and on disk. The resumed run used five model calls and ended at
@@ -7866,7 +7866,7 @@ target. The bundled live smoke is not an application acceptance test.
   parse diagnostics with caching retained, disabled, and newly enabled
   (seven, nine, and eight budgeted evaluations respectively). A further
   restart reconstructs the same frontier without charging the rerun seed.
-  Debug and ReleaseSafe matched pinned DSPy 3.5.0/GEPA 0.1.4 in all 11
+  Debug and ReleaseSafe matched pinned DSPy 3.5.1/GEPA 0.1.4 in all 11
   restart-oracle phases. The integrated Debug build passed 847 tests and
   all 40 steps including examples; native replay matched all 687 requests,
   eight adapter cases, and nine pipelines. Integrated ReleaseSafe, the full
@@ -7892,7 +7892,7 @@ target. The bundled live smoke is not an application acceptance test.
   rows 8 and 0 and evaluates only rows 1 and 2. The repeated row 0 returns
   a different score on its last rollout, so the check distinguishes reusing
   that final score (0.75) from reusing the first score or deduplicating misses.
-  Native and pinned DSPy 3.5.0/GEPA 0.1.4 agree on ordered calls, validation
+  Native and pinned DSPy 3.5.1/GEPA 0.1.4 agree on ordered calls, validation
   scores, lineage, winner, and budget (6 before restart, 17 after). All 15
   restart-oracle phases passed in Debug; both new phases passed in
   ReleaseSafe. No optimizer change was needed. The broader build and
@@ -7915,7 +7915,7 @@ target. The bundled live smoke is not an application acceptance test.
   subset policy on the same ordered valset. The new policy controls the
   rerun seed and future validation batches, not the archived scores or
   outputs. The two-process `GEPA.compile` regression previously failed
-  with `IncompatibleGepaCheckpoint`. It now matches pinned DSPy 3.5.0 /
+  with `IncompatibleGepaCheckpoint`. It now matches pinned DSPy 3.5.1 /
   GEPA 0.1.4 on ordered calls, scores, frontier leaders, tracked outputs,
   and the winner. The new candidate evaluated rows `2, 1, 0`; the original
   candidate remained the leader on the omitted row. The cumulative budget
@@ -7932,7 +7932,7 @@ target. The bundled live smoke is not an application acceptance test.
   predictions changed on the unbudgeted rerun. The new candidate evaluated
   all four rows in valset order and won. The cumulative budget rose from
   2 to 8. Ordered calls, row IDs, scores, Pareto leaders, and best outputs
-  (including a parse failure) matched pinned DSPy 3.5.0 / GEPA 0.1.4.
+  (including a parse failure) matched pinned DSPy 3.5.1 / GEPA 0.1.4.
   The offline reference gate passed all 21 restart phases in Debug, and
   both new phases passed in ReleaseSafe. Integrated Debug and ReleaseSafe
   each passed 847 tests and 40 steps including examples; native replay
@@ -7944,7 +7944,7 @@ target. The bundled live smoke is not an application acceptance test.
   parent covering all nine. The subsample was `1, 0, 8, 1, 0`, drawn only
   from their shared rows. The accepted merge then evaluated all nine rows
   in order and won; the cumulative metric budget went from 7 to 32.
-  Pinned DSPy 3.5.0 / GEPA 0.1.4 and native `GEPA.compile` agreed on
+  Pinned DSPy 3.5.1 / GEPA 0.1.4 and native `GEPA.compile` agreed on
   ordered calls, archived and new scores, lineage, winner, and merge-log
   samples and scores. No optimizer change was needed. The full offline
   reference gate passed all 22 restart phases in Debug; the three uncached
@@ -7955,7 +7955,7 @@ target. The bundled live smoke is not an application acceptance test.
   the winning merge reuses subsample rows 0, 1, and 8. Both candidate score
   lists report cache hits before misses. The cumulative budget rises from
   7 to 28 rather than 32, with the nine rerun seed evaluations uncharged.
-  Native `GEPA.compile` matched pinned DSPy 3.5.0 / GEPA 0.1.4 on ordered
+  Native `GEPA.compile` matched pinned DSPy 3.5.1 / GEPA 0.1.4 on ordered
   calls, scores, lineage, winner, and merge logs without an optimizer change.
   All 23 restart phases passed in Debug, and the four merge phases branching
   from the uncached checkpoint passed in ReleaseSafe. The broader build and
@@ -7967,7 +7967,7 @@ target. The bundled live smoke is not an application acceptance test.
   accepts the merge on the new scores, then validates it on all nine rows.
   The archived scores and their row order stay intact. The cumulative budget
   rises from 15 to 40, excluding the nine rerun seed evaluations.
-  Native `GEPA.compile` matched pinned DSPy 3.5.0 / GEPA 0.1.4 on ordered
+  Native `GEPA.compile` matched pinned DSPy 3.5.1 / GEPA 0.1.4 on ordered
   calls, scores, lineage, winner, and merge logs without an optimizer change.
   All 24 restart phases passed in Debug; the five cached-checkpoint merge
   phases passed in ReleaseSafe. The broader build and full reference gate
@@ -7978,7 +7978,7 @@ target. The bundled live smoke is not an application acceptance test.
   merge's cached scores. The retry makes five fresh merge calls and reuses
   those new scores for validation; the merge wins. The cumulative metric
   budget moves from 15 to 19 to 28, excluding rerun seed calls. Native and
-  pinned DSPy 3.5.0 / GEPA 0.1.4 agree on ordered calls, scores, lineage,
+  pinned DSPy 3.5.1 / GEPA 0.1.4 agree on ordered calls, scores, lineage,
   winner, and merge logs. Reinjecting just the two stale rows into a
   disposable native checkpoint suppressed all five merge calls and kept
   the old winner, confirming that the regression catches stale cache reuse.
@@ -7987,7 +7987,7 @@ target. The bundled live smoke is not an application acceptance test.
   was needed and no blocker remains for this case. The integrated build,
   ReleaseSafe variant, and live inference were not run for this iteration.
   GEPA now rejects reordered same-length validation sets on resume. In the
-  retained cross-process `GEPA.compile` regression, pinned DSPy 3.5.0 /
+  retained cross-process `GEPA.compile` regression, pinned DSPy 3.5.1 /
   GEPA 0.1.4 ran the reordered seed and kept the archived scores and outputs
   at their old row IDs; the previous native build also accepted the restart.
   Native now refuses before any LM calls and leaves the checkpoint byte-for-byte
@@ -8023,7 +8023,7 @@ target. The bundled live smoke is not an application acceptance test.
   ReleaseSafe build and new live inference were not run in that iteration.
   The next cross-process `GEPA.compile` regression changed only the answer in
   `Context.demos_override`, leaving the stored demos, datasets, and revision
-  unchanged. Pinned DSPy 3.5.0 / GEPA 0.1.4, using the explicit `Predict`
+  unchanged. Pinned DSPy 3.5.1 / GEPA 0.1.4, using the explicit `Predict`
   `demos` keyword, made four calls with the new override and retained the old
   scores and outputs. Before the fix, native also accepted the restart and
   made four calls. Version 5 now refuses before any model call or checkpoint
@@ -8051,7 +8051,7 @@ target. The bundled live smoke is not an application acceptance test.
   inference was needed.
   The next cross-process `GEPA.compile` regression changed only the stored
   `PredictState.config` temperature from 0.25 to 0.75, without a context
-  override. Pinned DSPy 3.5.0 / GEPA 0.1.4 made four calls at the new
+  override. Pinned DSPy 3.5.1 / GEPA 0.1.4 made four calls at the new
   temperature while retaining archived seed scores and outputs; the old
   native build also made four calls. Version 7 now refuses before any model
   call and leaves the checkpoint byte-for-byte unchanged. A separately
@@ -8078,7 +8078,7 @@ target. The bundled live smoke is not an application acceptance test.
   requests, and both historical live transcripts in offline replay. No
   new inference was needed.
   The cross-process `GEPA.compile` regression now changes only the task
-  adapter from XML to Chat. Pinned DSPy 3.5.0 / GEPA 0.1.4 made four calls
+  adapter from XML to Chat. Pinned DSPy 3.5.1 / GEPA 0.1.4 made four calls
   with Chat prompts but kept the archived XML seed scores and outputs.
   The previous native build also accepted the restart and made four calls.
   Version 9 now rejects the change before any model call and leaves the
@@ -8105,7 +8105,7 @@ target. The bundled live smoke is not an application acceptance test.
   all 687 mock requests, and both existing live transcripts in offline replay.
   No new inference was needed.
   The cross-process `GEPA.compile` regression now enables JSON fallback
-  without changing the XML adapter. Pinned DSPy 3.5.0 / GEPA 0.1.4 retried
+  without changing the XML adapter. Pinned DSPy 3.5.1 / GEPA 0.1.4 retried
   the malformed seed response with JSON and kept the archived scores and
   outputs. The previous native build also accepted the restart and made
   three model calls. Version 11 rejects the change before any model call
@@ -8120,7 +8120,7 @@ target. The bundled live smoke is not an application acceptance test.
   in offline replay. No new inference was needed.
   The cross-process `GEPA.compile` regression now disables native function
   calling for a task with `Tool` inputs and a `ToolCalls` output, keeping the
-  XML adapter and LM fixed. Pinned DSPy 3.5.0 / GEPA 0.1.4 reran two seed
+  XML adapter and LM fixed. Pinned DSPy 3.5.1 / GEPA 0.1.4 reran two seed
   requests without tool declarations but kept the archived scores and
   outputs. The previous native build also accepted the restart and made two
   model calls. Version 12 refuses before inference and leaves the checkpoint
@@ -8135,7 +8135,7 @@ target. The bundled live smoke is not an application acceptance test.
   in offline replay. No new inference was needed.
   A cross-process `GEPA.compile` regression now changes the bound task LM's
   function-calling capability while keeping its name and the XML adapter's
-  native tool policy fixed. Pinned DSPy 3.5.0 / GEPA 0.1.4 reran two seed
+  native tool policy fixed. Pinned DSPy 3.5.1 / GEPA 0.1.4 reran two seed
   requests without tool declarations and retained the archived scores and
   outputs. The previous native build also made two calls. Version 13 refuses
   before any model call and leaves the checkpoint byte-for-byte unchanged.
@@ -8148,7 +8148,7 @@ target. The bundled live smoke is not an application acceptance test.
   and offline replay. No fresh live inference was needed.
   The cross-process `GEPA.compile` regression now disables native reasoning
   on the bound LM of a `ChainOfThought` task without changing its name.
-  Pinned DSPy 3.5.0 / GEPA 0.1.4 reran two seed requests with an explicit
+  Pinned DSPy 3.5.1 / GEPA 0.1.4 reran two seed requests with an explicit
   `<plan>` output but retained the archived scores and outputs. The previous
   native build also made two calls. Version 14 rejects the change before
   any model call and preserves the checkpoint byte-for-byte. An unchanged
@@ -8163,7 +8163,7 @@ target. The bundled live smoke is not an application acceptance test.
   summaries. Before the fix, writing the first checkpoint failed with
   `UnsupportedGepaCheckpointValue`. Version 15 restores the archived summary
   as a `Reasoning` instance even when fresh seed calls return different text.
-  Debug and ReleaseSafe matched pinned DSPy 3.5.0 / GEPA 0.1.4 on ordered
+  Debug and ReleaseSafe matched pinned DSPy 3.5.1 / GEPA 0.1.4 on ordered
   calls, archived outputs, scores, frontier leaders, winner, and the
   four-evaluation budget. Integrated Debug passed 847 tests and all 40
   steps, including examples. The offline reference gate passed the restart
@@ -8172,7 +8172,7 @@ target. The bundled live smoke is not an application acceptance test.
   replay; the two remaining historical transcripts passed separately in
   both runtimes. No new live inference or integrated ReleaseSafe build ran.
   A cross-process `GEPA.compile` regression now replaces only the
-  `TwoStepAdapter` extraction LM. Pinned DSPy 3.5.0 / GEPA 0.1.4
+  `TwoStepAdapter` extraction LM. Pinned DSPy 3.5.1 / GEPA 0.1.4
   extracted `high` instead of `low` for both fresh seed rows but retained
   the archived scores and outputs. The previous native build accepted the
   change and made two main and two extraction calls. Version 16 rejects
@@ -8214,7 +8214,7 @@ target. The bundled live smoke is not an application acceptance test.
   retrievers, and unchecked scoring settings still rely on the caller's
   revision.
   The next cross-process `GEPA.compile` regression changed `failure_score`
-  from 0.25 to 0.75. Pinned DSPy 3.5.0 / GEPA 0.1.4 kept the seed
+  from 0.25 to 0.75. Pinned DSPy 3.5.1 / GEPA 0.1.4 kept the seed
   candidate's archived 0.25 parse-failure score but scored a new candidate's
   parse failure at 0.75, changing the row's frontier leaders. The previous
   native build also accepted the restart and made six model calls. Version
@@ -8241,7 +8241,7 @@ target. The bundled live smoke is not an application acceptance test.
   both runtimes matched all 687 mock requests and both saved 3.5.0 transcripts.
   No new live inference was needed.
   A cross-process `GEPA.compile` regression changed only the `answer`
-  annotation from string to integer. Pinned DSPy 3.5.0 / GEPA 0.1.4 put an
+  annotation from string to integer. Pinned DSPy 3.5.1 / GEPA 0.1.4 put an
   archived string and a newly evaluated integer on the same validation row's
   frontier. The previous native build also accepted the restart and made six
   model calls. Version 21 rejects the change before any model call and leaves
@@ -8299,7 +8299,7 @@ target. The bundled live smoke is not an application acceptance test.
   revision change.
   A cross-process `GEPA.compile` regression changed only the bound task LM's
   `supports_decision_requests` flag, keeping the model name, criterion, and
-  datasets fixed. Pinned DSPy 3.5.0 / GEPA 0.1.4 made six native judgment
+  datasets fixed. Pinned DSPy 3.5.1 / GEPA 0.1.4 made six native judgment
   calls and scored the new candidate against archived generative seed scores.
   The old native build also accepted the restart and made six model calls.
   Version 25 includes the flag in the effective LM digest.
@@ -8316,7 +8316,7 @@ target. The bundled live smoke is not an application acceptance test.
   live inference was needed.
   A cross-process `GEPA.compile` regression then changed either
   `supports_response_schema` or `supports_response_format` on the same-name
-  bound task LM. Pinned DSPy 3.5.0 / GEPA 0.1.4 switched from JSON-object
+  bound task LM. Pinned DSPy 3.5.1 / GEPA 0.1.4 switched from JSON-object
   requests to strict schema requests or requests with no response format,
   respectively, and compared fresh candidate scores with the archived
   JSON-object seed scores. The old native build accepted both changes and
@@ -8337,7 +8337,7 @@ target. The bundled live smoke is not an application acceptance test.
   still applies, and arbitrary non-integer raw number strings remain unsupported.
   The old build failed to save the first checkpoint with
   `UnsupportedGepaCheckpointValue`. A two-process `GEPA.compile` regression
-  matched pinned DSPy 3.5.0 / GEPA 0.1.4 on ordered calls, exact archived and
+  matched pinned DSPy 3.5.1 / GEPA 0.1.4 on ordered calls, exact archived and
   new outputs, scores, frontier, winner, and metric budget. Native completion
   records also retained the exact integers. The regression passed in Debug
   and ReleaseSafe, the full GEPA restart oracle passed in Debug, and the
@@ -8362,7 +8362,7 @@ target. The bundled live smoke is not an application acceptance test.
   Before the change, a typed Java Code output blocked the first save with
   `UnsupportedGepaCheckpointValue`. The retained two-process `GEPA.compile`
   regression uses two distinct classes with the same language and model
-  name. Pinned DSPy 3.5.0 / GEPA 0.1.4 preserved their distinction across
+  name. Pinned DSPy 3.5.1 / GEPA 0.1.4 preserved their distinction across
   restart, though its reconstructed archived classes were not identical to
   the new process's declarations. Native restore uses the exact registered
   Zig types in prediction fields and completions, leaving identical plain
@@ -8377,7 +8377,7 @@ target. The bundled live smoke is not an application acceptance test.
   GEPA now saves and restores typed `BoundingBox` predictions, including boxes
   nested in lists. Previously, the first checkpoint write failed with
   `UnsupportedGepaCheckpointValue`. The two-process `GEPA.compile` regression
-  matched pinned DSPy 3.5.0 / GEPA 0.1.4 on ordered calls, archived and new
+  matched pinned DSPy 3.5.1 / GEPA 0.1.4 on ordered calls, archived and new
   geometry, scores, frontier, winner, and metric budget. Native checks
   confirmed the type in prediction fields and completions while an identical
   dictionary stayed plain. Invalid geometry and overlapping type markers were
@@ -8419,7 +8419,7 @@ target. The bundled live smoke is not an application acceptance test.
   and completions; DSPy's cloudpickle restores an equivalent dynamic
   subclass with the same name and criteria, not the fresh process's class
   object. The two-process `GEPA.compile` regression passed in Debug and
-  ReleaseSafe against pinned DSPy 3.5.0 / GEPA 0.1.4: ordered judgment calls,
+  ReleaseSafe against pinned DSPy 3.5.1 / GEPA 0.1.4: ordered judgment calls,
   archived and new evidence, scores, frontier, winner, and metric budget matched.
   A changed binding and four corrupt checkpoint variants were refused before
   any model call without rewriting the file. Both integrated builds passed
@@ -8431,7 +8431,7 @@ target. The bundled live smoke is not an application acceptance test.
   GEPA now checkpoints validated base `Score` and registered
   `ScoreWithLevels` values, retaining integer probability keys and the exact
   registered Zig type in prediction fields and completions. The retained
-  two-process `GEPA.compile` regression matched pinned DSPy 3.5.0 / GEPA
+  two-process `GEPA.compile` regression matched pinned DSPy 3.5.1 / GEPA
   0.1.4 on ordered judgment calls, evidence, scores, frontier, winner, and
   metric budget (4 before restart, 8 after). A changed binding and six corrupt
   checkpoints were rejected before any model call without rewriting the file.
@@ -8445,7 +8445,7 @@ target. The bundled live smoke is not an application acceptance test.
   GEPA now checkpoints validated base `Choice` and registered
   `ChoiceWithOptions` values. Before the fix, `GEPA.compile` failed at the
   first save with `UnsupportedGepaCheckpointValue`. In Debug and ReleaseSafe,
-  the retained two-process regression matched pinned DSPy 3.5.0 / GEPA 0.1.4
+  the retained two-process regression matched pinned DSPy 3.5.1 / GEPA 0.1.4
   on ordered judgment calls, archived and new choices, scores, frontier,
   winner, and metric budget (4 before restart, 8 after). It checked that
   integer and boolean options and string probability labels survived in
@@ -8463,7 +8463,7 @@ target. The bundled live smoke is not an application acceptance test.
   GEPA now saves ReAct histories containing tuple-valued tool results.
   Previously the first checkpoint save failed with
   `UnsupportedGepaCheckpointValue`. The retained two-process `GEPA.compile`
-  regression matched pinned DSPy 3.5.0 / GEPA 0.1.4 on ordered calls,
+  regression matched pinned DSPy 3.5.1 / GEPA 0.1.4 on ordered calls,
   archived and new histories (including tool IDs, arguments, results, and
   reasoning), validation scores, winner, and metric budget (2 before
   restart, 6 after). A tuple and a list with identical elements kept their
@@ -8493,7 +8493,7 @@ target. The bundled live smoke is not an application acceptance test.
   localhost `/v1/responses` endpoint. The old build sent the correct IDs,
   arguments and outputs but dropped `lookup` and `submit` from the result
   rows even with `tool_result_name = .include`. The fixed build matched
-  pinned DSPy 3.5.0 / GEPA 0.1.4 on the ordered function-call and result rows
+  pinned DSPy 3.5.1 / GEPA 0.1.4 on the ordered function-call and result rows
   for both `.include` and `.omit`. Checkpoint version 26 is unchanged.
   The deterministic transcript now records those names and compares them
   strictly; the two older live recordings are unchanged and do not assert
