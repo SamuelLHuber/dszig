@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cross-runtime gate against real DSPy 3.5.0 (uv.lock pins every package by
+# Cross-runtime gate against real DSPy 3.5.1 (uv.lock pins every package by
 # version and sha256):
 #   1. regenerating the golden fixtures with DSPy (and the Optuna 4.5.0 TPE
 #      trace MIPROv2 relies on, and positional multi-hop trace selections)
@@ -32,10 +32,10 @@
 #      tool, module and LM messages. The production example harness validates
 #      the offline self-improving loop, versioned artifacts, callbacks and OTLP
 #      evidence with a feedback-removal negative control.
-#   8. Both runtimes replay the independently recorded 3.5.0 deterministic mock
+#   8. Both runtimes replay the independently recorded deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
-#      Immutable 3.4.1 live recordings remain historical, not 3.5.0 proof.
+#      Immutable older-version live recordings remain historical, not current-version proof.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/../.."
@@ -241,9 +241,9 @@ mock_transcript="$root/tests/fixtures/dspy_3_5_1_mock_suite.json"
 (cd "$root" && zig build replay -- "$mock_transcript")
 uv run --locked check_live.py "$mock_transcript"
 shopt -s nullglob
-live_transcripts=("$root"/tests/fixtures/live/*_3.5.0*.json)
+live_transcripts=("$root"/tests/fixtures/live/*_3.5.1*.json)
 if ((${#live_transcripts[@]} == 0)); then
-  echo "note: no DSPy 3.5.0 live-model transcript is present; deterministic mock replay is not live proof"
+  echo "note: no DSPy 3.5.1 live-model transcript is present; deterministic mock replay is not live proof"
 fi
 for transcript in "${live_transcripts[@]}"; do
   (cd "$root" && zig build replay -- "$transcript")
