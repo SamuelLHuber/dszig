@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seeded concurrent-evaluation differential fuzzing against real DSPy 3.5.0.
+"""Seeded concurrent-evaluation differential fuzzing against real DSPy 3.5.1.
 
 The deterministic arithmetic module uses no LM. Parallel cases keep max_errors
 above the number of examples so every scheduled row finishes; serial cases also

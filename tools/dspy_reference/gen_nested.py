@@ -1,5 +1,5 @@
 """Golden fixture for nested field types (Pydantic models, list[T], Optional)
-in DSPy 3.5.0: ChatAdapter and JSONAdapter prompts plus one parsed answer.
+in DSPy 3.5.1: ChatAdapter and JSONAdapter prompts plus one parsed answer.
 
 Usage: uv run gen_nested.py [out_dir]  (default: ../../tests/fixtures)"""
 

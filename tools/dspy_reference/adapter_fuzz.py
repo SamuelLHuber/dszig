@@ -29,7 +29,7 @@ if dspy.__version__ != "3.5.1":
 
 ROOT = Path(__file__).resolve().parents[2]
 TRANSCRIPTS = [
-    "tests/fixtures/dspy_3_5_0_mock_suite.json",
+    "tests/fixtures/dspy_3_5_1_mock_suite.json",
     "tests/fixtures/live/dspy_3.5.0_gpt-5.6-luna.json",
     "tests/fixtures/live/dspy_3.5.0_gpt-6-luna.json",
 ]
