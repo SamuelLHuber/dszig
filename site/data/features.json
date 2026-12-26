@@ -393,8 +393,8 @@
     "optimize.zig",
     "parallel.zig"
    ],
-   "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
-   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration; DSPy 3.5.1 straggler-timeout resubmission is absent.",
+   "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig; straggler.json timing oracle (invocation counts and winner tags vs real ParallelExecutor)",
+   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration; straggler-timeout resubmission matches DSPy 3.5.1 (#9912: at most two attempts per item, first completion wins) through explicit evaluator options rather than ambient defaults.",
    "upstream": "evaluate/evaluate.py",
    "improvement": {
     "api": "Evaluation programs and metrics are typed native interfaces, and parallelism/capacity are explicit rather than ambient Python thread and settings state.",
