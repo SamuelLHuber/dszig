@@ -466,11 +466,11 @@ def errors():
         class FailEngine:
             def complete(self, request):
                 calls.append(1)
-                raise cls("boom")
+                raise cls(message="boom")
 
         class AsyncFail:
             async def complete(self, request):
-                raise cls("boom")
+                raise cls(message="boom")
 
         lm = dspy.BaseLM(model="openai/x", cache=False, num_retries=3, engine=FailEngine(), async_engine=AsyncFail())
         with dspy.context(lm=lm, adapter=dspy.ChatAdapter()):
@@ -492,7 +492,7 @@ def errors():
         drive(spec, callback, failure=name)
         return name, len(calls)
 
-    for name in ("LMRateLimitError", "LMServerError", "LMUnexpectedError", "LMAuthError"):
+    for name in ("LMRateLimitError", "LMServerError", "LMUnexpectedError", "LMAuthError", "ContextWindowExceededError"):
         real, bridge = real_outcome(name), bridge_outcome(name)
         assert real == bridge, (name, real, bridge)
         print("error parity", name, real, flush=True)

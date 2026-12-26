@@ -1,10 +1,10 @@
 # DSZig
 
-A native Zig port of selected [DSPy 3.5.0](https://github.com/stanfordnlp/dspy/releases/tag/3.5.0)
+A native Zig port of selected [DSPy 3.5.1](https://github.com/stanfordnlp/dspy/releases/tag/3.5.1)
 APIs, with **no Zig package dependencies**. Signatures are checked at compile time;
 allocators and execution context are explicit.
 
-The [optional Linux Python bundle](#python-compatibility-bundle) runs DSPy 3.5.0
+The [optional Linux Python bundle](#python-compatibility-bundle) runs DSPy 3.5.1
 RLM, Flex and optimizers with host callbacks. The compatibility matrix lists the
 tested behaviors and provider limitations. Native image, encoded audio, and document inputs and
 OpenAI streaming cover the paths described below, not general multimodal or
@@ -98,7 +98,7 @@ The library targets Zig 0.17.0. The repository toolchain and CI installer pin
 the compiler and apply a Darwin-only standard-library fix for interrupted TCP
 connects. Use `devenv shell` on macOS to pick up that fix; an unpatched Zig
 0.17.0 can intermittently fail HTTP requests before sending them. The reference
-harness separately pins CPython 3.11.17, DSPy 3.5.0 and every Python dependency in
+harness separately pins CPython 3.11.17, DSPy 3.5.1 and every Python dependency in
 `tools/dspy_reference/uv.lock`. Python is reference tooling, not a library runtime
 dependency. `build.zig.zon` has `.dependencies = .{}`.
 

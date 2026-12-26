@@ -111,7 +111,7 @@ class Engine:
             cls = getattr(exceptions, result["error"], None)
             if not isinstance(cls, type) or not issubclass(cls, exceptions.LMError):
                 raise ValueError("invalid LM error")
-            raise cls(result["message"])
+            raise cls(message=result["message"])
         return serde.response_from_dict(result)
 
 

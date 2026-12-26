@@ -28,6 +28,19 @@ pub const Pattern = enum(u8) {
     wandb_prefix,
     openai_reasoning_family,
     gemini_chat,
+    jev_version,
+    claude_fable_mythos_or_opus_sonnet_5plus,
+    claude_sonnet_5plus,
+    claude_major_5plus,
+    claude_version_from_5,
+    minimax_prefix,
+    gemini_namespaced_pro_flash_argon,
+    gemini_namespaced_4plus,
+    zai_glm_5plus,
+    deepseek_v4plus,
+    moonshot_kimi_k3plus,
+    xiaomi_mimo_v2plus,
+    meta_muse_spark,
 };
 
 /// Exact pattern texts, indexed by @intFromEnum(Pattern). Two of the twelve
@@ -47,6 +60,19 @@ const sources = [_][]const u8{
         "(?![a-z0-9]))",
     "gemini-(?!.*(?:-tts|-image|-live|-audio|-embedding|-computer-use|-robotics|-transcribe" ++
         "|-translate))(?:2[.-][5-9]|[3-9](?:[.-]\\d{1,2})?)-(?:pro|flash)(?:-lite)?(?![a-z])",
+    "^jev-(?:latest|preview|1\\.13\\.0|1\\.14\\.0)$",
+    "claude-(?:fable|mythos)-|claude-(?:opus|sonnet)-(?:5[-._](?:[5-9]|[1-9]\\d)|[6-9])(?!\\d)",
+    "claude-sonnet-(?:5[-._](?:[5-9]|[1-9]\\d)|[6-9])(?!\\d)",
+    "claude-[a-z]+-[5-9](?!\\d)",
+    "claude-[a-z]+-(?:5[-._](?:[1-9]|[1-9]\\d)(?!\\d)|[6-9](?!\\d)(?:[-._]\\d{1,2}(?!\\d))?)",
+    "^minimax/",
+    "^gemini/gemini-(?!.*(?:-tts|-image|-live|-audio|-embedding|-computer-use|-robotics|-transcribe|-translate))(?:[3-9]|[1-9][0-9]+)(?:\\.\\d+)?-(?:pro|flash|argon)(?:-|$)",
+    "^gemini/gemini-(?!.*(?:-tts|-image|-live|-audio|-embedding|-computer-use|-robotics|-transcribe|-translate))(?:[4-9]|[1-9][0-9]+)(?:[.-]|$)",
+    "(?:^|/)z-ai/glm-[5-9]",
+    "(?:^|/)deepseek/deepseek-v[4-9]",
+    "(?:^|/)moonshotai/kimi-k[3-9]",
+    "(?:^|/)xiaomi/mimo-v[2-9]",
+    "(?:^|/)meta/muse-spark",
 };
 
 comptime {
@@ -81,6 +107,19 @@ pub fn search(pattern: Pattern, model: []const u8) bool {
         .wandb_prefix => std.mem.startsWith(u8, model, "wandb/"),
         .openai_reasoning_family => openaiReasoningFamily(model),
         .gemini_chat => geminiChat(model),
+        .jev_version => jevVersion(model),
+        .claude_fable_mythos_or_opus_sonnet_5plus => claudeFableMythosOrOpusSonnet5Plus(model),
+        .claude_sonnet_5plus => claudeOpusSonnetVersion(model, "sonnet"),
+        .claude_major_5plus => claudeMajor5Plus(model),
+        .claude_version_from_5 => claudeVersionFrom5(model),
+        .minimax_prefix => std.mem.startsWith(u8, model, "minimax/"),
+        .gemini_namespaced_pro_flash_argon => geminiNamespaced(model, '3', true),
+        .gemini_namespaced_4plus => geminiNamespaced(model, '4', false),
+        .zai_glm_5plus => boundaryPrefixedDigit(model, "z-ai/glm-", '5'),
+        .deepseek_v4plus => boundaryPrefixedDigit(model, "deepseek/deepseek-v", '4'),
+        .moonshot_kimi_k3plus => boundaryPrefixedDigit(model, "moonshotai/kimi-k", '3'),
+        .xiaomi_mimo_v2plus => boundaryPrefixedDigit(model, "xiaomi/mimo-v", '2'),
+        .meta_muse_spark => boundaryPrefixedDigit(model, "meta/muse-spark", null),
     };
 }
 
@@ -381,6 +420,190 @@ fn geminiChat(model: []const u8) bool {
     return false;
 }
 
+/// `^jev-(?:latest|preview|1\.13\.0|1\.14\.0)$`.
+fn jevVersion(model: []const u8) bool {
+    if (!std.mem.startsWith(u8, model, "jev-")) return false;
+    const rest = model["jev-".len..];
+    for ([_][]const u8{ "latest", "preview", "1.13.0", "1.14.0" }) |tag| {
+        if (std.mem.startsWith(u8, rest, tag)) {
+            if (atEnd(model, "jev-".len + tag.len)) return true;
+        }
+    }
+    return false;
+}
+
+/// `[5-9]|[1-9]\d` followed by `(?!\d)` at `index`, with the single-digit
+/// alternative tried before the two-digit one, as the alternation orders them.
+fn claudeMinor5Plus(model: []const u8, index: usize) bool {
+    const first = byteAt(model, index) orelse return false;
+    if (first >= '5' and first <= '9') {
+        if (digitBytes(model, index + 1) == 0) return true;
+    }
+    if (first >= '1' and first <= '9') {
+        const second = digitBytes(model, index + 1);
+        if (second != 0) {
+            if (digitBytes(model, index + 1 + second) == 0) return true;
+        }
+    }
+    return false;
+}
+
+/// `(?:5[-._](?:[5-9]|[1-9]\d)|[6-9])(?!\d)` at `index`.
+fn claudeOpusSonnetVersionAt(model: []const u8, index: usize) bool {
+    if (byteAt(model, index) == '5' and isOneOf(byteAt(model, index + 1), "-._")) {
+        if (claudeMinor5Plus(model, index + 2)) return true;
+    }
+    if (inRange(byteAt(model, index), '6', '9')) {
+        if (digitBytes(model, index + 1) == 0) return true;
+    }
+    return false;
+}
+
+/// `claude-(?:opus|sonnet)-(?:5[-._]…|[6-9])(?!\d)` for one literal family.
+fn claudeOpusSonnetVersion(model: []const u8, comptime family: []const u8) bool {
+    const stem = "claude-" ++ family ++ "-";
+    var from: usize = 0;
+    while (std.mem.indexOfPos(u8, model, from, stem)) |start| : (from = start + 1) {
+        if (claudeOpusSonnetVersionAt(model, start + stem.len)) return true;
+    }
+    return false;
+}
+
+/// `claude-(?:fable|mythos)-|claude-(?:opus|sonnet)-(?:5[-._]…|[6-9])(?!\d)`.
+fn claudeFableMythosOrOpusSonnet5Plus(model: []const u8) bool {
+    if (std.mem.indexOf(u8, model, "claude-fable-") != null) return true;
+    if (std.mem.indexOf(u8, model, "claude-mythos-") != null) return true;
+    if (claudeOpusSonnetVersion(model, "opus")) return true;
+    return claudeOpusSonnetVersion(model, "sonnet");
+}
+
+/// `claude-[a-z]+-[5-9](?!\d)`.
+fn claudeMajor5Plus(model: []const u8) bool {
+    var from: usize = 0;
+    while (std.mem.indexOfPos(u8, model, from, "claude-")) |start| : (from = start + 1) {
+        const major = claudeFamilyEnd(model, start) orelse continue;
+        if (inRange(byteAt(model, major), '5', '9')) {
+            if (digitBytes(model, major + 1) == 0) return true;
+        }
+    }
+    return false;
+}
+
+/// `claude-[a-z]+-(?:5[-._](?:[1-9]|[1-9]\d)(?!\d)|[6-9](?!\d)(?:[-._]\d{1,2}(?!\d))?)`.
+/// The minor group after a bare major is optional and cannot fail the match.
+fn claudeVersionFrom5(model: []const u8) bool {
+    var from: usize = 0;
+    while (std.mem.indexOfPos(u8, model, from, "claude-")) |start| : (from = start + 1) {
+        const major = claudeFamilyEnd(model, start) orelse continue;
+        if (byteAt(model, major) == '5' and isOneOf(byteAt(model, major + 1), "-._")) {
+            const minor = major + 2;
+            const first = byteAt(model, minor) orelse 0;
+            if (first >= '1' and first <= '9') {
+                if (digitBytes(model, minor + 1) == 0) return true;
+                const second = digitBytes(model, minor + 1);
+                if (second != 0) {
+                    if (digitBytes(model, minor + 1 + second) == 0) return true;
+                }
+            }
+        }
+        if (inRange(byteAt(model, major), '6', '9')) {
+            if (digitBytes(model, major + 1) == 0) return true;
+        }
+    }
+    return false;
+}
+
+/// The mode lines the Gemini negative lookaheads exclude.
+const gemini_excluded = [_][]const u8{
+    "-tts",          "-image",    "-live",       "-audio",     "-embedding",
+    "-computer-use", "-robotics", "-transcribe", "-translate",
+};
+
+/// `^gemini/gemini-(?!…)(?:[M-9]|[1-9][0-9]+)…` where M is `min_major`.
+/// `tiered` selects the `-(?:pro|flash|argon)(?:-|$)` tail over `(?:[.-]|$)`.
+fn geminiNamespaced(model: []const u8, comptime min_major: u8, comptime tiered: bool) bool {
+    const stem = "gemini/gemini-";
+    if (!std.mem.startsWith(u8, model, stem)) return false;
+    const version = stem.len;
+    const line_end = std.mem.indexOfScalarPos(u8, model, version, '\n') orelse model.len;
+    for (gemini_excluded) |line| {
+        if (std.mem.indexOf(u8, model[version..line_end], line) != null) return false;
+    }
+    // Candidate version ends in regex trial order: the single digit first,
+    // then the multi-digit run from its longest down to two digits.
+    var ends: [20]usize = undefined;
+    var count: usize = 0;
+    const first = byteAt(model, version) orelse return false;
+    if (first >= min_major and first <= '9') {
+        ends[0] = version + 1;
+        count = 1;
+    }
+    if (first >= '1' and first <= '9') {
+        var run_end = version + 1;
+        while (inRange(byteAt(model, run_end), '0', '9')) run_end += 1;
+        // A multi-digit version needs at least two digits.
+        while (run_end - version >= 2 and count < ends.len) : (run_end -= 1) {
+            ends[count] = run_end;
+            count += 1;
+        }
+    }
+    for (ends[0..count]) |end| {
+        if (geminiNamespacedTail(model, end, line_end, tiered)) return true;
+    }
+    return false;
+}
+
+fn geminiNamespacedTail(model: []const u8, end: usize, line_end: usize, comptime tiered: bool) bool {
+    if (!tiered) {
+        if (isOneOf(byteAt(model, end), ".-")) return true;
+        return atEnd(model, end);
+    }
+    // `(?:\.\d+)?-(?:pro|flash|argon)(?:-|$)`: either the group is absent and
+    // the hyphen sits at the version end, or it is present and the hyphen
+    // closes a digit run of one or more. Order is irrelevant to success.
+    if (geminiTieredEnd(model, end, line_end)) return true;
+    if (byteAt(model, end) == '.') {
+        var hyphen = end + 1;
+        while (digitBytes(model, hyphen) != 0) {
+            hyphen += digitBytes(model, hyphen);
+            if (geminiTieredEnd(model, hyphen, line_end)) return true;
+        }
+    }
+    return false;
+}
+
+/// `-(?:pro|flash|argon)(?:-|$)` at `index`.
+fn geminiTieredEnd(model: []const u8, index: usize, line_end: usize) bool {
+    _ = line_end;
+    if (byteAt(model, index) != '-') return false;
+    for ([_][]const u8{ "pro", "flash", "argon" }) |tier| {
+        if (startsAt(model, index + 1, tier)) {
+            const after = index + 1 + tier.len;
+            if (byteAt(model, after) == '-') return true;
+            if (atEnd(model, after)) return true;
+        }
+    }
+    return false;
+}
+
+/// `(?:^|/)` + prefix + `[low-9]` when `low` is non-null.
+fn boundaryPrefixedDigit(model: []const u8, comptime prefix: []const u8, comptime low: ?u8) bool {
+    var index: usize = 0;
+    while (index <= model.len) {
+        if (startsAt(model, index, prefix)) {
+            const after = index + prefix.len;
+            if (low) |minimum| {
+                if (inRange(byteAt(model, after), minimum, '9')) return true;
+            } else {
+                return true;
+            }
+        }
+        const slash = std.mem.indexOfScalarPos(u8, model, index, '/') orelse return false;
+        index = slash + 1;
+    }
+    return false;
+}
+
 const testing = std.testing;
 
 fn expectSearch(pattern: Pattern, expected: bool, model: []const u8) !void {
@@ -500,4 +723,230 @@ test "Gemini and W&B patterns keep their version, mode and namespace boundaries"
 
     try expectSearch(.wandb_prefix, true, "wandb/meta-llama/Llama-3.1-8B-Instruct");
     try expectSearch(.wandb_prefix, false, "x/wandb/model");
+}
+
+test "LiteLLM 1.114.1 pattern ports match Python re semantics" {
+    // Every expectation in this block was generated differentially:
+    // Python `re.search` computed it over the same inputs.
+    {
+        const pattern: Pattern = .jev_version;
+        try expectSearch(pattern, true, "jev-latest");
+        try expectSearch(pattern, true, "jev-preview");
+        try expectSearch(pattern, true, "jev-1.13.0");
+        try expectSearch(pattern, true, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, true, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .claude_fable_mythos_or_opus_sonnet_5plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, true, "claude-fable-1");
+        try expectSearch(pattern, true, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, true, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .claude_sonnet_5plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .claude_major_5plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, true, "claude-opus-5");
+        try expectSearch(pattern, true, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .claude_version_from_5;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, true, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .minimax_prefix;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .gemini_namespaced_pro_flash_argon;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .gemini_namespaced_4plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .zai_glm_5plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .deepseek_v4plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .moonshot_kimi_k3plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .xiaomi_mimo_v2plus;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
+    {
+        const pattern: Pattern = .meta_muse_spark;
+        try expectSearch(pattern, false, "jev-latest");
+        try expectSearch(pattern, false, "jev-preview");
+        try expectSearch(pattern, false, "jev-1.13.0");
+        try expectSearch(pattern, false, "jev-1.14.0");
+        try expectSearch(pattern, false, "jev-1.15.0");
+        try expectSearch(pattern, false, "jev-latestx");
+        try expectSearch(pattern, false, "x/jev-latest");
+        try expectSearch(pattern, false, "jev-latest\n");
+        try expectSearch(pattern, false, "jev-");
+        try expectSearch(pattern, false, "claude-fable-1");
+        try expectSearch(pattern, false, "xclaude-mythos-x");
+        try expectSearch(pattern, false, "claude-fable");
+        try expectSearch(pattern, false, "claude-opus-5");
+        try expectSearch(pattern, false, "claude-opus-5-5");
+    }
 }

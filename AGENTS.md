@@ -2,7 +2,7 @@
 
 ## What this project is
 
-DSZig brings the DSPy 3.5.0 programming model to Zig: a systems language
+DSZig brings the DSPy 3.5.1 programming model to Zig: a systems language
 that is fast, statically allocated, compile-time typed, TigerStyle, and has
 C FFI. It is a **port of the programming system, not a Python emulation
 layer** — with one deliberate exception, below.
@@ -36,7 +36,7 @@ violating the above, that is a real gap — close it (see the matrix for
 ## The one deliberate exception
 
 The opt-in python-compat bundle (`zig build -Dpython-compat=true`) runs real
-DSPy 3.5.0 in a supervised, sandboxed process for users who need byte-exact
+DSPy 3.5.1 in a supervised, sandboxed process for users who need byte-exact
 drop-in behavior for RLM/Flex/GEPA-style interpreter features. It is
 strictly opt-in, Linux/macOS, and proves parity through the differential
 gate (`python_compat/check.py`). The zero-dependency core never depends on
@@ -46,7 +46,7 @@ TigerStyle alternative; both are documented side by side in the matrix.
 ## Verification culture
 
 - You don't trust, you verify. Claims need executable evidence: differential
-  oracles against real DSPy 3.5.0, hosted-transcript recordings for provider
+  oracles against real DSPy 3.5.1, hosted-transcript recordings for provider
   behavior, or live structural proofs.
 - Vacuous tests are worse than no tests. A test that cannot fail is a bug.
   Watch for canned responses that make both sides trivially equal.
