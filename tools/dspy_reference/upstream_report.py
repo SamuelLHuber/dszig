@@ -83,7 +83,7 @@ def check(data):
 def update(data):
     api = public_api()
     for row in data["features"]:
-        rel = api.get(row["name"])
+        rel = row.get("upstream") if row.get("beyond_upstream") else api.get(row["name"])
         row["upstream"], row["sha256"] = rel, sha(rel)
     data["dspy"] = dspy.__version__
     FEATURES.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -102,7 +102,7 @@ def bench_segments(paths):
 
 def markdown(data, paths):
     seg = bench_segments(paths)
-    print("| DSPy 3.5.0 | Status | DSZig source | Equality checks | Warning / limit | Replay benchmark (DSPy → DSZig) |")
+    print("| DSPy 3.5.1 | Status | DSZig source | Equality checks | Warning / limit | Replay benchmark (DSPy → DSZig) |")
     print("|---|---|---|---|---|---|")
     for r in data["features"]:
         bench = "; ".join(

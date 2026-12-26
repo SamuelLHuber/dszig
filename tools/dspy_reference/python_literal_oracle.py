@@ -322,8 +322,8 @@ def dspy_boundary_receipt():
     from dspy.adapters import utils
 
     repair_version = importlib.metadata.version("json-repair")
-    if dspy.__version__ != "3.5.0" or repair_version != "0.64.2":
-        raise RuntimeError("Boundary observations require pinned DSPy 3.5.0 / json-repair 0.64.2")
+    if dspy.__version__ != "3.5.1" or repair_version != "0.64.2":
+        raise RuntimeError("Boundary observations require pinned DSPy 3.5.1 / json-repair 0.64.2")
     sources = [
         "", " ", "None", "True", "False", "...", "Ellipsis", "set()", "set ()", "(set)()", "ｓｅｔ()",
         "b'7'", "rb'\\x41'", "b'\\377\\400'", "1+2j", "-1+2j", "-0j",

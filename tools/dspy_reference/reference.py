@@ -141,7 +141,7 @@ class Indented(dspy.Signature):
 
 
 class Retrieve(dspy.Retrieve):
-    """DSPy 3.5.0 `Retrieve.dump_state()` rejects the `json_mode` keyword that
+    """DSPy 3.5.1 `Retrieve.dump_state()` rejects the `json_mode` keyword that
     `Module.save()` passes, so stock RAG programs cannot be saved at all."""
 
     def dump_state(self, json_mode=True):

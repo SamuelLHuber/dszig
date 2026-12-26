@@ -330,7 +330,7 @@
     "api/utils/configure.md#md-1": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "1300cc3b7a172a1c0d0ef4d1ea8c71ed60fab9ee35832b3b31cef2ef0c5bd612",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -338,7 +338,7 @@
     "api/utils/configure.md#md-2": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "e452bad29fedecbb106c6831f1731c590c53c59f703eb301d0b4ccb62e016032",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -346,7 +346,7 @@
     "api/utils/configure.md#md-3": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "80746e903e18b24531eb93c384b4feb65374edfe1056783118c03bcba440253a",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -354,7 +354,7 @@
     "api/utils/configure.md#md-4": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "a97f91d6238ecf6c5a26a3113cd1cf364608e379f1463f43dd2bfcd55ca0c760",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -362,7 +362,7 @@
     "api/utils/context.md#md-1": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "8f02d98a1ed4463f2a3eefcfbb67d8d42bcca28629410998539e7b49e11b37e2",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -370,7 +370,7 @@
     "api/utils/context.md#md-2": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "0dae42ba619078dd951515413d785683103e2dddd3ffa3fb940e249868d9de5b",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -378,7 +378,7 @@
     "api/utils/context.md#md-3": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "01d12969ee3b9508df6dd33b1b62b321c0543acc9de17e4c823c8d1cc96ded44",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -386,7 +386,7 @@
     "api/utils/context.md#md-4": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "b9b174202134e9e898c3fbe17ce38879a5527c1a4726c8eaacf855a028f65a72",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -394,7 +394,7 @@
     "api/utils/context.md#md-5": {
       "example": "examples/docs_language_models.zig",
       "note": "Explicit typed Context instead of global settings.",
-      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value \u2014 demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
+      "reason": "dspy.configure/dspy.context are process-global mutable settings; Zig deliberately threads all configuration (LM, adapter, generation options, rollout overrides) through the caller-owned explicit Context value — demonstrated throughout the executable examples. This is the documented improvement: thread-safe by construction, no hidden global state.",
       "sha256": "187d99ca46c739063074b3bb6fac27c1e011350d53723509194c3fd341255c88",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -482,7 +482,7 @@
     "cheatsheet.md#md-19": {
       "note": "Deferred: live training backend required.",
       "reason": "BootstrapFinetune requires a trainable model provider (OpenAI fine-tuning API or local training backend); not offline-verifiable.",
-      "sha256": "36748cc305d606782b5e19906b72278bd857263a62d5d7c576f265ba5b05b242",
+      "sha256": "9f7a5332ad5b8eacdad45db573d253aa30bacefca2d13443ffacfba85f464a43",
       "status": "deferred"
     },
     "cheatsheet.md#md-2": {
@@ -558,7 +558,7 @@
     "cheatsheet.md#md-28": {
       "example": "examples/docs_async_streaming.zig",
       "note": "Native Zig concurrency instead of Python async coloring.",
-      "reason": "dspy.asyncify wraps a program in a Python coroutine; Zig has no async coloring, so concurrency is the native typed AsyncProgram pool demonstrated in the same example \u2014 same concurrent execution, superior primitive.",
+      "reason": "dspy.asyncify wraps a program in a Python coroutine; Zig has no async coloring, so concurrency is the native typed AsyncProgram pool demonstrated in the same example — same concurrent execution, superior primitive.",
       "sha256": "5b86aa88142c51685ab1ffab6759e9b3f0168387a7b8a2d0a6baa9fa50b1029f",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -658,7 +658,7 @@
     "cheatsheet.md#md-9": {
       "example": "examples/docs_metrics.zig",
       "note": "LLM-judge signature metric.",
-      "reason": "The fact-judge signature pattern \u2014 an assessment signature invoked inside a metric \u2014 is demonstrated end-to-end in the metrics example with the judge answering through a typed Predict.",
+      "reason": "The fact-judge signature pattern — an assessment signature invoked inside a metric — is demonstrated end-to-end in the metrics example with the judge answering through a typed Predict.",
       "sha256": "201d798bdbbf060959c297c3ee9eb40727eb426a371097c2b588dbd61692067a",
       "status": "mapped",
       "test": "tools/docs_examples/check.py"
@@ -918,7 +918,7 @@
     "diving-deeper/tools.md#md-1": {
       "example": "examples/docs_tools.zig",
       "note": "Constructs a search tool from a typed Zig function with explicit query argument schema.",
-      "reason": "Python wraps functions dynamically via type hints and docstrings; Zig tools are typed structs with explicit argument schemas \u2014 same invocation behavior, compile-time checked.",
+      "reason": "Python wraps functions dynamically via type hints and docstrings; Zig tools are typed structs with explicit argument schemas — same invocation behavior, compile-time checked.",
       "sha256": "7e5505df4c9defb02ef5fe6dd9b1d903a315150c6a938a7307993ef2834750a5",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -942,7 +942,7 @@
     "diving-deeper/tools.md#md-4": {
       "example": "examples/docs_async_streaming.zig",
       "note": "No async coloring in Zig; conversion unnecessary.",
-      "reason": "Python async tools need allow_tool_async_sync_conversion bridging; Zig functions are not async-colored, so tools are directly callable \u2014 the conversion row is unnecessary by construction.",
+      "reason": "Python async tools need allow_tool_async_sync_conversion bridging; Zig functions are not async-colored, so tools are directly callable — the conversion row is unnecessary by construction.",
       "sha256": "4ee5009562464166959b00f9c799e3969f8a321bb04de2a6570781305dfa5185",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -1348,7 +1348,7 @@
     "learn/evaluation/metrics.md#md-6": {
       "example": "examples/docs_metrics.zig",
       "note": "Runs the LLM-judged metric inside Evaluate: the judge answers yes and the score is 100%.",
-      "reason": "Python captures the judge LM by closure; Zig metrics are plain function pointers so the judge LM rides in explicit scope \u2014 same scoring behavior, no hidden capture.",
+      "reason": "Python captures the judge LM by closure; Zig metrics are plain function pointers so the judge LM rides in explicit scope — same scoring behavior, no hidden capture.",
       "sha256": "169592fbf27c27d9033c9f04ccaf0c7b451c4c86ca3d17bd1b14a651a5019fcc",
       "status": "mapped",
       "test": "tools/docs_examples/check.py"
@@ -1418,65 +1418,65 @@
       "test": "tools/docs_examples/check.py"
     },
     "learn/programming/7-assertions.md#md-1": {
+      "example": "src/assertions.zig",
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
       "reason": "Assertions are implemented in src/assertions.zig as an improvement over DSPy 3.5.0, which removed the feature entirely: assertTrue/suggestTrue record violations in a scoped sink and assertions.Retry re-runs the module up to max_backtracking_attempts with feedback injected as a predictor input; exhausted hard failures propagate, exhausted soft failures continue with the last output.",
       "sha256": "a51a65e096a43fcacd4715bfdac6f5ffcb8049cb832b1dc9618ffe2bf226b9d6",
       "status": "represented",
-      "example": "src/assertions.zig",
       "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-2": {
+      "example": "src/assertions.zig",
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
       "reason": "Assertions are implemented in src/assertions.zig as an improvement over DSPy 3.5.0, which removed the feature entirely: assertTrue/suggestTrue record violations in a scoped sink and assertions.Retry re-runs the module up to max_backtracking_attempts with feedback injected as a predictor input; exhausted hard failures propagate, exhausted soft failures continue with the last output.",
       "sha256": "f9fcbcf52808aaa4d823a20e1bdcdb1a906dae60fb20e2fad636d605bb623148",
       "status": "represented",
-      "example": "src/assertions.zig",
       "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-3": {
+      "example": "src/assertions.zig",
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
       "reason": "Assertions are implemented in src/assertions.zig as an improvement over DSPy 3.5.0, which removed the feature entirely: assertTrue/suggestTrue record violations in a scoped sink and assertions.Retry re-runs the module up to max_backtracking_attempts with feedback injected as a predictor input; exhausted hard failures propagate, exhausted soft failures continue with the last output.",
       "sha256": "a8aa1e41b8f530a32c266514ead415366e15621427d944eb0abc486b2b85fd4e",
       "status": "represented",
-      "example": "src/assertions.zig",
       "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-4": {
+      "example": "src/assertions.zig",
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
       "reason": "Assertions are implemented in src/assertions.zig as an improvement over DSPy 3.5.0, which removed the feature entirely: assertTrue/suggestTrue record violations in a scoped sink and assertions.Retry re-runs the module up to max_backtracking_attempts with feedback injected as a predictor input; exhausted hard failures propagate, exhausted soft failures continue with the last output.",
       "sha256": "098f8ff80a839816866e3626baa003b766df9753e17ac9e59100135b099f9a20",
       "status": "represented",
-      "example": "src/assertions.zig",
       "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-5": {
+      "example": "src/assertions.zig",
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
       "reason": "Assertions are implemented in src/assertions.zig as an improvement over DSPy 3.5.0, which removed the feature entirely: assertTrue/suggestTrue record violations in a scoped sink and assertions.Retry re-runs the module up to max_backtracking_attempts with feedback injected as a predictor input; exhausted hard failures propagate, exhausted soft failures continue with the last output.",
       "sha256": "8b8379f079019428005490e87ef1faedd4074e8277f3bccfea5174e25e7010d3",
       "status": "represented",
-      "example": "src/assertions.zig",
       "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-6": {
+      "example": "src/assertions.zig",
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
       "reason": "Assertions are implemented in src/assertions.zig as an improvement over DSPy 3.5.0, which removed the feature entirely: assertTrue/suggestTrue record violations in a scoped sink and assertions.Retry re-runs the module up to max_backtracking_attempts with feedback injected as a predictor input; exhausted hard failures propagate, exhausted soft failures continue with the last output.",
       "sha256": "a8ae048cd50100bded942f724da0d6fecb70697597f48801e80b4add09aaf615",
       "status": "represented",
-      "example": "src/assertions.zig",
       "test": "src/assertions.zig"
     },
     "learn/programming/7-assertions.md#md-8": {
+      "example": "src/assertions.zig",
       "note": "Unit-tested end-to-end in the library (retry counts, feedback injection into the retried prompt, hard/soft exhaustion semantics). No differential oracle is possible because DSPy 3.5.0 removed the feature.",
       "reason": "Assertions are implemented in src/assertions.zig as an improvement over DSPy 3.5.0, which removed the feature entirely: assertTrue/suggestTrue record violations in a scoped sink and assertions.Retry re-runs the module up to max_backtracking_attempts with feedback injected as a predictor input; exhausted hard failures propagate, exhausted soft failures continue with the last output.",
       "sha256": "81c27c4b06bbe6ff5da95d0b42edbc014971ecfdb1c555d289c23b0f7e05eb79",
       "status": "represented",
-      "example": "src/assertions.zig",
       "test": "src/assertions.zig"
     },
     "learn/programming/adapters.md#md-1": {
       "example": "examples/docs_cheatsheet.zig",
       "note": "Explicit typed adapter selection.",
-      "reason": "Python selects adapters through process-global dspy.configure; Zig threads the adapter choice through the explicit typed Context \u2014 .xml and .chat adapters are used throughout the executable examples.",
+      "reason": "Python selects adapters through process-global dspy.configure; Zig threads the adapter choice through the explicit typed Context — .xml and .chat adapters are used throughout the executable examples.",
       "sha256": "57ae9ed87b46445b751ff5d1211bf7188ae561fc02e9c68fa0140e5c301c4672",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -1688,43 +1688,43 @@
       "status": "deferred"
     },
     "learn/programming/mcp.md#md-2": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "1abb94aa71e950d035fe20ce18fa90ce0546930c31fa0b960a4226f994857e0d",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "learn/programming/mcp.md#md-3": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
       "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
       "sha256": "c7536df54b1b8cfe6b0e8ece85165f9126f5b78a7d79c0d97b2cc5092a894df1",
       "status": "represented",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "learn/programming/mcp.md#md-4": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "0a7c3b7382084b22661dac8f113ca240a1d7a2c4102e15b6618ef5c403ec4cda",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "learn/programming/mcp.md#md-5": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
       "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
       "sha256": "a1a66e5a2100eece67cde346a79ba24a4e14c5c24baf22e728eb9adc7d18912f",
       "status": "represented",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "learn/programming/mcp.md#md-6": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "f3ead0526442d50603958b8af8084d78d44eba3aeb85c44ccd6d0c769e5a3cf4",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "learn/programming/modules.md#md-1": {
@@ -1919,7 +1919,7 @@
     "learn/programming/tools.md#md-1": {
       "example": "examples/docs_tools.zig",
       "note": "Typed tool construction.",
-      "reason": "Python infers tool schemas from type hints and docstrings dynamically; Zig tools are typed structs with explicit name/desc/argument schemas \u2014 demonstrated with search_docs.",
+      "reason": "Python infers tool schemas from type hints and docstrings dynamically; Zig tools are typed structs with explicit name/desc/argument schemas — demonstrated with search_docs.",
       "sha256": "7ce02b5b0a3919d81e239dca399e82a3dbfd91d2bfcf6ee4c8824d53ff937753",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -1967,7 +1967,7 @@
     "learn/programming/tools.md#md-7": {
       "example": "examples/docs_async_streaming.zig",
       "note": "No async coloring in Zig.",
-      "reason": "Python async tools require asyncio bridging; Zig functions are not async-colored so the same tool is directly callable \u2014 the conversion ceremony is absent by construction.",
+      "reason": "Python async tools require asyncio bridging; Zig functions are not async-colored so the same tool is directly callable — the conversion ceremony is absent by construction.",
       "sha256": "434fa65681cea94ccfd341c0a568cc0789d383a77753b5c6c42b0d47ec798ea3",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -2224,7 +2224,7 @@
     },
     "tutorials/audio/index.ipynb#cell-3": {
       "example": "examples/docs_audio.zig",
-      "note": "SpokenQASignature with a dspy.Audio input field is demonstrated end-to-end \u2014 audio is a first-class typed signature field in Zig.",
+      "note": "SpokenQASignature with a dspy.Audio input field is demonstrated end-to-end — audio is a first-class typed signature field in Zig.",
       "reason": "Typed audio signature.",
       "sha256": "d8722947262fc4082d34cb67b26b28ce4228f4abc0aca0e31bbbe31394bcb81d",
       "status": "mapped",
@@ -2312,7 +2312,7 @@
       "example": "examples/docs_modules.zig",
       "note": "Typed cache composition.",
       "reason": "Subclassing dspy.clients.Cache is Python dynamic dispatch; custom cache keying in Zig is typed compile-time composition.",
-      "sha256": "b7ae148d20076c1a242a6828a45f812f2db0dcf404363974cc4047430dd66a3d",
+      "sha256": "24836004240ebf8e1fc9c0c5646efa13965564f788fd685d61f28a1b95cbd901",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
     },
@@ -2328,14 +2328,38 @@
       "example": "examples/docs_modules.zig",
       "note": "Typed cache keying.",
       "reason": "Custom cache key construction over request dicts maps to typed request hashing in Zig.",
-      "sha256": "0401cc1abf1da1ec433ba983dbd49729bea33baa7e072e0d5c4b03c6b83836c0",
+      "sha256": "bb3566caa662208435fa2c783f4abd10f8ecced5c2dfbd7911109ccc762495c9",
+      "status": "represented",
+      "test": "tools/docs_examples/check.py"
+    },
+    "tutorials/cache/index.md#md-3": {
+      "example": "examples/docs_cache.zig",
+      "note": "Constructor-level prompt_cache default on typed providers.",
+      "reason": "dspy.LM(prompt_cache=CacheConfig(prefix=\"stable\")) is a typed provider-construction field in Zig; engine=\"lm15\" has no meaning in a zero-dependency build because the native engine is the only engine, and cache=False is the independent use_cache execution knob rather than a constructor flag. The constructor default attaching to every ordinary call is demonstrated and unit-tested end-to-end into the Anthropic cache_control wire markers.",
+      "sha256": "e13e55ddbcdd0ef8ccc5561d8280162e228a1fd1814e8a4987a9b424d9b64d74",
+      "status": "represented",
+      "test": "tools/docs_examples/check.py"
+    },
+    "tutorials/cache/index.md#md-4": {
+      "example": "examples/docs_cache.zig",
+      "note": "Call-time override and removal through typed request options.",
+      "reason": "Call-time prompt_cache rides in typed Zig request options and overrides the constructor default with the same precedence as DSPy; prompt_cache=None removal is the absent optional, and lm.copy(prompt_cache=None) is plain struct construction in Zig because providers are values, not Python objects — the copy() validation TypeError is a compile-time impossibility rather than a runtime check.",
+      "sha256": "34d68c5c38489f3430993ab45af978dc14e4bf70aa7fd5b7aba6242d4b31ecff",
+      "status": "represented",
+      "test": "tools/docs_examples/check.py"
+    },
+    "tutorials/cache/index.md#md-5": {
+      "example": "examples/docs_cache.zig",
+      "note": "LiteLLM is a Python-ecosystem compatibility engine.",
+      "reason": "engine=\"litellm\" with cache_control_injection_points is DSPy's optional Python-compatibility path for provider-shaped options; DSZig is zero-dependency and has no LiteLLM shim, so the native CacheConfig(prefix=\"stable\") policy demonstrated in the example is the only — and upstream-recommended — path, matching the migration guidance in the same tutorial section.",
+      "sha256": "34d0cf0740bb6a15c1ff46d7fecff3c782b978b1083c61c02724b59b98eb9f7c",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
     },
     "tutorials/cache/index.md#md-6": {
       "example": "examples/docs_modules.zig",
       "note": "No pickle in Zig cache.",
-      "reason": "restrict_pickle guards Python pickle deserialization; Zig caches never pickle \u2014 cached values are typed JSON, so the entire unsafe-deserialization class is absent by construction.",
+      "reason": "restrict_pickle guards Python pickle deserialization; Zig caches never pickle — cached values are typed JSON, so the entire unsafe-deserialization class is absent by construction.",
       "sha256": "96036f2041edbf69e1bb28b1e602900e15148e8974ca488370eef8341ed99acb",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
@@ -3621,83 +3645,83 @@
       "test": "tools/docs_examples/check.py"
     },
     "tutorials/mcp/index.md#md-10": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
       "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
       "sha256": "e700681ec809f5f0789b04f23dc8e4688bb9dbc59b3ee0932071907339b1ac3c",
       "status": "represented",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-11": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
       "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
       "sha256": "aa4c55a9f5fa73233f94a6874832824b4753b29650b9040647aad5b91d583c1d",
       "status": "represented",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-2": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "893faa4c69be68c82d89b7453fc0709923072e41ce39f252aaffbe25699ed990",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-3": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "2c1b83b7c629e6d814e99b3fbcb4b6514aba9ce24ce9969f9ace5f411c400d05",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-4": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "1c710b6e76608618745855bce93d415f36bffd22699b7fd9679af56240d8aad4",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-5": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "931453b58489ab479e705ce80b67414faa125eb2eb8f28d154e9d2eaf05e63d7",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-6": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "2c43b01b7c26e45e8b66e5881d45dfce76ed16442d87f05e8d7d42b859a90a5e",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-7": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "8d939f45a21d4a94f802a52aae29605a29d00ac233b7d4a92a306bf226ca193e",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-8": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Differential oracle evidence in tools/dspy_reference/mcp_oracle.py (react-stdio mode); usage shape differs from Python async sessions as documented in the MCP improvement row.",
       "reason": "MCP tools run inside ReAct end-to-end: ReAct.initRuntime accepts runtime tool lists and mcp.toolsFromMcp converts server tools into context-carrying react.Tool values; the oracle executes the full loop (tool call against the live server, observation, submit) with exact output.",
       "sha256": "15cf594d47ffd6f7d5ffa826395131fb1cbc9d6dc4b6bad3cee5b51345433fb5",
       "status": "represented",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mcp/index.md#md-9": {
+      "example": "tools/dspy_reference/mcp_oracle.py",
       "note": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
+      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
       "sha256": "7d43fe97e5fabc7a3a07025c4d95773ee30c7b36cf8d111c8268d78f591950df",
       "status": "represented",
-      "reason": "Implemented in src/mcp.zig: zero-dependency MCP client over stdio and streamable HTTP with exact initialize/tools-list/tools-call and DSPy conversion parity, differentially oracle-proven against the reference python MCP SDK client on a live server (positive and negative control in the cross-check). Improvement over DSPy, which requires the external mcp SDK.",
-      "example": "tools/dspy_reference/mcp_oracle.py",
       "test": "tools/dspy_reference/check.sh"
     },
     "tutorials/mem0_react_agent/index.md#md-2": {
@@ -3784,7 +3808,7 @@
       "example": "examples/docs_multihop.zig",
       "note": "orjson file loading maps to embedded typed Examples in the offline example.",
       "reason": "Typed dataset construction.",
-      "sha256": "99e18baa68a09e889cd3f9b355332a5efbf4e2a1631c066b0c0a553c2743812a",
+      "sha256": "2c645570240a104be75386512cf89dc83894e5db98ce52c1aa1b48ba4ab8cfc6",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
     },
@@ -4000,7 +4024,7 @@
       "example": "examples/docs_rag.zig",
       "note": "Document truncation at max_characters is demonstrated verbatim.",
       "reason": "Truncation.",
-      "sha256": "b3afe7c5f8e3edee618c9a541387ad0b7df85fce6b78d6608087f09bb8d6a37d",
+      "sha256": "a4addbe036e7693da17730e572c58bfc016ada5fcb6b980efd5ed6a30b776861",
       "status": "mapped",
       "test": "tools/docs_examples/check.py"
     },
@@ -4094,7 +4118,7 @@
     },
     "tutorials/rag/index.ipynb#cell-3": {
       "example": "examples/docs_rag.zig",
-      "note": "inspect_history is a process-global print hook in Python; Zig exposes the typed History struct \u2014 demonstrated with calls=2.",
+      "note": "inspect_history is a process-global print hook in Python; Zig exposes the typed History struct — demonstrated with calls=2.",
       "reason": "Typed history inspection.",
       "sha256": "8d6c2d6ecd58a3fd7d2ca12f1e05e178d22e1ac6e2d65db883e17142fa2f704d",
       "status": "represented",
@@ -4112,7 +4136,7 @@
       "example": "examples/docs_rag.zig",
       "note": "Dataset rows are embedded typed Examples rather than orjson file loading; the parsing semantics are identical.",
       "reason": "Typed dataset construction.",
-      "sha256": "9d62a43369a8b57d0059c3a84caca658ebb9124259814150c50149ae4c8bbb2c",
+      "sha256": "4057c25c40bb2ce6b4e8b5b6e9f1419be8c65687e8166da3485ab175b41eef9f",
       "status": "mapped",
       "test": "tools/docs_examples/check.py"
     },
@@ -4160,7 +4184,7 @@
       "example": "examples/docs_language_models.zig",
       "note": "Typed JSON.",
       "reason": "orjson usage maps to typed canonical JSON.",
-      "sha256": "e63c328a2d4dce76feb9988400ab72f0ede510c10cbae0331a27161f95ac1834",
+      "sha256": "6ce3c748ff16f3fa12a81b0b49eaa167af434dac7bb9b39dc37626ec5a76d75b",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
     },
@@ -4432,14 +4456,14 @@
       "example": "examples/docs_agents.zig",
       "note": "Typed configuration.",
       "reason": "LM configuration is explicit typed Context.",
-      "sha256": "9507957d00d929dc9ec6fa037410344825943203fa6f0f1e2171e146f945d049",
+      "sha256": "25c90668bd7c79cb59924997191934ec65c6ef6f12d8acf079e1006455c6371d",
       "status": "represented",
       "test": "tools/docs_examples/check.py"
     },
     "tutorials/tool_use/index.ipynb#cell-2": {
       "note": "Deferred: network download.",
       "reason": "dspy.utils.download requires network fetch of external files; offline examples embed data.",
-      "sha256": "4a51368af00ad58e9169df32badadb2d30efec5f4165a2cfd3fe2cddbe8862cb",
+      "sha256": "c9f98887fa6996452d24334a3e8ea6dc30ab3e70b7174085aab56029176cf50f",
       "status": "deferred"
     },
     "tutorials/tool_use/index.ipynb#cell-3": {
@@ -4516,30 +4540,6 @@
       "reason": "Demo orchestration is typed composition.",
       "sha256": "200f7c512fa3bee3ac48389a355fcd68247f221162f19dde1bc37a0ff04a1c7c",
       "status": "represented",
-      "test": "tools/docs_examples/check.py"
-    },
-    "tutorials/cache/index.md#md-3": {
-      "status": "represented",
-      "example": "examples/docs_cache.zig",
-      "note": "Constructor-level prompt_cache default on typed providers.",
-      "reason": "dspy.LM(prompt_cache=CacheConfig(prefix=\"stable\")) is a typed provider-construction field in Zig; engine=\"lm15\" has no meaning in a zero-dependency build because the native engine is the only engine, and cache=False is the independent use_cache execution knob rather than a constructor flag. The constructor default attaching to every ordinary call is demonstrated and unit-tested end-to-end into the Anthropic cache_control wire markers.",
-      "sha256": "e13e55ddbcdd0ef8ccc5561d8280162e228a1fd1814e8a4987a9b424d9b64d74",
-      "test": "tools/docs_examples/check.py"
-    },
-    "tutorials/cache/index.md#md-4": {
-      "status": "represented",
-      "example": "examples/docs_cache.zig",
-      "note": "Call-time override and removal through typed request options.",
-      "reason": "Call-time prompt_cache rides in typed Zig request options and overrides the constructor default with the same precedence as DSPy; prompt_cache=None removal is the absent optional, and lm.copy(prompt_cache=None) is plain struct construction in Zig because providers are values, not Python objects \u2014 the copy() validation TypeError is a compile-time impossibility rather than a runtime check.",
-      "sha256": "34d68c5c38489f3430993ab45af978dc14e4bf70aa7fd5b7aba6242d4b31ecff",
-      "test": "tools/docs_examples/check.py"
-    },
-    "tutorials/cache/index.md#md-5": {
-      "status": "represented",
-      "example": "examples/docs_cache.zig",
-      "note": "LiteLLM is a Python-ecosystem compatibility engine.",
-      "reason": "engine=\"litellm\" with cache_control_injection_points is DSPy's optional Python-compatibility path for provider-shaped options; DSZig is zero-dependency and has no LiteLLM shim, so the native CacheConfig(prefix=\"stable\") policy demonstrated in the example is the only \u2014 and upstream-recommended \u2014 path, matching the migration guidance in the same tutorial section.",
-      "sha256": "34d0cf0740bb6a15c1ff46d7fecff3c782b978b1083c61c02724b59b98eb9f7c",
       "test": "tools/docs_examples/check.py"
     }
   }

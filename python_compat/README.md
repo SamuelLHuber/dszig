@@ -1,4 +1,4 @@
-# DSPy 3.5.0 Python compatibility
+# DSPy 3.5.1 Python compatibility
 
 The optional Linux x86-64 and macOS arm64 builds install a Zig driver and a
 relocatable directory. Zig owns the host calls and runs a supervisor for each
@@ -11,8 +11,8 @@ construction, state, validation and optimizer behavior.
 From a clean checkout with Zig 0.17.0 and uv 0.13.13, run
 `zig build -Dpython-compat=true test-python --summary all`. Supply
 `--prefix /path/to/install` for another location. The build needs network
-access. It uses managed CPython 3.11.17, DSPy 3.5.0, GEPA 0.1.4, Optuna 4.5.0,
-Deno 2.5.6, Pyodide 0.29.4 and the dependencies in both locks. DSPy checks
+access. It uses managed CPython 3.11.17, DSPy 3.5.1, GEPA 0.1.4, Optuna 4.5.0,
+Deno 2.9.9, Pyodide 0.29.4 and the dependencies in both locks. DSPy checks
 downloaded guest wheels against Pyodide's package hashes. The build smoke
 tests imports before publishing the directory.
 

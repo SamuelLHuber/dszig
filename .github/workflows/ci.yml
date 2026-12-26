@@ -59,12 +59,12 @@ jobs:
         working-directory: python_compat
       - run: uv run --locked --no-build check.py
         working-directory: python_compat
-      - name: Fetch the DSPy 3.5.0 interpreter tests and examples
+      - name: Fetch the DSPy 3.5.1 interpreter tests and examples
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: stanfordnlp/dspy
-          ref: 4e9db7a83e71e4c36315a2402ae7ffd0c6493404
-          path: dspy-350
+          ref: d1cc394a546c2d55ebb9a6f28e8f1703591d25e3
+          path: dspy-351
           persist-credentials: false
           sparse-checkout: |
             tests/primitives
@@ -73,9 +73,9 @@ jobs:
       - name: Replay the upstream interpreter, API examples and cohort tutorial
         working-directory: python_compat
         run: |
-          uv run --locked --no-build --with pytest==9.2.0 interpreter.py ../dspy-350
-          uv run --locked --no-build docs.py ../dspy-350
-          uv run --locked --no-build --with pandas==2.3.3 --with pyarrow==22.0.0 --with faker==37.12.0 cohort.py ../dspy-350
+          uv run --locked --no-build --with pytest==9.2.0 interpreter.py ../dspy-351
+          uv run --locked --no-build docs.py ../dspy-351
+          uv run --locked --no-build --with pandas==2.3.3 --with pyarrow==22.0.0 --with faker==37.12.0 cohort.py ../dspy-351
       - run: shasum -a 256 --check --quiet SHA256SUMS
         working-directory: zig-out/python-compat
       - name: Package the verified driver and runtime
@@ -90,7 +90,7 @@ jobs:
           if-no-files-found: error
 
   devenv:
-    name: devenv test (incl. DSPy 3.5.0 cross-check) / ${{ matrix.os }}
+    name: devenv test (incl. DSPy 3.5.1 cross-check) / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

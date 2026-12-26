@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seeded OpenAI wire JSON/SSE differential fuzzing against real DSPy 3.5.0.
+"""Seeded OpenAI wire JSON/SSE differential fuzzing against real DSPy 3.5.1.
 
 The localhost server returns exact deterministic wire bytes. JSON cases exercise
 DSPy's public `dspy.LM` convenience output. SSE cases exercise the lm15 engine's
@@ -25,8 +25,8 @@ from dspy._vendor.lm15 import Config, Message, Request, RouterConfig  # noqa: E4
 from dspy.clients.engines.lm15_engine import LM15Engine  # noqa: E402
 from dspy.clients.call_result import convenience_output  # noqa: E402
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This fuzzer requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This fuzzer requires DSPy 3.5.1")
 
 
 def responses_payload(text="answer"):

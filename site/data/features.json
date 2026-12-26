@@ -1,9 +1,9 @@
 {
  "format": "dszig-feature-map-v1",
- "dspy": "3.5.0",
+ "dspy": "3.5.1",
  "counts": {
-  "native": 95,
-  "partial": 38,
+  "native": 91,
+  "partial": 42,
   "missing": 4,
   "improved": 31
  },
@@ -294,13 +294,13 @@
   },
   {
    "name": "ColBERTv2",
-   "status": "native",
+   "status": "partial",
    "category": "Tools",
    "dszig": [
     "colbertv2.zig"
    ],
    "checks": "colbertv2_oracle.py (81 HTTP requests)",
-   "warning": "",
+   "warning": "HTTP transport and response decoding match DSPy across 81 oracle cases, but DSPy 3.5.1's `@with_callbacks` module callback dispatch on `ColBERTv2.__call__` is not yet wired in native `colbertv2.zig`.",
    "upstream": "dsp/colbertv2.py"
   },
   {
@@ -343,35 +343,35 @@
   },
   {
    "name": "Embedder",
-   "status": "native",
+   "status": "partial",
    "category": "Models",
    "dszig": [
     "embedder.zig"
    ],
    "checks": "embeddings_oracle.py",
-   "warning": "",
+   "warning": "Custom and OpenAI/Azure HTTP embeddings match DSPy, but DSPy 3.5.1's `Embedder(callbacks=...)` parameter and `on_embedding_start`/`on_embedding_end` callback hooks are not yet wired in native `embedder.zig`.",
    "upstream": "clients/embedding.py"
   },
   {
    "name": "Embeddings",
-   "status": "native",
+   "status": "partial",
    "category": "Tools",
    "dszig": [
     "embeddings.zig"
    ],
    "checks": "embeddings_oracle.py",
-   "warning": "",
+   "warning": "Corpus indexing and retrieval match DSPy, but DSPy 3.5.1's `@with_callbacks` module callback dispatch on `Embeddings.__call__` is not yet wired in native `embeddings.zig`.",
    "upstream": "retrievers/embeddings.py"
   },
   {
    "name": "EmbeddingsWithScores",
-   "status": "native",
+   "status": "partial",
    "category": "Tools",
    "dszig": [
     "embeddings.zig"
    ],
    "checks": "embeddings_oracle.py",
-   "warning": "",
+   "warning": "Corpus indexing and scored retrieval match DSPy, but DSPy 3.5.1's `@with_callbacks` module callback dispatch on `Embeddings.__call__` is not yet wired in native `embeddings.zig`.",
    "upstream": "retrievers/embeddings.py"
   },
   {
@@ -853,7 +853,7 @@
     "predict.zig"
    ],
    "checks": "comptime program structs",
-   "warning": "Native modules are typed structs with a forward method and explicit Context. Python Module subclassing, dynamic attributes, arbitrary mutation, exact copy/deepcopy behavior and runtime monkey-patching are not available.",
+   "warning": "Native modules are typed structs with a forward method and explicit Context. Python Module subclassing, dynamic attributes, arbitrary mutation, exact copy/deepcopy behavior, runtime monkey-patching, and DSPy 3.5.1's untyped dict inputs to `Module.batch` are not available; native batching uses explicit typed `Example`/`Record` slices.",
    "upstream": "primitives/module.py"
   },
   {

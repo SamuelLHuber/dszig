@@ -21,8 +21,8 @@ import pydantic
 from dspy.adapters import utils
 from pydantic import TypeAdapter
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 if sys.version_info[:2] != (3, 11):
     raise RuntimeError("This oracle requires CPython 3.11")
 

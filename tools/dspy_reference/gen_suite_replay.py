@@ -111,7 +111,7 @@ def main():
                   "supports_function_calling": lm.supports_function_calling,
                   "records_tool_result_names": True,
                   "calls": lm.calls, **result}
-    (out / "dspy_3_5_0_mock_suite.json").write_text(json.dumps(transcript, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (out / "dspy_3_5_1_mock_suite.json").write_text(json.dumps(transcript, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

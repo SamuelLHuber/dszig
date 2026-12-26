@@ -732,7 +732,7 @@ test "all independently generated XML formats and parse outcomes match DSPy 3.5"
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     const fixture = (try std.json.parseFromSliceLeaky(Value, arena, xml_cases, .{})).object;
-    try testing.expectEqualStrings("3.5.0", fixture.get("dspy").?.string);
+    try testing.expectEqualStrings("3.5.1", fixture.get("dspy").?.string);
     const schemas = fixture.get("schemas").?.object;
     const formats = fixture.get("format_cases").?.array.items;
     try testing.expectEqual(@as(usize, 6), formats.len);

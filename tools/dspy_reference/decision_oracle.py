@@ -37,8 +37,8 @@ from dspy.adapters.utils import format_field_value, get_annotation_name, parse_v
 from dspy.lm15 import Message, Request, Response, Usage
 from dspy.predict.predict import serialize_object
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 MODEL_IDS = {}
 MODELS = []

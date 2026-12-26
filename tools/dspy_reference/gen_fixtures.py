@@ -1,4 +1,4 @@
-"""Regenerate tests/fixtures from DSPy 3.5.0. Run: uv run gen_fixtures.py"""
+"""Regenerate tests/fixtures from DSPy 3.5.1. Run: uv run gen_fixtures.py"""
 
 import json
 import pathlib

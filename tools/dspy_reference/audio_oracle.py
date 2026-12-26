@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.Audio` against DSZig (`src/audio.zig`).
+"""Differential oracle for DSPy 3.5.1 `dspy.Audio` against DSZig (`src/audio.zig`).
 
 Generates constructor/format/serialization cases through real DSPy, then asks the
 Zig consumer to replay the same portable input descriptions and compare every
@@ -125,7 +125,7 @@ def main():
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 Audio oracle matched ({len(cases)} cases)")
+        print(f"ok: DSPy 3.5.1 Audio oracle matched ({len(cases)} cases)")
 
         # Negative control: corrupt one expected outcome in a copy and require rejection.
         bad = json.loads(oracle_path.read_text(encoding="utf-8"))

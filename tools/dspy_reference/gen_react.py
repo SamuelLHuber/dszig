@@ -1,4 +1,4 @@
-"""Golden ReAct evidence from real DSPy 3.5.0 with a scripted text engine.
+"""Golden ReAct evidence from real DSPy 3.5.1 with a scripted text engine.
 
 Records actual requests, typed history/tool IDs/results, final outputs and
 termination reasons. Usage: uv run --locked gen_react.py [out_dir]

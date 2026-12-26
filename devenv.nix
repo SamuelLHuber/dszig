@@ -65,7 +65,7 @@ in
     dz-release.exec = ''bash tools/release/cut.sh "$@"'';
     dz-bench.exec = ''
       set -euo pipefail
-      transcript="$(realpath "''${1:-tests/fixtures/dspy_3_5_0_mock_suite.json}")"
+      transcript="$(realpath "''${1:-tests/fixtures/dspy_3_5_1_mock_suite.json}")"
       out="''${DSZIG_BENCH_OUT:-zig-out/bench}"
       mkdir -p "$out"
       zig build -Doptimize=ReleaseFast --prefix zig-out/fast

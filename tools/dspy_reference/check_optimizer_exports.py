@@ -13,8 +13,8 @@ from dspy import predict, teleprompt
 
 
 def main() -> None:
-    if dspy.__version__ != "3.5.0":
-        raise RuntimeError(f"This check requires DSPy 3.5.0, found {dspy.__version__}")
+    if dspy.__version__ != "3.5.1":
+        raise RuntimeError(f"This check requires DSPy 3.5.1, found {dspy.__version__}")
     root = Path(__file__).resolve().parents[2]
     inventories = (
         (teleprompt, {"bootstrap_trace_data": ("dszig", "bootstrapTraceData")}),

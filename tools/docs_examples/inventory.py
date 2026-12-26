@@ -211,7 +211,7 @@ def write_site(rows: list[dict[str, Any]], out: pathlib.Path) -> None:
     categories = Counter(row["path"].split("/", 1)[0] for row in rows)
     payload = {
         "format": "dszig-docs-examples-v1",
-        "dspy": "3.5.0",
+        "dspy": "3.5.1",
         "counts": dict(sorted(counts.items())),
         "sections": dict(sorted(categories.items())),
         "rows": rows,

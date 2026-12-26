@@ -28,7 +28,7 @@ def main():
     guest.provide_dspy()
     with guest:
         version = guest.execute("import dspy, numpy, pandas, pyarrow, sqlite3\nprint(dspy.__version__)")
-        if version.strip() != "3.5.0":
+        if version.strip() != "3.5.1":
             raise RuntimeError(version)
 
     # Install the managed interpreter itself. A copied venv alone still points

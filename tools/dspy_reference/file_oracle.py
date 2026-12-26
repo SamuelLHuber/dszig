@@ -1076,8 +1076,8 @@ def main():
     parser.add_argument("--serve", action="store_true", help="Serve the reusable localhost provider response fixture")
     parser.add_argument("--port", type=int, default=0, help="Fixture HTTP port; zero selects an available port")
     args = parser.parse_args()
-    if dspy.__version__ != "3.5.0":
-        raise RuntimeError(f"This oracle requires actual DSPy 3.5.0, installed {dspy.__version__}")
+    if dspy.__version__ != "3.5.1":
+        raise RuntimeError(f"This oracle requires actual DSPy 3.5.1, installed {dspy.__version__}")
     if args.serve:
         if args.output or args.mime_output or args.mime_only or args.fixture_dir:
             parser.error("--serve cannot be combined with source receipt/fixture-file options")

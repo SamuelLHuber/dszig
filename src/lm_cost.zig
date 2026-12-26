@@ -232,7 +232,7 @@ fn tierSuffix(raw: Value, requested: ?[]const u8) !?[]const u8 {
     // Dict lookup on an unhashable tier raises; every other unknown tier is refused.
     if (tier == .array or tier == .object) return error.InvalidMetadata;
     if (tier != .string) return null;
-    for ([_][]const u8{ "default", "standard", "auto", "ON_DEMAND" }) |name| {
+    for ([_][]const u8{ "default", "standard", "auto", "ON_DEMAND", "unspecified" }) |name| {
         if (equal(tier.string, name)) return "";
     }
     if (equal(tier.string, "priority")) return "_priority";
@@ -395,6 +395,9 @@ test "served tier overrides the requested tier and malformed tiers are refused" 
     const nested = try parse(arena, "{\"service_tier\":\"\",\"usageMetadata\":{\"serviceTier\":\"priority\"}}");
     const fallback = try priced(arena, .{ .provider = "openai", .requested_model = "m", .response_model = "m", .usage = counted(2, 0), .provider_data = nested });
     try testing.expectEqual(@as(f64, 8.0), fallback.cost.float);
+    const gemini_unspecified = try parse(arena, "{\"usageMetadata\":{\"serviceTier\":\"unspecified\"}}");
+    const unspecified = try priced(arena, .{ .provider = "openai", .requested_model = "m", .response_model = "m", .usage = counted(2, 0), .provider_data = gemini_unspecified });
+    try testing.expectEqual(@as(f64, 1.0), unspecified.cost.float);
     const list = try parse(arena, "{\"service_tier\":[1]}");
     const unhashable = try priced(arena, .{ .provider = "openai", .requested_model = "m", .response_model = "m", .usage = counted(2, 0), .provider_data = list });
     try testing.expectEqualStrings("pricing metadata could not be interpreted", reasonOf(unhashable));

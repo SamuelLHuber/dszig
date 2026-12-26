@@ -1,4 +1,4 @@
-"""DSPy 3.5.0 teacher-compatibility oracle; no LM or fixture writes.
+"""DSPy 3.5.1 teacher-compatibility oracle; no LM or fixture writes.
 
 From the repository root:
     uv run --project tools/dspy_reference --locked tools/dspy_reference/bootstrap_teacher_oracle.py
@@ -212,7 +212,7 @@ def check_trace_controls():
 
 
 def main():
-    assert importlib.metadata.version("dspy") == "3.5.0"
+    assert importlib.metadata.version("dspy") == "3.5.1"
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
         check_demo_comparison_errors()
     print("ok: DSPy bootstrap counts demo comparison errors and preserves earlier demo filters")

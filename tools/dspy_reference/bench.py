@@ -1,4 +1,4 @@
-"""Time and measure DSPy 3.5.0 replaying a full-suite transcript, for
+"""Time and measure DSPy 3.5.1 replaying a full-suite transcript, for
 comparison with DSZig's examples/bench.zig on the same transcript.
 
 Both runtimes run the identical suite (eight adapter cases, nine optimizer

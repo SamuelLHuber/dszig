@@ -1,4 +1,4 @@
-"""Golden GEPA fixture from DSPy 3.5.0 (gepa 0.1.4) on a deterministic mock
+"""Golden GEPA fixture from DSPy 3.5.1 (gepa 0.1.4) on a deterministic mock
 LM: task answers are right when the instruction carries the advice (or the
 question length is a multiple of 3), and the reflection LM proposes a
 sequence of instructions, so reflection, acceptance, rejection, the Pareto

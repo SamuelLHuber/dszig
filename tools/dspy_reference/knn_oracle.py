@@ -358,7 +358,7 @@ def fewshot_probe():
 
 
 def main():
-    assert dspy.__version__ == "3.5.0", dspy.__version__
+    assert dspy.__version__ == "3.5.1", dspy.__version__
     sorting = []
     for count in (17, 20, 33, 64):
         for label, scores in (("equal", [1.0] * count),

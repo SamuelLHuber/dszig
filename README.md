@@ -1,10 +1,10 @@
 # DSZig
 
-A native Zig port of selected [DSPy 3.5.0](https://github.com/stanfordnlp/dspy/releases/tag/3.5.0)
+A native Zig port of selected [DSPy 3.5.1](https://github.com/stanfordnlp/dspy/releases/tag/3.5.1)
 APIs, with **no Zig package dependencies**. Signatures are checked at compile time;
 allocators and execution context are explicit.
 
-The [optional Linux Python bundle](#python-compatibility-bundle) runs DSPy 3.5.0
+The [optional Linux Python bundle](#python-compatibility-bundle) runs DSPy 3.5.1
 RLM, Flex and optimizers with host callbacks. The compatibility matrix lists the
 tested behaviors and provider limitations. Native image, encoded audio, and document inputs and
 OpenAI streaming cover the paths described below, not general multimodal or
@@ -16,7 +16,7 @@ Use the repository-pinned Zig 0.17.0 toolchain. From your Zig project,
 check out the release using Git credentials with access to this repository:
 
 ```sh
-git clone --depth 1 --branch 'v3.5.0+dszig.12' https://github.com/SamuelLHuber/dszig.git vendor/dszig
+git clone --depth 1 --branch 'v3.5.1+dszig.1' https://github.com/SamuelLHuber/dszig.git vendor/dszig
 ```
 
 Add `.dszig = .{ .path = "vendor/dszig" },` to `.dependencies` in

@@ -72,8 +72,8 @@ def provenance():
     for name, version in versions.items():
         if version != packages[name]:
             raise RuntimeError(f"This oracle requires locked {name} {packages[name]}, installed {version}")
-    if ref.dspy.__version__ != "3.5.0" or versions["dspy"] != "3.5.0":
-        raise RuntimeError("This oracle requires actual DSPy 3.5.0")
+    if ref.dspy.__version__ != "3.5.1" or versions["dspy"] != "3.5.1":
+        raise RuntimeError("This oracle requires actual DSPy 3.5.1")
     modules = (ref, metrics, dpr, inspect.getmodule(metrics.print_message),
                inspect.getmodule(ref.dspy.Example), inspect.getmodule(ref.dspy.Prediction))
     return {

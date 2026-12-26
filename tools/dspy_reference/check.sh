@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cross-runtime gate against real DSPy 3.5.0 (uv.lock pins every package by
+# Cross-runtime gate against real DSPy 3.5.1 (uv.lock pins every package by
 # version and sha256):
 #   1. regenerating the golden fixtures with DSPy (and the Optuna 4.5.0 TPE
 #      trace MIPROv2 relies on, and positional multi-hop trace selections)
@@ -32,10 +32,10 @@
 #      tool, module and LM messages. The production example harness validates
 #      the offline self-improving loop, versioned artifacts, callbacks and OTLP
 #      evidence with a feedback-removal negative control.
-#   8. Both runtimes replay the independently recorded 3.5.0 deterministic mock
+#   8. Both runtimes replay the independently recorded 3.5.1 deterministic mock
 #      suite and reproduce every request, output, score and compiled artifact.
 #      Both also replay current-version live recordings when present, offline.
-#      Immutable 3.4.1 live recordings remain historical, not 3.5.0 proof.
+#      Immutable 3.4.1/3.5.0 live recordings remain historical, not 3.5.1 proof.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$here/../.."
@@ -107,7 +107,7 @@ python3 "$root/tools/docs_examples/check.py" --all
 (cd "$root" && zig build docs_getting_started docs_installation docs_async_streaming docs_signatures docs_modules docs_saving docs_language_models docs_cheatsheet docs_evaluation_data docs_tools docs_metrics docs_adapters docs_rag docs_multihop docs_agents docs_audio docs_gepa >/dev/null)
 docs_src="/home/ubuntu/repos/dspy-upstream/docs/docs"
 if [[ ! -d "$docs_src" ]]; then
-  docs_pin="4e9db7a83e71e4c36315a2402ae7ffd0c6493404"
+  docs_pin="d1cc394a546c2d55ebb9a6f28e8f1703591d25e3"
   git init -q "$tmp/dspy-upstream"
   git -C "$tmp/dspy-upstream" remote add origin https://github.com/stanfordnlp/dspy.git
   git -C "$tmp/dspy-upstream" fetch -q --depth 1 --filter=blob:none origin "$docs_pin"
@@ -207,7 +207,7 @@ uv run --locked gen_xml.py "$tmp/fixtures"
 uv run --locked gen_callbacks.py "$tmp/fixtures" 2>/dev/null
 uv run --locked gen_suite_replay.py "$tmp/fixtures" 2>/dev/null
 diff -r --exclude=live "$root/tests/fixtures" "$tmp/fixtures"
-echo "ok: DSPy 3.5.0 regenerates tests/fixtures unchanged"
+echo "ok: DSPy 3.5.1 regenerates tests/fixtures unchanged"
 uv run --locked gen_unicode.py "$tmp/src"
 zig fmt "$tmp/src/unicode_tables.zig" >/dev/null
 diff "$root/src/unicode_tables.zig" "$tmp/src/unicode_tables.zig"
@@ -215,11 +215,11 @@ echo "ok: CPython 3.11 regenerates src/unicode_tables.zig unchanged"
 uv run --locked gen_dpr_unicode.py "$tmp/src/dpr_unicode.zig"
 zig fmt "$tmp/src/dpr_unicode.zig" >/dev/null
 diff "$root/src/dpr_unicode.zig" "$tmp/src/dpr_unicode.zig"
-echo "ok: DSPy 3.5.0/regex regenerates src/dpr_unicode.zig unchanged"
+echo "ok: DSPy 3.5.1/regex regenerates src/dpr_unicode.zig unchanged"
 uv run --locked gen_program_code.py "$tmp/program_code"
 diff "$root/examples/dates_program_code.txt" "$tmp/program_code/dates_program_code.txt"
 diff "$root/examples/dates_class_source.txt" "$tmp/program_code/dates_class_source.txt"
-echo "ok: DSPy 3.5.0 regenerates examples/dates_program_code.txt and dates_class_source.txt unchanged"
+echo "ok: DSPy 3.5.1 regenerates examples/dates_program_code.txt and dates_class_source.txt unchanged"
 
 (cd "$root" && zig build bootstrap -- "$tmp/dszig_rag.json" >/dev/null)
 uv run --locked upstream_report.py
@@ -237,13 +237,13 @@ if ! uv run --locked mcp_oracle.py --binary "$tmp/mcp_consumer" --negative >"$tm
 fi
 echo "mcp oracle: stdio+streamable-HTTP client exactly matches the python MCP client, negative control passed"
 
-mock_transcript="$root/tests/fixtures/dspy_3_5_0_mock_suite.json"
+mock_transcript="$root/tests/fixtures/dspy_3_5_1_mock_suite.json"
 (cd "$root" && zig build replay -- "$mock_transcript")
 uv run --locked check_live.py "$mock_transcript"
 shopt -s nullglob
-live_transcripts=("$root"/tests/fixtures/live/*_3.5.0*.json)
+live_transcripts=("$root"/tests/fixtures/live/*_3.5.1*.json)
 if ((${#live_transcripts[@]} == 0)); then
-  echo "note: no DSPy 3.5.0 live-model transcript is present; deterministic mock replay is not live proof"
+  echo "note: no DSPy 3.5.1 live-model transcript is present; deterministic mock replay is not live proof"
 fi
 for transcript in "${live_transcripts[@]}"; do
   (cd "$root" && zig build replay -- "$transcript")

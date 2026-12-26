@@ -1,4 +1,4 @@
-"""Seeded end-to-end module/optimizer differential fuzzing against DSPy 3.5.0.
+"""Seeded end-to-end module/optimizer differential fuzzing against DSPy 3.5.1.
 
 The receipt carries both the generated scripted completions and the actual DSPy
 outcome. The Zig consumer executes the same script through public DSZig APIs;
@@ -25,8 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import adapter_fuzz as af  # noqa: E402
 import reference as ref  # noqa: E402
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTERS = {"chat": dspy.ChatAdapter, "json": dspy.JSONAdapter, "xml": dspy.XMLAdapter}
@@ -594,7 +594,7 @@ def run_bootstrap(case):
         with contextlib.redirect_stdout(io.StringIO()):
             compiled = optimizer.compile(dspy.Predict(ref.QA), trainset=trainset)
         artifact = serialize_object(compiled.dump_state(json_mode=True))
-        artifact["metadata"] = {"dependency_versions": {"python": "3.11", "dspy": "3.5.0", "cloudpickle": "3.1"}}
+        artifact["metadata"] = {"dependency_versions": {"python": "3.11", "dspy": "3.5.1", "cloudpickle": "3.1"}}
         value = {
             "artifact": artifact,
             "error_count": optimizer.error_count,
@@ -624,7 +624,7 @@ def run_random_search(case):
         with contextlib.redirect_stdout(io.StringIO()):
             compiled = optimizer.compile(dspy.Predict(ref.QA), trainset=trainset, valset=trainset[:2], restrict=[0], labeled_sample=True)
         artifact = serialize_object(compiled.dump_state(json_mode=True))
-        artifact["metadata"] = {"dependency_versions": {"python": "3.11", "dspy": "3.5.0", "cloudpickle": "3.1"}}
+        artifact["metadata"] = {"dependency_versions": {"python": "3.11", "dspy": "3.5.1", "cloudpickle": "3.1"}}
         candidates = [
             {
                 "seed": row["seed"],
@@ -642,7 +642,7 @@ def run_random_search(case):
 
 def optimizer_artifact(compiled):
     artifact = serialize_object(compiled.dump_state(json_mode=True))
-    artifact["metadata"] = {"dependency_versions": {"python": "3.11", "dspy": "3.5.0", "cloudpickle": "3.1"}}
+    artifact["metadata"] = {"dependency_versions": {"python": "3.11", "dspy": "3.5.1", "cloudpickle": "3.1"}}
     return artifact
 
 
@@ -953,7 +953,7 @@ def generate(args):
         "cases_per_seed_per_kind": args.cases,
         "seeds": seed_values,
         "kinds": kinds,
-        # DSPy feedback prompts inspect Python source. Record the pinned 3.5.0
+        # DSPy feedback prompts inspect Python source. Record the pinned 3.5.1
         # source once so the native harness can supply the same explicit strings.
         "module_code": inspect.getsource(dspy.Predict),
         "reward_code": inspect.getsource(wrapper_reward),

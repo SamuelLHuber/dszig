@@ -440,7 +440,7 @@ pub fn main(init: std.process.Init) !void {
     }
     const bytes = try std.Io.Dir.cwd().readFileAlloc(init.io, args[1], arena, .limited(16 * 1024 * 1024));
     const receipt = try std.json.parseFromSliceLeaky(Value, arena, bytes, .{});
-    if (!std.mem.eql(u8, try text(receipt, "dspy"), "3.5.0")) return error.IncompatibleReceipt;
+    if (!std.mem.eql(u8, try text(receipt, "dspy"), "3.5.1")) return error.IncompatibleReceipt;
     const labeled = try field(receipt, "labeled");
     const search = try field(receipt, "search");
     if (labeled != .array or search != .array) return error.InvalidReceipt;

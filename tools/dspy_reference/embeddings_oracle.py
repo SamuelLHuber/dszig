@@ -370,7 +370,7 @@ def main():
     parser.add_argument("--native-save", type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    assert dspy.__version__ == "3.5.0", dspy.__version__
+    assert dspy.__version__ == "3.5.1", dspy.__version__
     assert np.__version__ == "2.4.6", np.__version__
     with np.errstate(all="ignore"):
         observations = {"dspy": dspy.__version__, "numpy": np.__version__,

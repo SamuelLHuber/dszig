@@ -1,4 +1,4 @@
-"""DSPy 3.5.0 oracle for the LLM-as-judge auto-evaluation modules.
+"""DSPy 3.5.1 oracle for the LLM-as-judge auto-evaluation modules.
 
 Every case executes DSPy with deterministic scripted completions. The Zig
 consumer re-executes exactly those completions; both exact prompt transcripts
@@ -16,8 +16,8 @@ import dspy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import reference as ref  # noqa: E402
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 ROOT = Path(__file__).resolve().parents[2]
 

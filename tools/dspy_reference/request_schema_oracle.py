@@ -15,8 +15,8 @@ import dspy
 from dspy.adapters.types.citation import Citations
 from dspy.clients.requests import close_object_schemas
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 cases = []
 def add(name, schema):

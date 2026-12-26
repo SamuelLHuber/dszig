@@ -1,4 +1,4 @@
-"""Golden SIMBA fixture from DSPy 3.5.0 on a deterministic engine whose
+"""Golden SIMBA fixture from DSPy 3.5.1 on a deterministic engine whose
 answers depend on the rollout id, the demos and the instructions, so every
 SIMBA path runs (demos, rules, drops, buckets, final selection). NumPy is
 included in the locked reference environment.

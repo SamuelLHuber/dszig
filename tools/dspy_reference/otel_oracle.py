@@ -1,6 +1,6 @@
 """OpenTelemetry/OpenInference equality control for dszig.otel.
 
-Runs a DSPy 3.5.0 ReAct program under openinference-instrumentation-dspy's
+Runs a DSPy 3.5.1 ReAct program under openinference-instrumentation-dspy's
 DSPyInstrumentor (what Langfuse and Phoenix use) with an in-memory exporter,
 then decodes the OTLP protobuf request tools/otel_consumer.zig exported for
 the native mirror of the same program, and requires:
@@ -141,7 +141,7 @@ def main():
     if missing:
         print("missing OpenInference attributes:\n  " + "\n  ".join(missing), file=sys.stderr)
         sys.exit(1)
-    print(f"otel: {len(native)} spans match DSPy 3.5.0 + openinference-instrumentation-dspy (tree, kinds, status, attribute keys)")
+    print(f"otel: {len(native)} spans match DSPy 3.5.1 + openinference-instrumentation-dspy (tree, kinds, status, attribute keys)")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""DSPy 3.5.0 compile-callback hierarchy oracle and comparator.
+"""DSPy 3.5.1 compile-callback hierarchy oracle and comparator.
 
 The source receipt records semantic ordering, parent nesting, trainset input
 presence, input/output exposure, and success/failure for optimizer compile callbacks. Random call IDs

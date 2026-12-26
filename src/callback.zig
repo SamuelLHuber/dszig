@@ -145,12 +145,26 @@ pub const Call = struct {
     }
 
     pub fn endJson(call: Call, outcome: End, output_json: ?Json) void {
-        call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome }, .output_json = output_json });
+        call.dispatchEnd(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome }, .output_json = output_json });
     }
 
-    fn dispatch(call: Call, event: *const Event) void {
+    fn dispatchStart(call: Call, event: *const Event) void {
         for (call.settings) |callback| callback.on_event(callback.context, event);
         for (call.instance) |callback| callback.on_event(callback.context, event);
+    }
+
+    /// End handlers unwind in reverse order of start handlers (DSPy 3.5.1).
+    fn dispatchEnd(call: Call, event: *const Event) void {
+        var i = call.instance.len;
+        while (i > 0) {
+            i -= 1;
+            call.instance[i].on_event(call.instance[i].context, event);
+        }
+        var s = call.settings.len;
+        while (s > 0) {
+            s -= 1;
+            call.settings[s].on_event(call.settings[s].context, event);
+        }
     }
 };
 
@@ -160,7 +174,7 @@ pub fn start(settings: []const Callback, instance: []const Callback, active: ?Ca
     if (settings.len == 0 and instance.len == 0) return null;
     const call: Call = .{ .id = nextCallId(), .parent = active, .settings = settings, .instance = instance };
     assert(call.parent != call.id);
-    call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .start = begin } });
+    call.dispatchStart(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .start = begin } });
     return call;
 }
 
@@ -195,7 +209,7 @@ test "settings callbacks run before instance callbacks with one id per call" {
     try std.testing.expectEqual(@as(?CallId, 7), call.parent);
     call.end(.{ .tool = .{ .failure = error.ToolFailed } });
     try std.testing.expectEqual(@as(usize, 4), log.len);
-    for (log.seen, "sisi", [_]bool{ true, true, false, false }) |entry, tag, is_start| {
+    for (log.seen, "siis", [_]bool{ true, true, false, false }) |entry, tag, is_start| {
         try std.testing.expectEqual(tag, entry.tag);
         try std.testing.expectEqual(call.id, entry.id);
         try std.testing.expectEqual(is_start, entry.start);

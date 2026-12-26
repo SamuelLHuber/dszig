@@ -1,5 +1,5 @@
 {
-  "dspy": "3.5.0",
+  "dspy": "3.5.1",
   "cases": [
     {
       "predictor_name": "hop",

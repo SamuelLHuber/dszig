@@ -56,7 +56,7 @@ pub const BootstrapFewShotWithOptuna = struct {
     /// When present, takes precedence over value settings and is read by each
     /// bootstrap attempt. The pointee must outlive compile.
     teacher_settings_ref: ?*const optimize.TeacherSettings = null,
-    /// Source constructor metadata; compile(max_demos) overrides this value.
+    /// Default `max_demos` used by `compile` when `max_demos` is null.
     max_bootstrapped_demos: usize = 4,
     max_labeled_demos: usize = 16,
     max_rounds: usize = 1,
@@ -97,7 +97,7 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher_in: ?P,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
@@ -114,7 +114,7 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher: anytype,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
@@ -130,7 +130,7 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher_in: ?T,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
@@ -141,7 +141,7 @@ pub const BootstrapFewShotWithOptuna = struct {
 
         var bootstrap: optimize.BootstrapFewShot = .{
             .metric = self.metric,
-            .max_bootstrapped_demos = max_demos,
+            .max_bootstrapped_demos = max_demos orelse self.max_bootstrapped_demos,
             .max_labeled_demos = self.max_labeled_demos,
             .max_rounds = self.max_rounds,
             .max_errors = self.max_errors,
@@ -767,4 +767,24 @@ test "BootstrapOptuna retains NaN trial programs without advancing the startup c
         try testing.expectEqual(@as(usize, 1), trial.program.a.state.demos.len);
         if (failed) try testing.expectEqualStrings("0", trial.program.z.state.demos[0].get("answer").?.string);
     }
+}
+
+test "BootstrapOptuna compile defaults null max_demos from max_bootstrapped_demos" {
+    var out: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer out.deinit();
+    const arena = out.allocator();
+    var silent: @import("lm.zig").ScriptedLM = .{ .responses = &.{} };
+    const ctx: predict.Context = .{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = silent.lm() };
+    const trainset = try testExamples(arena, &.{ "0", "1", "2", "3", "4" });
+    const optimizer: BootstrapFewShotWithOptuna = .{
+        .metric = tiedMetric,
+        .seed = 9,
+        .max_bootstrapped_demos = 2,
+        .max_labeled_demos = 0,
+        .num_candidate_programs = 2,
+    };
+    const defaulted = try optimizer.compile(TestProgram, arena, testing.io, ctx, .{}, null, null, trainset, null);
+    const explicit = try optimizer.compile(TestProgram, arena, testing.io, ctx, .{}, null, 2, trainset, null);
+    try testing.expectEqual(explicit.bootstrap_report.bootstrapped, defaulted.bootstrap_report.bootstrapped);
+    try testing.expectEqual(@as(usize, 2), defaulted.bootstrap_report.bootstrapped);
 }

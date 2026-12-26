@@ -29,7 +29,7 @@ pub const max_tools = 512;
 pub const max_content_parts = 256;
 pub const protocol_version = "2025-03-26";
 pub const client_name = "dszig";
-pub const client_version = "3.5.0";
+pub const client_version = "3.5.1";
 
 pub const Error = error{
     NotInitialized,
