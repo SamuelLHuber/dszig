@@ -105,7 +105,7 @@ SDKs fall outside this interface.
 
 Run the following inside this directory after the default-prefix build.
 Use a checkout of stanfordnlp/dspy at
-`4e9db7a83e71e4c36315a2402ae7ffd0c6493404` for the source-based checks.
+`d1cc394a546c2d55ebb9a6f28e8f1703591d25e3` for the source-based checks.
 The external runners execute reviewed Python definitions from pinned
 sources and require access to GitHub or the article sites.
 

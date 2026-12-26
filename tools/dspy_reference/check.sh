@@ -107,7 +107,7 @@ python3 "$root/tools/docs_examples/check.py" --all
 (cd "$root" && zig build docs_getting_started docs_installation docs_async_streaming docs_signatures docs_modules docs_saving docs_language_models docs_cheatsheet docs_evaluation_data docs_tools docs_metrics docs_adapters docs_rag docs_multihop docs_agents docs_audio docs_gepa >/dev/null)
 docs_src="/home/ubuntu/repos/dspy-upstream/docs/docs"
 if [[ ! -d "$docs_src" ]]; then
-  docs_pin="4e9db7a83e71e4c36315a2402ae7ffd0c6493404"
+  docs_pin="d1cc394a546c2d55ebb9a6f28e8f1703591d25e3"
   git init -q "$tmp/dspy-upstream"
   git -C "$tmp/dspy-upstream" remote add origin https://github.com/stanfordnlp/dspy.git
   git -C "$tmp/dspy-upstream" fetch -q --depth 1 --filter=blob:none origin "$docs_pin"
