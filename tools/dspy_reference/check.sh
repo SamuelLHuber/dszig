@@ -237,7 +237,7 @@ if ! uv run --locked mcp_oracle.py --binary "$tmp/mcp_consumer" --negative >"$tm
 fi
 echo "mcp oracle: stdio+streamable-HTTP client exactly matches the python MCP client, negative control passed"
 
-mock_transcript="$root/tests/fixtures/dspy_3_5_0_mock_suite.json"
+mock_transcript="$root/tests/fixtures/dspy_3_5_1_mock_suite.json"
 (cd "$root" && zig build replay -- "$mock_transcript")
 uv run --locked check_live.py "$mock_transcript"
 shopt -s nullglob

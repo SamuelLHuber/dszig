@@ -11,7 +11,7 @@ const Value = dszig.Value;
 const Record = dszig.value.Record;
 const Call = dszig.lm.ReplayLM.Call;
 
-pub const target_dspy = "3.5.0";
+pub const target_dspy = "3.5.1";
 /// Sampling settings of a recording. The defaults reproduce the deterministic
 /// mock suite; models that accept only temperature 1 (gpt-5.6-luna,
 /// gpt-6-luna) record with `temperature = 1` and COPRO's `init_temperature = 1`.

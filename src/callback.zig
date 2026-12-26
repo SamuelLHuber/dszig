@@ -157,7 +157,19 @@ pub const Call = struct {
     }
 
     pub fn endJson(call: Call, outcome: End, output_json: ?Json) void {
-        call.dispatch(&.{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome }, .output_json = output_json });
+        // DSPy 3.5.1 (#11071): end handlers run in reverse order of the start
+        // handlers (LIFO), so callbacks that set and reset state unwind cleanly.
+        const event: Event = .{ .call_id = call.id, .parent_call_id = call.parent, .phase = .{ .end = outcome }, .output_json = output_json };
+        // Strict reversal of the concatenated [settings..., instance...] start
+        // sequence: instance tier backwards, then settings tier backwards.
+        for (0..call.instance.len) |index| {
+            const callback = call.instance[call.instance.len - 1 - index];
+            callback.on_event(callback.context, &event);
+        }
+        for (0..call.settings.len) |index| {
+            const callback = call.settings[call.settings.len - 1 - index];
+            callback.on_event(callback.context, &event);
+        }
     }
 
     fn dispatch(call: Call, event: *const Event) void {
@@ -207,7 +219,8 @@ test "settings callbacks run before instance callbacks with one id per call" {
     try std.testing.expectEqual(@as(?CallId, 7), call.parent);
     call.end(.{ .tool = .{ .failure = error.ToolFailed } });
     try std.testing.expectEqual(@as(usize, 4), log.len);
-    for (log.seen, "sisi", [_]bool{ true, true, false, false }) |entry, tag, is_start| {
+    // Starts run settings-first; DSPy 3.5.1 ends run LIFO: instance, then settings.
+    for (log.seen, "siis", [_]bool{ true, true, false, false }) |entry, tag, is_start| {
         try std.testing.expectEqual(tag, entry.tag);
         try std.testing.expectEqual(call.id, entry.id);
         try std.testing.expectEqual(is_start, entry.start);

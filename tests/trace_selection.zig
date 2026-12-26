@@ -13,7 +13,7 @@ test "BootstrapFewShot positional trace picks match actual DSPy 3.5" {
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     const fixture = (try std.json.parseFromSliceLeaky(dszig.Value, arena, fixture_json, .{})).object;
-    try testing.expectEqualStrings("3.5.0", fixture.get("dspy").?.string);
+    try testing.expectEqualStrings("3.5.1", fixture.get("dspy").?.string);
     const cases = fixture.get("cases").?.array.items;
     try testing.expectEqual(@as(usize, 144), cases.len);
     for (cases) |case| {

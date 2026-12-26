@@ -27,7 +27,7 @@
    "dszig": [
     "adapter.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json",
    "warning": "Only the built-in Chat, JSON, XML and TwoStep adapter kinds are available. Arbitrary Python Adapter subclasses and adapter instance callbacks are not supported; custom formatting or parsing behavior must be ported explicitly.",
    "upstream": "adapters/base.py",
    "improvement": {
@@ -222,7 +222,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, module_fuzz.py",
    "warning": "",
    "upstream": "predict/chain_of_thought.py",
    "improvement": {
@@ -238,7 +238,7 @@
    "dszig": [
     "adapter.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, adapter_fuzz.py",
    "warning": "",
    "upstream": "adapters/chat_adapter.py",
    "improvement": {
@@ -542,7 +542,7 @@
     "adapter.zig",
     "json_repair.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
    "warning": "",
    "upstream": "adapters/json_adapter.py",
    "improvement": {
@@ -940,7 +940,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, module_fuzz.py",
    "warning": "",
    "upstream": "predict/predict.py",
    "improvement": {
