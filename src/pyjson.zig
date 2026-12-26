@@ -102,7 +102,7 @@ test "builtin float boxes format as JSON numbers in every flavor" {
     try std.testing.expectEqualStrings("[1.5, null]", writer.buffered());
     writer.end = 0;
     try writeJsonDepth(&writer, list, .orjson_indent2, 0, false);
-    try std.testing.expectEqualStrings("[\n  1.5,\n  null\n]", writer.buffered());
+    try std.testing.expectEqualStrings("[\n  1.5,\n  NaN\n]", writer.buffered());
 }
 
 pub fn writeJsonDepth(w: *Writer, v: Value, style: Style, depth: u32, comptime ascii: bool) Error!void {
@@ -127,13 +127,6 @@ fn writeJsonOptions(w: *Writer, v: Value, style: Style, depth: u32, comptime asc
             try writeFloat(w, f, if (style == .orjson_indent2) .orjson else .json),
         .number_string => |s| {
             try checkIntegerRepr(s);
-            if (style == .orjson_indent2 and std.json.isNumberFormattedLikeAnInteger(s)) {
-                if (s.len > 0 and s[0] == '-') {
-                    _ = std.fmt.parseInt(i64, s, 10) catch return error.ParseValue;
-                } else {
-                    _ = std.fmt.parseInt(u64, s, 10) catch return error.ParseValue;
-                }
-            }
             try w.writeAll(s);
         },
         .string => |s| {
@@ -416,11 +409,10 @@ pub const FloatFlavor = enum { json, python, orjson };
 /// Python `repr(float)`: shortest round-trip digits, positional notation for
 /// decimal exponents in [-4, 16), otherwise `d.ddde+XX`.
 pub fn writeFloat(w: *Writer, f: f64, flavor: FloatFlavor) Writer.Error!void {
-    if (flavor == .orjson and !std.math.isFinite(f)) return w.writeAll("null");
-    if (std.math.isNan(f)) return w.writeAll(if (flavor == .json) "NaN" else "nan");
+    if (std.math.isNan(f)) return w.writeAll(if (flavor != .python) "NaN" else "nan");
     if (std.math.isInf(f)) {
         if (f < 0) try w.writeByte('-');
-        return w.writeAll(if (flavor == .json) "Infinity" else "inf");
+        return w.writeAll(if (flavor != .python) "Infinity" else "inf");
     }
     var buf: [64]u8 = undefined;
     const sci = std.fmt.bufPrint(&buf, "{e}", .{f}) catch unreachable;

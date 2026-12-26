@@ -37,7 +37,6 @@ fn needsMask(comptime T: type) bool {
         .pointer => |p| needsMask(p.child),
         .array => |a| needsMask(a.child),
         .@"struct" => true,
-        .int => |i| i.bits > 64,
         else => false,
     };
 }
@@ -101,7 +100,6 @@ fn replacement(arena: Allocator, comptime T: type, v: Value, depth: u32, comptim
     if (T == Value) return switch (v) {
         .array => arrayReplacement(arena, Value, v, depth, reasoning_as_text),
         .object => objectReplacement(arena, Value, v, depth, reasoning_as_text),
-        .number_string => integerReplacement(v),
         else => null,
     };
     if (T == @import("runtime_value.zig").ObjectMap) return objectReplacement(arena, Value, v, depth, reasoning_as_text);
@@ -111,7 +109,6 @@ fn replacement(arena: Allocator, comptime T: type, v: Value, depth: u32, comptim
         .pointer => |p| if (p.child == u8) null else arrayReplacement(arena, p.child, v, depth, reasoning_as_text),
         .array => |a| arrayReplacement(arena, a.child, v, depth, reasoning_as_text),
         .@"struct" => .{ .string = comptime "<non-serializable: " ++ types.modelName(T) ++ ">" },
-        .int => integerReplacement(v),
         else => null,
     };
 }
@@ -119,9 +116,8 @@ fn replacement(arena: Allocator, comptime T: type, v: Value, depth: u32, comptim
 fn orjsonAccepts(v: Value, depth: u32) bool {
     if (depth >= @import("pyjson.zig").max_depth) return false;
     return switch (v) {
-        .null, .bool, .integer, .float => true,
+        .null, .bool, .integer, .float, .number_string => true,
         .string => |s| std.unicode.utf8ValidateSlice(s),
-        .number_string => integerReplacement(v) == null,
         .array => |a| blk: {
             for (a.items) |item| if (!orjsonAccepts(item, depth + 1)) break :blk false;
             break :blk true;
@@ -147,18 +143,6 @@ fn orjsonAccepts(v: Value, depth: u32) bool {
             break :blk false;
         },
     };
-}
-
-fn integerReplacement(v: Value) ?Value {
-    if (v != .number_string) return null;
-    const text = v.number_string;
-    if (text.len == 0 or std.mem.indexOfAny(u8, text, ".eE") != null) return null;
-    if (text[0] == '-') {
-        _ = std.fmt.parseInt(i64, text, 10) catch return .{ .string = "<non-serializable: int>" };
-    } else {
-        _ = std.fmt.parseInt(u64, text, 10) catch return .{ .string = "<non-serializable: int>" };
-    }
-    return null;
 }
 
 fn arrayReplacement(arena: Allocator, comptime Child: type, v: Value, depth: u32, comptime reasoning_as_text: bool) Error!?Value {

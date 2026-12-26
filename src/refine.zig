@@ -640,7 +640,7 @@ test "Refine retains exact integer thresholds beyond binary64 and binary128 prec
         const result = (try refined.forward(.{ .workspace = @import("workspace.zig").forTests(), .arena = arena, .lm = lm.lm(), .trace = &trace }, .{ .question = "q" })).?;
         try testing.expectEqualStrings(if (negative) "7" else "8", result.answer);
         if (!negative) {
-            try testing.expectEqualStrings("\"<non-serializable: int>\"", trace.steps.items[0].inputs.get("target_threshold").?.string);
+            try testing.expectEqualStrings("1606938044258990275541962092341162602522202993782792835301377", trace.steps.items[0].inputs.get("target_threshold").?.string);
         }
     }
 }
@@ -670,7 +670,7 @@ test "Refine preserves null selection for NaN and empty advice does not install 
     try testing.expectEqual(null, try refined.forward(ctx, .{ .question = "q" }));
     try testing.expectEqual(@as(usize, 1), trace.steps.items.len);
     try testing.expect(trace.steps.items[0].outputs.contains("advice"));
-    try testing.expectEqualStrings("null", trace.steps.items[0].inputs.get("reward_value").?.string);
+    try testing.expectEqualStrings("NaN", trace.steps.items[0].inputs.get("reward_value").?.string);
     try testing.expectEqualStrings("null", trace.steps.items[0].inputs.get("target_threshold").?.string);
 }
 
@@ -751,11 +751,13 @@ test "Refine recursive masking retains Reasoning content but masks nested Code m
     try testing.expectEqualStrings("reason", record.get("reasoning").?.array.items[0].string);
     try testing.expectEqualStrings("<non-serializable: Code>", record.get("code").?.array.items[0].string);
     try testing.expectEqualStrings("<non-serializable: QA>", record.get("model").?.array.items[0].string);
-    try testing.expectEqualStrings("<non-serializable: int>", record.get("large").?.string);
+    try testing.expectEqualStrings("340282366920938463463374607431768211456", record.get("large").?.number_string);
     try testing.expectEqualStrings("0.00001", (try dumps(arena, .{ .float = 1e-5 })).string);
     try testing.expectEqualStrings("1e-6", (try dumps(arena, .{ .float = 1e-6 })).string);
     try testing.expectEqualStrings("1e+16", (try dumps(arena, .{ .float = 1e16 })).string);
     try testing.expectEqualStrings("-0.0", (try dumps(arena, .{ .float = -0.0 })).string);
+    try testing.expectEqualStrings("NaN", (try dumps(arena, .{ .float = std.math.nan(f64) })).string);
+    try testing.expectEqualStrings("Infinity", (try dumps(arena, .{ .float = std.math.inf(f64) })).string);
 }
 
 test "Refine uses the original signature map and serializes canonical prediction fields" {
