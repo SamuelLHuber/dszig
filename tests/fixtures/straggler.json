@@ -1,0 +1,45 @@
+{
+  "dspy": "3.5.1",
+  "cases": [
+    {
+      "name": "chain_limit",
+      "invocations": [
+        2
+      ],
+      "results": [
+        "ord-0"
+      ]
+    },
+    {
+      "name": "timeout_disabled",
+      "invocations": [
+        1
+      ],
+      "results": [
+        "ord-0"
+      ]
+    },
+    {
+      "name": "limit_zero",
+      "invocations": [
+        1
+      ],
+      "results": [
+        "ord-0"
+      ]
+    },
+    {
+      "name": "no_stragglers",
+      "invocations": [
+        1,
+        1,
+        1
+      ],
+      "results": [
+        "ord-0",
+        "ord-0",
+        "ord-0"
+      ]
+    }
+  ]
+}

@@ -173,9 +173,13 @@ test "successful null differs from a failed result and report capacity is atomic
 }
 
 test "attempt exhaustion and explicit cancellation join running callbacks" {
+    // DSPy 3.5.1 caps resubmission at two attempts per task, so capacity
+    // exhaustion now requires several tasks straggling at once: two tasks
+    // would need four attempts, but the capacity of three stops the second
+    // resubmission and the error is explicit.
     const Bounded = dszig.Parallel(i64, .{
         .workers = 3,
-        .tasks = 1,
+        .tasks = 2,
         .attempts = 3,
         .failures = 0,
     });
@@ -196,11 +200,14 @@ test "attempt exhaustion and explicit cancellation join running callbacks" {
     try bounded.init(testing.io, .{});
     defer bounded.deinit();
     var blocked: Blocked = .{ .io = testing.io };
-    const tasks = [_]Bounded.Task{.{ .ptr = &blocked, .invoke = Blocked.invoke }};
+    const tasks = [_]Bounded.Task{ .{ .ptr = &blocked, .invoke = Blocked.invoke }, .{ .ptr = &blocked, .invoke = Blocked.invoke } };
     try testing.expectError(error.AttemptCapacity, bounded.forward(&tasks, .{
         .straggler_timeout_ns = 1,
     }));
-    try testing.expectEqual(@as(u32, 3), blocked.exited.load(.acquire));
+    // Only the two originals ran: the resubmission that fit the capacity was
+    // enqueued in the same instant the terminal capacity decision was made,
+    // and no queued attempt starts after a terminal decision.
+    try testing.expectEqual(@as(u32, 2), blocked.exited.load(.acquire));
     try testing.expectEqual(@as(u32, 0), bounded.scheduler.running_count);
 
     const Canceler = struct {
@@ -622,23 +629,37 @@ test "simulation preserves duplicate recovery and losing-error cancellation" {
     try testing.expectEqual(@as(u32, 0), state.running_count);
 }
 
-test "simulation retries duplicate futures until explicit attempt exhaustion" {
-    const Bounded = parallel.Scheduler(.{ .workers = 3, .tasks = 1, .attempts = 3, .failures = 3 });
+test "simulation resubmits a straggler at most once and bounds capacity explicitly" {
+    // DSPy 3.5.1 (#9912): the resubmission is itself ineligible, so one task
+    // produces at most two attempts no matter how long both run.
+    const Bounded = parallel.Scheduler(.{ .workers = 3, .tasks = 1, .attempts = 4, .failures = 3 });
     var state: Bounded = .{};
     state.begin(1, .{ .straggler_timeout_ns = 10 });
     _ = state.start(0);
     state.retry(9);
     try testing.expectEqual(@as(u32, 1), state.attempt_count);
     state.retry(10);
+    try testing.expectEqual(@as(u32, 2), state.attempt_count);
     _ = state.start(10);
     state.retry(20);
-    _ = state.start(20);
-    try testing.expectEqual(@as(u32, 2), state.attempts[2].ordinal);
     state.retry(30);
-    try testing.expectEqual(.capacity, state.terminal);
-    for (0..3) |index| state.complete(@intCast(index), null);
+    state.retry(40);
+    try testing.expectEqual(@as(u32, 2), state.attempt_count);
+    try testing.expect(state.terminal == .running);
+    for (0..2) |index| state.complete(@intCast(index), null);
     try testing.expectEqual(@as(u32, 0), state.running_count);
-    try testing.expectEqual(@as(?u32, null), state.winners[0]);
+
+    // Capacity exhaustion is still explicit: two concurrently straggling
+    // tasks would need four attempts, and the third capacity slot stops the
+    // second resubmission instead of growing without bound.
+    const Tight = parallel.Scheduler(.{ .workers = 3, .tasks = 2, .attempts = 3, .failures = 3 });
+    var tight: Tight = .{};
+    tight.begin(2, .{ .straggler_timeout_ns = 10 });
+    _ = tight.start(0);
+    _ = tight.start(0);
+    tight.retry(20);
+    try testing.expectEqual(.capacity, tight.terminal);
+    try testing.expectEqual(@as(u32, 3), tight.attempt_count);
 }
 
 test "seeded scheduling properties match an independent completion-order error oracle" {
@@ -838,4 +859,86 @@ test "parallel Evaluate sums out-of-order completions in devset order like seria
     try testing.expectEqual(@as(f64, 1), reused.sum);
     const overflow = [_]dszig.Example{ devset[1], devset[1], devset[1], devset[1], devset[1] };
     try testing.expectError(error.TaskCapacity, evaluator.evaluate(&contexts, &program, &overflow, Scored.metric, options));
+}
+
+const straggler_cases = @embedFile("fixtures/straggler.json");
+
+const TimedSleeper = struct {
+    io: std.Io,
+    sleep_ms: i64,
+    invocations: [3]std.atomic.Value(u32) = .{ .init(0), .init(0), .init(0) },
+
+    fn invoke(ptr: *anyopaque, attempt: parallel.Attempt, output: *i64) !void {
+        const self: *TimedSleeper = @ptrCast(@alignCast(ptr));
+        const ordinal = self.invocations[attempt.task_index].fetchAdd(1, .acq_rel);
+        try std.Io.sleep(self.io, .fromMilliseconds(self.sleep_ms), .awake);
+        output.* = @intCast(ordinal);
+    }
+};
+
+const StragglerOutcome = struct { invocations: [3]u32, winners: [3]i64 };
+
+fn runStragglerScenario(
+    pool: *dszig.Parallel(i64, .{ .workers = 3, .tasks = 3, .attempts = 8, .failures = 2 }),
+    sleeper: *TimedSleeper,
+    timeout_ns: u64,
+    limit: u32,
+    items: u32,
+) !StragglerOutcome {
+    const PoolType = dszig.Parallel(i64, .{ .workers = 3, .tasks = 3, .attempts = 8, .failures = 2 });
+    var tasks: [3]PoolType.Task = undefined;
+    for (0..items) |i| tasks[i] = .{ .ptr = sleeper, .invoke = TimedSleeper.invoke };
+    const report = try pool.forward(tasks[0..items], .{
+        .straggler_timeout_ns = timeout_ns,
+        .straggler_limit = limit,
+    });
+    var outcome: StragglerOutcome = .{
+        .invocations = .{ 0, 0, 0 },
+        .winners = .{ -1, -1, -1 },
+    };
+    for (0..items) |i| {
+        outcome.invocations[i] = sleeper.invocations[i].load(.acquire);
+        outcome.winners[i] = switch (report.results[i]) {
+            .value => |v| v.*,
+            .failed => -1,
+        };
+    }
+    return outcome;
+}
+
+test "straggler resubmission matches the DSPy 3.5.1 timing oracle" {
+    const PoolType = dszig.Parallel(i64, .{ .workers = 3, .tasks = 3, .attempts = 8, .failures = 2 });
+    var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena_state.deinit();
+    const parsed = try std.json.parseFromSliceLeaky(std.json.Value, arena_state.allocator(), straggler_cases, .{});
+    const cases = parsed.object.get("cases").?.array.items;
+    try testing.expectEqual(@as(usize, 4), cases.len);
+    var pool: PoolType = undefined;
+    try pool.init(testing.io, .{});
+    defer pool.deinit();
+    for (cases) |case| {
+        const name = case.object.get("name").?.string;
+        const expected_invocations = case.object.get("invocations").?.array.items;
+        const items: u32 = @intCast(expected_invocations.len);
+        var sleeper: TimedSleeper = undefined;
+        var outcome: StragglerOutcome = undefined;
+        if (std.mem.eql(u8, name, "chain_limit")) {
+            sleeper = .{ .io = testing.io, .sleep_ms = 3500 };
+            outcome = try runStragglerScenario(&pool, &sleeper, 1 * std.time.ns_per_s, 3, items);
+        } else if (std.mem.eql(u8, name, "timeout_disabled")) {
+            sleeper = .{ .io = testing.io, .sleep_ms = 1500 };
+            outcome = try runStragglerScenario(&pool, &sleeper, 0, 3, items);
+        } else if (std.mem.eql(u8, name, "limit_zero")) {
+            sleeper = .{ .io = testing.io, .sleep_ms = 1500 };
+            outcome = try runStragglerScenario(&pool, &sleeper, 1 * std.time.ns_per_s, 0, items);
+        } else if (std.mem.eql(u8, name, "no_stragglers")) {
+            sleeper = .{ .io = testing.io, .sleep_ms = 50 };
+            outcome = try runStragglerScenario(&pool, &sleeper, 1 * std.time.ns_per_s, 3, items);
+        } else return error.UnexpectedScenario;
+        for (expected_invocations, 0..) |expected, i| {
+            try testing.expectEqual(@as(u32, @intCast(expected.integer)), outcome.invocations[i]);
+            // Every scenario completes through the first invocation: ord-0.
+            try testing.expectEqual(@as(i64, 0), outcome.winners[i]);
+        }
+    }
 }

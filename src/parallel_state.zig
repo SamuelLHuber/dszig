@@ -128,7 +128,7 @@ pub fn Scheduler(comptime limits: Limits) type {
             assert(self.winner_count <= self.task_count);
         }
 
-        /// DSPy retries futures, not task indices: a duplicate can itself retry.
+        /// DSPy 3.5.1 resubmits a straggler at most once per task (#9912).
         /// Capacity exhaustion is explicit instead of spawning an unbounded chain.
         pub fn retry(self: *Self, now_ns: u64) void {
             if (self.delay(now_ns) != 0) return;
@@ -143,6 +143,9 @@ pub fn Scheduler(comptime limits: Limits) type {
                 }
                 attempt.resubmitted = true;
                 self.enqueue(attempt.task, attempt.ordinal + 1);
+                // DSPy 3.5.1 (#9912) marks the resubmission itself as already
+                // resubmitted: at most two attempts per task, never a chain.
+                self.attempts[self.attempt_count - 1].resubmitted = true;
             }
             assert(self.attempt_count <= limits.attempts);
         }
