@@ -1100,7 +1100,7 @@ boolean. Previously a malformed terminal frame could silently complete
 without delivering the tool call. `0`, `false`, and `null` still mean no
 calls; a valid list still delivers its tool call before the end event.
 
-Locked DSPy 3.5.0 confirmed the same acceptance and event ordering through
+Locked DSPy 3.5.1 confirmed the same acceptance and event ordering through
 its public Live APIs over a scripted socket. The retained loopback
 regression reproduced the false success before the fix and passed after
 it. A standalone ReleaseSafe consumer also verified that
@@ -1123,7 +1123,7 @@ as if the turn succeeded. This does not change how a missing or falsy
 `parts` field is handled, and valid text followed by an empty object still
 completes normally.
 
-Locked DSPy 3.5.0 confirmed the rejection and event ordering through its
+Locked DSPy 3.5.1 confirmed the rejection and event ordering through its
 public Live APIs over a scripted socket. The retained loopback regression
 reproduced the false success before the fix and passed in Debug after it.
 A standalone Debug consumer confirmed that `gemini.lm().completeResponses`
@@ -1145,7 +1145,7 @@ supply the corresponding field. Previously, the decoder could skip that
 entry, publish earlier deltas from the same frame, and report a
 successful turn. Unrecognized string and array entries are still ignored.
 
-Locked DSPy 3.5.0 confirmed rejection and accepted controls through its
+Locked DSPy 3.5.1 confirmed rejection and accepted controls through its
 public Live APIs over a scripted socket. The retained Zig WebSocket
 regression reproduced the false success before the fix and passed after
 it in Debug and ReleaseSafe. Formatting passed. An independent
@@ -1165,7 +1165,7 @@ text, without forwarding refusal continuation metadata. Previously a
 canonical request containing the refusal failed locally with
 `error.LMFailure`, blocking the next turn.
 
-Locked DSPy 3.5.0 confirmed the wire projection through `GeminiLM.complete`
+Locked DSPy 3.5.1 confirmed the wire projection through `GeminiLM.complete`
 and `GeminiLM.stream` over loopback HTTP. The retained Zig regression
 reproduced the buffered failure and now checks the exact request body and
 successful reply for both generation modes. Formatting and the focused
@@ -1205,7 +1205,7 @@ schema when a function tool omits `parameters`. An explicitly supplied `{}`
 is still sent verbatim. Canonical GenerateContent requests already apply
 the default; persistent Live sessions bypass that request constructor.
 
-Locked DSPy 3.5.0 `GeminiLM.live` confirmed both declarations in a scripted
+Locked DSPy 3.5.1 `GeminiLM.live` confirmed both declarations in a scripted
 tool exchange. The retained native loopback regression failed on the setup
 frame before the fix; afterward it matched the setup and completed the
 tool-call/result exchange over WebSocket, then received the answer and turn
@@ -1226,7 +1226,7 @@ metadata without rewriting the caller's request. Foreign prefixes, later
 colons, and `gemini:` with no suffix remain unchanged. The persistent
 `Gemini.live` session now follows the same rule; see the verification below.
 
-Locked DSPy 3.5.0 confirmed four model spellings through buffered and SSE
+Locked DSPy 3.5.1 confirmed four model spellings through buffered and SSE
 loopback POSTs and confirmed the Live setup model through a scripted
 socket. The retained native HTTP regression failed before the fix on
 `/v1beta/models/gemini:models/gemini-3-flash:generateContent`. Afterward it
@@ -1251,7 +1251,7 @@ could look successful while silently dropping score data. Malformed SSE
 frames publish no events from that frame. Falsy collections still mean no
 scores, and valid scores still reach callers.
 
-Locked DSPy 3.5.0 confirmed six cases in both modes over loopback HTTP,
+Locked DSPy 3.5.1 confirmed six cases in both modes over loopback HTTP,
 including unused malformed alternatives and a valid `-0.5` score. The
 retained regression reproduced silent success before the fix and passed
 in Debug and ReleaseSafe afterward. A standalone ReleaseSafe SDK consumer
@@ -1293,7 +1293,7 @@ DSZig sends a masked WebSocket Close with normal status (1000) before
 disconnecting. The call still returns `.stopped` without reading more
 events or waiting for the peer to reply.
 
-Locked DSPy 3.5.0's public `GeminiLM.stream` called the scripted socket's
+Locked DSPy 3.5.1's public `GeminiLM.stream` called the scripted socket's
 `close()` exactly once when the caller closed the iterator after either
 the start or the first text delta, without reading any further frames.
 The retained Zig loopback regression previously saw TCP EOF before a
@@ -1339,7 +1339,7 @@ It still returns `error.LMFailure` without preparing the turn, publishing
 events, or waiting for a Close reply. The persistent `Gemini.live` API is
 unchanged.
 
-Locked DSPy 3.5.0's public `GeminiLM.stream` closed its scripted socket once
+Locked DSPy 3.5.1's public `GeminiLM.stream` closed its scripted socket once
 on setup rejection without sending a turn. The retained native loopback
 regression saw TCP EOF instead of a Close before the fix. Afterward it
 observed one masked Close followed by EOF. Formatting, the focused Debug
@@ -1360,7 +1360,7 @@ returns `error.LMFailure` or `error.ContextWindowExceeded`. They still expose
 the error event after any partial output and do not wait for a Close reply.
 Persistent `Gemini.LiveSession` behavior is unchanged.
 
-Locked DSPy 3.5.0 `GeminiLM.stream` emitted start, partial text, and an error,
+Locked DSPy 3.5.1 `GeminiLM.stream` emitted start, partial text, and an error,
 then closed its scripted socket once for both invalid-request and context-limit
 errors. Before the fix, the retained Zig loopback regression saw TCP EOF
 without a Close when collecting an invalid-request stream. It now checks both
@@ -1452,7 +1452,7 @@ verification still requires `GEMINI_API_KEY` or `GOOGLE_API_KEY`.
 When Gemini rejects setup after a successful WebSocket upgrade, `Gemini.live`
 now attempts a masked Close with status 1000 before disconnecting, just as
 the request-based streaming path does. It still returns `error.LMFailure`
-without opening a session or waiting for a Close reply. Locked DSPy 3.5.0
+without opening a session or waiting for a Close reply. Locked DSPy 3.5.1
 confirmed the setup refusal through `GeminiLM.live` with a scripted socket;
 the Close behavior is a native transport guarantee, guided by
 [RFC 6455 §7.1.7](https://www.rfc-editor.org/rfc/rfc6455#section-7.1.7).
@@ -1774,7 +1774,7 @@ or be treated as a setup error. Valid binary JSON still works, including a
 Unicode character split across WebSocket fragments. The WebSocket protocol
 handling for invalid text messages is unchanged.
 
-Locked DSPy 3.5.0 skipped the malformed messages during setup and the turn
+Locked DSPy 3.5.1 skipped the malformed messages during setup and the turn
 through both public APIs on a scripted socket. The retained native
 loopback regression reproduced the stray text before the fix and now
 checks that both APIs complete the turn with only the valid reply.
@@ -1796,7 +1796,7 @@ still displayed, but text such as `Token limit exceeded` in that code alone
 no longer causes `LM.completeResponses` to return
 `error.ContextWindowExceeded`.
 
-Locked DSPy 3.5.0's public `GeminiLM.stream` confirmed the distinction on a
+Locked DSPy 3.5.1's public `GeminiLM.stream` confirmed the distinction on a
 scripted socket. The retained WebSocket regression failed before the fix
 and now checks both `Gemini.streamRequest` and `LM.completeResponses`,
 including a real context-limit message as a positive control. Formatting
@@ -1835,7 +1835,7 @@ a canonical data part when the response schema contains a judgment, matching
 buffered Gemini responses. Text callbacks still receive the original deltas,
 and a schema without judgments leaves the assembled answer as text.
 
-Locked DSPy 3.5.0 confirmed both cases by materializing a public
+Locked DSPy 3.5.1 confirmed both cases by materializing a public
 `GeminiLM.stream` over a scripted Live socket. The retained native regression
 uses a loopback WebSocket and splits the answer across two frames. It failed
 before the fix because the judgment came back as text, then passed in
