@@ -174,16 +174,18 @@ test "successful null differs from a failed result and report capacity is atomic
 
 test "attempt exhaustion and explicit cancellation join running callbacks" {
     const Bounded = dszig.Parallel(i64, .{
-        .workers = 3,
-        .tasks = 1,
-        .attempts = 3,
+        .workers = 2,
+        .tasks = 2,
+        .attempts = 2,
         .failures = 0,
     });
     const Blocked = struct {
         io: std.Io,
+        started: std.atomic.Value(u32) = .init(0),
         exited: std.atomic.Value(u32) = .init(0),
         fn invoke(ptr: *anyopaque, attempt: parallel.Attempt, _: *i64) !void {
             const self: *@This() = @ptrCast(@alignCast(ptr));
+            _ = self.started.fetchAdd(1, .release);
             defer _ = self.exited.fetchAdd(1, .release);
             for (0..5000) |_| {
                 try attempt.cancellation.check();
@@ -196,11 +198,16 @@ test "attempt exhaustion and explicit cancellation join running callbacks" {
     try bounded.init(testing.io, .{});
     defer bounded.deinit();
     var blocked: Blocked = .{ .io = testing.io };
-    const tasks = [_]Bounded.Task{.{ .ptr = &blocked, .invoke = Blocked.invoke }};
+    const tasks = [_]Bounded.Task{
+        .{ .ptr = &blocked, .invoke = Blocked.invoke },
+        .{ .ptr = &blocked, .invoke = Blocked.invoke },
+    };
     try testing.expectError(error.AttemptCapacity, bounded.forward(&tasks, .{
         .straggler_timeout_ns = 1,
     }));
-    try testing.expectEqual(@as(u32, 3), blocked.exited.load(.acquire));
+    const started = blocked.started.load(.acquire);
+    try testing.expect(started >= 1);
+    try testing.expectEqual(started, blocked.exited.load(.acquire));
     try testing.expectEqual(@as(u32, 0), bounded.scheduler.running_count);
 
     const Canceler = struct {
@@ -622,21 +629,35 @@ test "simulation preserves duplicate recovery and losing-error cancellation" {
     try testing.expectEqual(@as(u32, 0), state.running_count);
 }
 
-test "simulation retries duplicate futures until explicit attempt exhaustion" {
-    const Bounded = parallel.Scheduler(.{ .workers = 3, .tasks = 1, .attempts = 3, .failures = 3 });
+test "simulation resubmits each straggler task at most once and respects attempt capacity" {
+    const Bounded = parallel.Scheduler(.{ .workers = 3, .tasks = 2, .attempts = 3, .failures = 3 });
     var state: Bounded = .{};
     state.begin(1, .{ .straggler_timeout_ns = 10 });
     _ = state.start(0);
     state.retry(9);
     try testing.expectEqual(@as(u32, 1), state.attempt_count);
     state.retry(10);
+    try testing.expectEqual(@as(u32, 2), state.attempt_count);
+    try testing.expectEqual(@as(u32, 1), state.attempts[1].ordinal);
     _ = state.start(10);
+    // Duplicate is marked resubmitted so subsequent timeouts do not spawn a third attempt.
     state.retry(20);
-    _ = state.start(20);
-    try testing.expectEqual(@as(u32, 2), state.attempts[2].ordinal);
-    state.retry(30);
+    try testing.expectEqual(@as(u32, 2), state.attempt_count);
+    try testing.expectEqual(.running, state.terminal);
+    state.complete(1, null);
+    state.complete(0, null);
+    try testing.expectEqual(.success, state.terminal);
+    try testing.expectEqual(@as(?u32, 1), state.winners[0]);
+
+    // Capacity exhaustion still surfaces explicitly when distinct tasks exceed limits.attempts.
+    state.begin(2, .{ .straggler_timeout_ns = 10 });
+    _ = state.start(0);
+    _ = state.start(0);
+    state.retry(10);
     try testing.expectEqual(.capacity, state.terminal);
-    for (0..3) |index| state.complete(@intCast(index), null);
+    for (0..state.attempt_count) |index| {
+        if (state.attempts[index].phase == .running) state.complete(@intCast(index), null);
+    }
     try testing.expectEqual(@as(u32, 0), state.running_count);
     try testing.expectEqual(@as(?u32, null), state.winners[0]);
 }
