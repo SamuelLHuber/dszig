@@ -1,5 +1,43 @@
 [
  {
+  "name": "v3.5.0+dszig.12",
+  "date": "2026-12-26",
+  "dspy": "3.5.0",
+  "conformance": "CI green before release",
+  "tests": "Full CI matrix and DSPy cross-check passed before publication",
+  "performance": "Media gym: 278.91 small-vision calls/s and 9.26 large-mixed calls/s",
+  "regression": "Small-vision throughput -21.0% versus v3.5.0+dszig.11 (278.91 vs 352.85 calls/s): regression.",
+  "reproduce": "zig build -Doptimize=ReleaseFast && python3 tools/media_gym/generate_corpus.py --out tools/media_gym/corpus --include-huge && python3 tools/media_gym/run_gym.py zig-out/bin/media_gym tools/media_gym/corpus/manifest.tsv --sizes small --counts 1,5,10,20,30,40,50,100,200,1000 --reps 2",
+  "url": "https://github.com/SamuelLHuber/dszig/releases/tag/v3.5.0%2Bdszig.12",
+  "compatibility": {
+   "zig": "0.17.0",
+   "dspy": "3.5.0",
+   "chat_completions_media": "image inputs",
+   "responses_media": "image, audio, video, document, binary inputs",
+   "ci_matrix": "ubuntu x86_64/arm64 and macOS, Debug and ReleaseSafe"
+  },
+  "benchmark": {
+   "small_vision": {
+    "count": 40,
+    "calls_per_second": 278.91276387958385,
+    "media_mib_per_second": 104.86374452862906,
+    "peak_heap_mib": 12.388204574584961
+   },
+   "large_mixed": {
+    "count": 100,
+    "calls_per_second": 9.260420244147392,
+    "media_mib_per_second": 109.74857703768951,
+    "peak_heap_mib": 648.6474609375
+   },
+   "huge_mixed": {
+    "count": 5,
+    "calls_per_second": 1.5052683075158555,
+    "media_mib_per_second": 109.02914783954823,
+    "peak_heap_mib": 1441.114158630371
+   }
+  }
+ },
+ {
   "name": "v3.5.0+dszig.11",
   "date": "2026-12-23",
   "dspy": "3.5.0",

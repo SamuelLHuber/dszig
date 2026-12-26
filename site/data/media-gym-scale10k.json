@@ -3,7 +3,7 @@
     "10000"
   ],
   "reps": 2,
-  "generated_at": "2026-12-23T14:46:48.525953+00:00",
+  "generated_at": "2026-12-26T17:14:44.970958+00:00",
   "machine": {
     "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
     "machine": "x86_64",
@@ -21,17 +21,17 @@
           "calls": 20000,
           "media_bytes_per_call": 394294.4342,
           "total_seconds": [
-            29.001684915,
-            29.237813484
+            38.928329296,
+            37.713034972
           ],
           "heap_peak_bytes": [
-            13000918,
-            13000276
+            13006930,
+            13006930
           ],
-          "median_seconds": 29.1197491995,
-          "median_heap_peak_bytes": 13000597.0,
-          "calls_per_second": 343.40955107442016,
-          "media_mib_per_second": 129.1317697904248
+          "median_seconds": 38.320682134,
+          "median_heap_peak_bytes": 13006930.0,
+          "calls_per_second": 260.9556887591911,
+          "media_mib_per_second": 98.12676968629509
         }
       ],
       "server_request_count": 20032,
