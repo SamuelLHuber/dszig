@@ -1,9 +1,9 @@
 # DSPy 3.5.0 Python compatibility
 
-The optional Linux x86-64 build installs a Zig driver and a relocatable
-directory. Zig owns the host calls and runs a supervisor for each request.
-CPython runs the pinned DSPy controllers and optimizers. Deno runs generated
-code in Pyodide. Keeping the controllers in DSPy preserves its prompt
+The optional Linux x86-64 and macOS arm64 builds install a Zig driver and a
+relocatable directory. Zig owns the host calls and runs a supervisor for each
+request. CPython runs the pinned DSPy controllers and optimizers. Deno runs
+generated code in Pyodide. Keeping the controllers in DSPy preserves its prompt
 construction, state, validation and optimizer behavior.
 
 ## Installation
@@ -17,8 +17,9 @@ downloaded guest wheels against Pyodide's package hashes. The build smoke
 tests imports before publishing the directory.
 
 CI packages the tested directory and driver as the
-`dszig-python-linux-x86_64` artifact. Verify the downloaded archive from a
-trusted CI run, then extract it into an empty directory.
+`dszig-python-linux-x86_64` and `dszig-python-macos-arm64` artifacts. Verify
+the downloaded archive from a trusted CI run, then extract it into an empty
+directory.
 
 ```sh
 sha256sum -c dszig-python-linux-x86_64.tar.gz.sha256

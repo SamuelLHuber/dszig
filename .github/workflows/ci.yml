@@ -37,8 +37,17 @@ jobs:
           DSZIG_PERF_OPTIMIZE=${{ matrix.optimize }} python3 tools/dspy_reference/perf_bench.py "$RUNNER_TEMP/perf-install/bin/perf_bench" 2 "$RUNNER_TEMP/perf.json" > "$RUNNER_TEMP/perf.md"
 
   python-compat:
-    runs-on: ubuntu-latest
+    name: python-compat / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: dszig-python-linux-x86_64
+          - os: macos-latest
+            artifact: dszig-python-macos-arm64
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
@@ -67,16 +76,16 @@ jobs:
           uv run --locked --no-build --with pytest==9.2.0 interpreter.py ../dspy-350
           uv run --locked --no-build docs.py ../dspy-350
           uv run --locked --no-build --with pandas==2.3.3 --with pyarrow==22.0.0 --with faker==37.12.0 cohort.py ../dspy-350
-      - run: sha256sum --check --quiet SHA256SUMS
+      - run: shasum -a 256 --check --quiet SHA256SUMS
         working-directory: zig-out/python-compat
       - name: Package the verified driver and runtime
         run: |
-          tar -C zig-out -czf dszig-python-linux-x86_64.tar.gz bin/dszig-python python-compat
-          sha256sum dszig-python-linux-x86_64.tar.gz > dszig-python-linux-x86_64.tar.gz.sha256
+          tar -C zig-out -czf ${{ matrix.artifact }}.tar.gz bin/dszig-python python-compat
+          shasum -a 256 ${{ matrix.artifact }}.tar.gz > ${{ matrix.artifact }}.tar.gz.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: dszig-python-linux-x86_64
-          path: dszig-python-linux-x86_64.tar.gz*
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.tar.gz*
           compression-level: 0
           if-no-files-found: error
 

@@ -1,5 +1,6 @@
-"""Exercise the real Zig pipe reader and Linux supervisor, including peer failure."""
+"""Exercise the real Zig pipe reader and supervisor, including peer failure."""
 import json
+import os
 from pathlib import Path
 import select
 import shutil
@@ -111,9 +112,68 @@ def shutdown(kill_parent, malformed=False):
     print("parent death" if kill_parent else "callback cancellation", "reaped worker and Deno")
 
 
+def supervisor_limits():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        shutil.copyfile(BUNDLE / "run.py", root / "run.py")
+        for name in ("bin", "deno", "guest.snap"):
+            (root / name).symlink_to(BUNDLE / name)
+        py = root / "bin/python3"
+        sup = root / "run.py"
+
+        def run_with_worker(worker_code, seconds=10, memory_mib=256, parent_pid=None):
+            (root / "worker.py").write_text(worker_code)
+            pid = os.getpid() if parent_pid is None else parent_pid
+            return subprocess.run(
+                [py, "-I", "-B", sup, str(seconds), str(memory_mib), str(pid)],
+                capture_output=True, text=True, timeout=20,
+            )
+
+        # 1. Orphaned grandchild reaped when worker exits normally.
+        result = run_with_worker(
+            "import subprocess, sys\n"
+            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+            "print(p.pid, flush=True)\n"
+        )
+        assert result.returncode == 0, (result.returncode, result.stderr)
+        gc_pid = int(result.stdout.strip())
+        assert not psutil.pid_exists(gc_pid), f"orphaned grandchild {gc_pid} leaked"
+
+        # 2. Whole-tree memory limit (exit 123) triggered by a grandchild.
+        result = run_with_worker(
+            "import subprocess, sys, time\n"
+            "code = 'import time; b = bytearray(180 * 1024 * 1024); b[::4096] = b\"x\" * (len(b) // 4096); time.sleep(30)'\n"
+            "p = subprocess.Popen([sys.executable, '-c', code])\n"
+            "print(p.pid, flush=True)\n"
+            "time.sleep(30)\n",
+            seconds=15, memory_mib=128,
+        )
+        assert result.returncode == 123, (result.returncode, result.stderr)
+        gc_pid = int(result.stdout.strip())
+        assert not psutil.pid_exists(gc_pid), f"memory-limit grandchild {gc_pid} leaked"
+
+        # 3. Deadline enforcement (exit 124) kills worker and grandchild.
+        result = run_with_worker(
+            "import subprocess, sys, time\n"
+            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])\n"
+            "print(p.pid, flush=True)\n"
+            "time.sleep(30)\n",
+            seconds=1, memory_mib=256,
+        )
+        assert result.returncode == 124, (result.returncode, result.stderr)
+        gc_pid = int(result.stdout.strip())
+        assert not psutil.pid_exists(gc_pid), f"deadline grandchild {gc_pid} leaked"
+
+        # 4. Parent-death / orphan check (exit 125).
+        result = run_with_worker("import time; time.sleep(30)\n", parent_pid=1)
+        assert result.returncode == 125, (result.returncode, result.stderr)
+    print("supervisor memory (123), deadline (124), orphan (125) and grandchild reaping passed", flush=True)
+
+
 if __name__ == "__main__":
     frames()
     refused_snapshot()
+    supervisor_limits()
     shutdown(False)
     shutdown(False, malformed=True)
     shutdown(True)
