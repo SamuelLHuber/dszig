@@ -1,6 +1,6 @@
 {
  "format": "dszig-feature-map-v1",
- "dspy": "3.5.0",
+ "dspy": "3.5.1",
  "counts": {
   "native": 95,
   "partial": 38,
@@ -394,7 +394,7 @@
     "parallel.zig"
    ],
    "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
-   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration.",
+   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration; DSPy 3.5.1 straggler-timeout resubmission is absent.",
    "upstream": "evaluate/evaluate.py",
    "improvement": {
     "api": "Evaluation programs and metrics are typed native interfaces, and parallelism/capacity are explicit rather than ambient Python thread and settings state.",

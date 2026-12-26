@@ -444,7 +444,7 @@
    ],
    "upstream": "evaluate/evaluate.py",
    "sha256": "2c6fcbef742c8e1023cd25c1ac342b1dc58dbeba33ff4cb5f029a69aab0a5fcb",
-   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration.",
+   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration; DSPy 3.5.1 straggler-timeout resubmission is absent.",
    "improvement": {
     "api": "Evaluation programs and metrics are typed native interfaces, and parallelism/capacity are explicit rather than ambient Python thread and settings state.",
     "benefit": "Recorded evaluation workloads replay in 0.24 ms and 0.43 ms versus 52 ms and 116 ms in DSPy. The bounded evaluator also gives deterministic ordered results and cooperative cancellation without unbounded worker growth.",
