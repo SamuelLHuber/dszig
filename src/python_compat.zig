@@ -17,6 +17,19 @@ pub const Host = struct {
     reply: *const fn (*anyopaque, Event, []const u8, *Io.Writer) anyerror!void,
 };
 
+const supported_platform = switch (@import("builtin").os.tag) {
+    .linux, .macos => true,
+    else => false,
+};
+
+fn currentPid() i32 {
+    return switch (@import("builtin").os.tag) {
+        .linux => std.os.linux.getpid(),
+        .macos => std.c.getpid(),
+        else => unreachable,
+    };
+}
+
 pub const Client = struct {
     io: Io,
     bundle: []const u8,
@@ -60,7 +73,7 @@ pub const Client = struct {
     }
 
     pub fn runJson(self: Client, request: []const u8) !Result {
-        if (@import("builtin").os.tag != .linux) return error.UnsupportedPlatform;
+        if (!supported_platform) return error.UnsupportedPlatform;
         try validate(request);
         if (self.timeout_seconds == 0 or self.timeout_seconds > 86400 or
             self.memory_mib < 128 or self.memory_mib > 65536) return error.InvalidLimits;
@@ -80,7 +93,7 @@ pub const Client = struct {
                 try std.fmt.bufPrint(&supervisor, "{s}/run.py", .{self.bundle}),
                 try std.fmt.bufPrint(&seconds, "{d}", .{self.timeout_seconds}),
                 try std.fmt.bufPrint(&memory, "{d}", .{self.memory_mib}),
-                try std.fmt.bufPrint(&parent_pid, "{d}", .{std.os.linux.getpid()}),
+                try std.fmt.bufPrint(&parent_pid, "{d}", .{currentPid()}),
             },
             .environ_map = &env,
             .stdin = .pipe,
@@ -210,7 +223,7 @@ pub const Session = struct {
                 try std.fmt.bufPrint(&supervisor, "{s}/run.py", .{self.bundle}),
                 "86400",
                 try std.fmt.bufPrint(&memory, "{d}", .{self.memory_mib}),
-                try std.fmt.bufPrint(&parent_pid, "{d}", .{std.os.linux.getpid()}),
+                try std.fmt.bufPrint(&parent_pid, "{d}", .{currentPid()}),
                 "warm",
             },
             .environ_map = &env,
@@ -224,7 +237,7 @@ pub const Session = struct {
     /// request bytes were accepted the worker is respawned and retried once; a
     /// request already in flight is never duplicated.
     pub fn runJson(self: *Session, request: []const u8) !Result {
-        if (@import("builtin").os.tag != .linux) return error.UnsupportedPlatform;
+        if (!supported_platform) return error.UnsupportedPlatform;
         try validate(request);
         if (self.timeout_seconds == 0 or self.timeout_seconds > 86400 or
             self.memory_mib < 128 or self.memory_mib > 65536) return error.InvalidLimits;
@@ -635,7 +648,7 @@ test "warm Session serves sequential requests byte-identical to cold invocations
     defer alloc.free(receive);
     const send = try alloc.alloc(u8, 128 * 1024);
     defer alloc.free(send);
-    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+    if (!supported_platform) return error.SkipZigTest;
 
     const Canned = struct {
         fn reply(_: *anyopaque, event: Event, _: []const u8, writer: *Io.Writer) !void {
@@ -684,7 +697,7 @@ test "warm Session serves sequential requests byte-identical to cold invocations
 
 test "Pool hands out fixed sessions and reports exhaustion explicitly" {
     const testing = std.testing;
-    if (@import("builtin").os.tag != .linux) return error.SkipZigTest;
+    if (!supported_platform) return error.SkipZigTest;
     var backing = std.heap.ArenaAllocator.init(testing.allocator);
     defer backing.deinit();
     var pool = try Pool.init(

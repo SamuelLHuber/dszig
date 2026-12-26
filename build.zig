@@ -15,7 +15,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
-    if (b.option(bool, "python-compat", "Enable the optional Linux DSPy interpreter bundle") orelse false) {
+    if (b.option(bool, "python-compat", "Enable the optional DSPy Python interpreter bundle") orelse false) {
         const python = b.addModule("dszig_python", .{
             .root_source_file = b.path("src/python_compat.zig"),
             .target = target,

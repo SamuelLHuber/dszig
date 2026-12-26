@@ -1,4 +1,4 @@
-"""Build the relocatable Linux compatibility bundle using the locked environment."""
+"""Build the relocatable compatibility bundle using the locked environment."""
 import ctypes
 import fcntl
 import hashlib
@@ -16,8 +16,8 @@ OUT = PREFIX / "python-compat"
 
 
 def main():
-    if sys.platform != "linux" or Path(sys.prefix) != ENV or sys.version_info[:3] != (3, 11, 17):
-        raise SystemExit("Run uv run --locked --no-build prepare.py in python_compat on Linux")
+    if sys.platform not in ("linux", "darwin") or Path(sys.prefix) != ENV or sys.version_info[:3] != (3, 11, 17):
+        raise SystemExit("Run uv run --locked --no-build prepare.py in python_compat on Linux or macOS")
     os.environ.update(DENO_DIR=str(ENV / "deno"), DSPY_CACHEDIR=str(ENV / "cache"))
     import dspy
 
@@ -59,9 +59,14 @@ def main():
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 print(digest, path.relative_to(stage), sep="  ", file=manifest)
     if OUT.exists():
-        # Linux RENAME_EXCHANGE publishes the complete tree in one operation.
         libc = ctypes.CDLL(None, use_errno=True)
-        if libc.renameat2(-100, bytes(stage), -100, bytes(OUT), 2):
+        if sys.platform == "linux":
+            # Linux RENAME_EXCHANGE publishes the complete tree in one operation.
+            rc = libc.renameat2(-100, bytes(stage), -100, bytes(OUT), 2)
+        else:
+            # macOS RENAME_SWAP publishes the complete tree in one operation.
+            rc = libc.renamex_np(bytes(stage), bytes(OUT), 2)
+        if rc:
             raise OSError(ctypes.get_errno(), "cannot replace bundle")
         shutil.rmtree(stage)
     else:
