@@ -717,7 +717,7 @@ and sent as base64 `inlineData`. Supply only trusted paths: the file contents
 are sent to the configured endpoint. Native reads are capped at 16 MiB per
 file. Gemini Live WebSocket paths are covered separately below.
 
-Locked DSPy 3.5.0 and a standalone ReleaseSafe Zig consumer sent identical
+Locked DSPy 3.5.1 and a standalone ReleaseSafe Zig consumer sent identical
 POST targets and bodies over loopback, including a PDF tool attachment and
 an image whose bytes changed between the buffered and streaming calls. The
 retained regression failed with `error.LMFailure` before the fix and now
@@ -1078,7 +1078,7 @@ Live text and tool round-trip when a key is available.
 Previously, a malformed terminal frame could look like a successfully
 completed empty turn. `0`, `false`, and `null` still mean no parts.
 
-Locked DSPy 3.5.0's public Live APIs confirmed these cases over a scripted
+Locked DSPy 3.5.1's public Live APIs confirmed these cases over a scripted
 socket. The retained loopback WebSocket regression reproduced the false
 success before the fix, then passed in Debug and ReleaseSafe. It tests
 both Zig APIs, including the empty controls and a valid text reply. All
