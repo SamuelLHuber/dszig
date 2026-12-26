@@ -216,7 +216,9 @@ pub const Catalogue = struct {
         if (names.len == 0) return .{ .entry = null, .has_info = false };
 
         const bare = self.bareEntry(model, names);
-        const found = self.findEntry(model, names, bare);
+        const match = self.findEntry(model, names, bare);
+        const found = match.entry;
+        const rule_model = match.rule_model;
         if (!self.rules_valid) return error.InvalidPricingRules;
 
         var has_info = false;
@@ -241,7 +243,7 @@ pub const Catalogue = struct {
                     if (!contains(listed, entry_provider)) continue;
                 }
             }
-            if (!patterns.search(rule.pattern, model)) continue;
+            if (!patterns.search(rule.pattern, rule_model)) continue;
             if (rule.fails) return error.InvalidPricingRule;
             assert(rule.supports);
             has_info = true;
@@ -249,18 +251,45 @@ pub const Catalogue = struct {
         return .{ .entry = found, .has_info = has_info };
     }
 
-    /// The bare `model` entry when its provider is one of `names`. A reserved
-    /// key qualifies here exactly as it does in the source.
+    const EntryMatch = struct {
+        entry: ?*const ObjectMap,
+        rule_model: []const u8,
+    };
+
+    /// Resolve a concrete entry, following one `alias_of` pointer if present.
+    /// Upstream pointer rows name one concrete entry, not another alias.
+    fn resolveObject(self: *const Catalogue, entry: *const ObjectMap) ?*const ObjectMap {
+        const alias_ptr = entry.getPtr("alias_of") orelse return entry;
+        if (entry.count() != 1 or alias_ptr.* != .string) return null;
+        const target = alias_ptr.string;
+        if (isReserved(target)) return null;
+        const target_val = self.data.getPtr(target) orelse return null;
+        if (target_val.* != .object or target_val.object.contains("alias_of")) return null;
+        return &target_val.object;
+    }
+
+    fn stripNamespace(target: []const u8, names: []const []const u8) []const u8 {
+        for (names) |name| {
+            if (target.len > name.len and target[name.len] == '/' and std.mem.startsWith(u8, target, name)) {
+                return target[name.len + 1 ..];
+            }
+        }
+        return target;
+    }
+
+    /// The bare `model` entry when its provider is one of `names`.
     fn bareEntry(
         self: *const Catalogue,
         model: []const u8,
         names: []const []const u8,
     ) ?*const ObjectMap {
+        if (isReserved(model)) return null;
         const value = self.data.getPtr(model) orelse return null;
         if (value.* != .object) return null;
-        const provider = stringField(&value.object, "litellm_provider") orelse return null;
+        const resolved = self.resolveObject(&value.object) orelse return null;
+        const provider = stringField(resolved, "litellm_provider") orelse return null;
         if (!contains(names, provider)) return null;
-        return &value.object;
+        return resolved;
     }
 
     fn findEntry(
@@ -268,21 +297,39 @@ pub const Catalogue = struct {
         model: []const u8,
         names: []const []const u8,
         bare: ?*const ObjectMap,
-    ) ?*const ObjectMap {
+    ) EntryMatch {
         for (names) |name| {
-            if (self.namespacedEntry(name, model)) |entry| return entry;
+            if (self.namespacedEntry(name, model)) |raw| {
+                if (self.resolveObject(raw)) |resolved| {
+                    const rule_model = if (stringField(raw, "alias_of")) |target|
+                        stripNamespace(target, names)
+                    else
+                        model;
+                    return .{ .entry = resolved, .rule_model = rule_model };
+                }
+            }
         }
         if (bare) |entry| {
-            if (!isReserved(model)) return entry;
+            const rule_model = blk: {
+                if (self.data.getPtr(model)) |raw| {
+                    if (raw.* == .object) {
+                        if (stringField(&raw.object, "alias_of")) |target| {
+                            break :blk stripNamespace(target, names);
+                        }
+                    }
+                }
+                break :blk model;
+            };
+            return .{ .entry = entry, .rule_model = rule_model };
         }
         for (self.aliases) |*alias| {
             if (!contains(names, alias.provider)) continue;
-            if (std.mem.eql(u8, alias.name, model)) return alias.entry;
+            if (std.mem.eql(u8, alias.name, model)) return .{ .entry = alias.entry, .rule_model = model };
             for (names) |name| {
-                if (orderNamespaced(name, model, alias.name) == .eq) return alias.entry;
+                if (orderNamespaced(name, model, alias.name) == .eq) return .{ .entry = alias.entry, .rule_model = model };
             }
         }
-        return null;
+        return .{ .entry = null, .rule_model = model };
     }
 
     /// The entry stored under `name/model`, found by binary search.
@@ -635,10 +682,10 @@ test "capabilities inherit from the bare entry while rates never do" {
     try testing.expect((try catalogue.lookup("p", "nulled", null)).has_info);
     try testing.expect(!(try catalogue.lookup("p", "plain", null)).has_info);
 
-    // A reserved key is never an entry, yet it is the bare capability source.
+    // A reserved key is neither an entry nor a bare capability source.
     const reserved = try catalogue.lookup("p", "sample_spec", null);
     try testing.expectEqual(@as(?*const ObjectMap, null), reserved.entry);
-    try testing.expect(reserved.has_info);
+    try testing.expect(!reserved.has_info);
     try testing.expect(!(try catalogue.lookup("q", "sample_spec", null)).has_info);
 }
 
@@ -763,4 +810,32 @@ test "init refuses malformed catalogues and owns what it keeps" {
     try testing.expect(!info.object.get("is_env_forced").?.bool);
     try testing.expectEqualStrings("TimeoutError", info.object.get("fallback_reason").?.string);
     try testing.expectEqualStrings("9.9.9", info.object.get("snapshot_version").?.string);
+}
+
+test "snapshot alias_of pointers resolve concrete pricing and reject chained aliases" {
+    var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+
+    const catalogue = try Catalogue.bundled(arena);
+    const alias_hit = try catalogue.lookup("perplexity", "pplx-decider-latest", null);
+    const target_hit = try catalogue.lookup("perplexity", "pplx-decider-v1.3", null);
+    try testing.expect(alias_hit.entry != null);
+    try testing.expect(target_hit.entry != null);
+    try testing.expectEqual(
+        target_hit.entry.?.get("input_cost_per_token").?.float,
+        alias_hit.entry.?.get("input_cost_per_token").?.float,
+    );
+
+    const synthetic = try parse(arena,
+        \\{
+        \\  "p/target": {"litellm_provider": "p", "input_cost_per_token": 0.001},
+        \\  "p/alias": {"alias_of": "p/target"},
+        \\  "p/chained": {"alias_of": "p/alias"},
+        \\  "p/extra": {"alias_of": "p/target", "rank": 1}
+        \\}
+    );
+    try testing.expect((try synthetic.lookup("p", "alias", null)).entry != null);
+    try testing.expect((try synthetic.lookup("p", "chained", null)).entry == null);
+    try testing.expect((try synthetic.lookup("p", "extra", null)).entry == null);
 }
