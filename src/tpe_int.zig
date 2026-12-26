@@ -15,12 +15,18 @@
 //! Sources: optuna/samplers/_tpe/{sampler,parzen_estimator,
 //! probability_distributions,_truncnorm}.py and optuna/_transform.py, v4.5.0.
 //! NumPy scalar quicksort tie order matches the locked Darwin/arm64 oracle.
-//! Numerical bit parity is NOT complete: a high-precision logarithm can differ
-//! from Darwin/NumPy at rounding boundaries. The independent oracle diagnostic
-//! retains six differences across 10009 log1p inputs; those differences can
-//! change an acquisition winner near a mathematical tie. Native consumer tests
-//! keep source expectations, without requiring every private helper to share
-//! Darwin's rounding errors. No platform libc or runtime Python is used.
+//! Numerical bit parity is NOT complete: NumPy delegates log1p to the platform
+//! libm, and neither glibc's implementation nor the fdlibm/musl lineage is
+//! correctly rounded — they differ from each other in exactly the six probed
+//! inputs (of 10009) where this port's more accurate logarithm diverges from
+//! NumPy, all inside [-0.4, -0.13], a region real workloads reach. One-ulp
+//! differences there can change an acquisition winner only within one ulp of
+//! an exact mathematical tie. Bit parity would require porting the exact
+//! platform libm implementation with its lookup tables — research-grade
+//! numerics work documented in tools/dspy_reference/bootstrap_optuna_oracle.py.
+//! Native consumer tests keep source expectations, without requiring every
+//! private helper to share the platform libm's rounding errors. No platform
+//! libc or runtime Python is used.
 
 // Optuna-derived portions: MIT License.
 // Copyright (c) 2018 Preferred Networks, Inc.

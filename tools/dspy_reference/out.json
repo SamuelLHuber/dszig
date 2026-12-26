@@ -140,7 +140,7 @@
     "tpe.zig"
    ],
    "checks": "bootstrap_optuna_oracle.py, optuna_tpe.json",
-   "warning": "The port covers Optuna's independent integer TPE path, not categorical or multivariate search. A known integer logarithm-rounding discrepancy can select a different candidate, so validate optimization-sensitive experiments against DSPy before relying on exact candidate identity.",
+   "warning": "Covers exactly the search DSPy performs: Optuna's default independent integer TPE over demo indices (categorical/multivariate search is not what this optimizer uses upstream). Residual risk: NumPy delegates log1p to the platform libm, whose 1-ulp rounding errors zig does not reproduce — 6 of 10009 probed inputs differ by one ulp, so an acquisition comparison within one ulp of an exact tie can select a different candidate. Validate optimization-sensitive experiments against DSPy before relying on exact candidate identity.",
    "upstream": "teleprompt/teleprompt_optuna.py"
   },
   {
@@ -1444,7 +1444,7 @@
     "document.zig"
    ],
    "checks": "native unit tests in document.zig; no provider-native citation marking or Python DocumentPart object interface",
-   "warning": "Documents serialize as canonical text/PDF content parts. Provider-native citation marking and the mutable Python DocumentPart object interface are absent; PDF bytes are checked at formatting time rather than construction time.",
+   "warning": "Documents serialize as canonical text/PDF content parts. Provider-native citation marking and the mutable Python DocumentPart object interface are absent.",
    "upstream": "adapters/types/document.py"
   },
   {
