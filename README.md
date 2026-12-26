@@ -602,7 +602,7 @@ leaves output audio tokens unknown rather than reporting a count from
 `responseTokensDetails`. An empty primary list still falls back to the alternate
 field; a nonempty primary list is authoritative, even when it has no audio rows.
 
-Locked DSPy 3.5.0 and a standalone ReleaseSafe consumer agreed on four
+Locked DSPy 3.5.1 and a standalone ReleaseSafe consumer agreed on four
 loopback cases in both modes. The native consumer verified eight exact POST
 bodies, unchanged output token totals, the buffered answer, and SSE event order.
 The retained HTTP regression reported an integer instead of null before the
@@ -621,7 +621,7 @@ reported zero or parsing them as integers. Omitted counts still contribute
 zero, valid counts still sum across rows, and non-audio rows are ignored.
 Malformed terminal SSE frames publish no events from that frame.
 
-Locked DSPy 3.5.0 rejected both malformed counts over loopback. A standalone
+Locked DSPy 3.5.1 rejected both malformed counts over loopback. A standalone
 ReleaseSafe consumer matched all eight reference POST paths and bodies and
 verified the buffered and streamed results for both malformed cases and both
 valid controls. The retained HTTP regression failed before the fix on an
