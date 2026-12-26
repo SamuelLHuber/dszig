@@ -4,7 +4,7 @@
 //! Text/native function-tool replay includes per-call continuation. Tagged
 //! DSPy REPL entries can be replayed as text without executing their code.
 //!
-//! Upstream (DSPy 3.5.0): dspy/adapters/types/history.py
+//! Upstream (DSPy 3.5.1): dspy/adapters/types/history.py
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;

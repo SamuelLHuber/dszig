@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.track_usage` / `UsageTracker`
+"""Differential oracle for DSPy 3.5.1 `dspy.track_usage` / `UsageTracker`
 against DSZig (`src/usage_tracker.zig`)."""
 
 import json
@@ -61,7 +61,7 @@ def main():
             sys.stderr.write(proc.stdout)
             sys.stderr.write(proc.stderr)
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 track_usage oracle matched ({len(data['scenarios'])} scenarios)")
+        print(f"ok: DSPy 3.5.1 track_usage oracle matched ({len(data['scenarios'])} scenarios)")
     finally:
         path.unlink(missing_ok=True)
 

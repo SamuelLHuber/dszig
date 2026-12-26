@@ -1,7 +1,7 @@
-//! DSPy 3.5.0 validation suite shared with tools/dspy_reference/live_suite.py.
+//! DSPy 3.5.1 validation suite shared with tools/dspy_reference/live_suite.py.
 //! `zig build live` runs every adapter case and optimizer pipeline against a
 //! real model and writes a request/response transcript DSPy can replay.
-//! tests/live_replay.zig replays independently recorded DSPy 3.5.0 calls.
+//! tests/live_replay.zig replays independently recorded DSPy 3.5.1 calls.
 
 const std = @import("std");
 const dszig = @import("dszig");
@@ -11,7 +11,7 @@ const Value = dszig.Value;
 const Record = dszig.value.Record;
 const Call = dszig.lm.ReplayLM.Call;
 
-pub const target_dspy = "3.5.0";
+pub const target_dspy = "3.5.1";
 /// Sampling settings of a recording. The defaults reproduce the deterministic
 /// mock suite; models that accept only temperature 1 (gpt-5.6-luna,
 /// gpt-6-luna) record with `temperature = 1` and COPRO's `init_temperature = 1`.
@@ -399,7 +399,7 @@ fn parseRecords(arena: Allocator, json: []const u8) ![]const Record {
     return out;
 }
 
-/// Reads 3.5.0 request/response transcripts without discarding native reasoning,
+/// Reads 3.5.1 request/response transcripts without discarding native reasoning,
 /// function calls, or provider continuation state.
 /// Historical rows without request options retain `options = null`; they do not
 /// silently acquire the current default options.
@@ -734,7 +734,7 @@ pub const VerifyTranscriptError = error{
     PipelineTrainScoresMismatch,
 } || dszig.value.ParseError;
 
-/// Checks the complete suite result against a DSPy 3.5.0 transcript.
+/// Checks the complete suite result against a DSPy 3.5.1 transcript.
 /// Exception names are runtime-specific; their presence must agree.
 /// Request matching and consumption remain the ReplayLM caller's responsibility.
 pub fn verifyTranscript(arena: Allocator, expected: Value, result: Result) VerifyTranscriptError!void {

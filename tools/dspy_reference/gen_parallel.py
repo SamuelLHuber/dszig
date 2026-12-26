@@ -1,4 +1,4 @@
-"""DSPy 3.5.0 ParallelExecutor reference cases (dspy/utils/parallelizer.py).
+"""DSPy 3.5.1 ParallelExecutor reference cases (dspy/utils/parallelizer.py).
 
 Each case maps `i -> i * i`, raising for `i % fail_mod == fail_mod - 1`. Records
 ordered results (None for failures), failed indices and whether the executor

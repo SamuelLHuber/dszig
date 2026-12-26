@@ -66,7 +66,7 @@ def refused_snapshot():
         for _ in range(2):
             result = subprocess.run([DRIVER, root], input=json.dumps(request) + "\n", capture_output=True,
                                     text=True, timeout=60, check=True)
-            assert result.stdout == 'result\t[{"output":"3.5.0\\n"}]\n', result.stdout
+            assert result.stdout == 'result\t[{"output":"3.5.1\\n"}]\n', result.stdout
             assert snapshot.read_bytes() == changed
     print("rejected snapshot recovered twice without mutating the install", flush=True)
 

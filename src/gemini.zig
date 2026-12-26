@@ -2778,7 +2778,7 @@ test "Gemini projects canonical structured tool results and ordered attachments"
     defer scratch.deinit();
     const arena = scratch.allocator();
     const parse = @import("json_repair.zig").parseJson;
-    // Expected functionResponse fields captured from DSPy 3.5.0 GeminiLM.complete.
+    // Expected functionResponse fields captured from DSPy 3.5.1 GeminiLM.complete.
     const image = "{\"type\":\"image\",\"media_type\":\"image/png\",\"data\":\"aW1hZ2U=\"}";
     const document = "{\"type\":\"document\",\"media_type\":\"application/pdf\",\"url\":\"https://example.test/report.pdf\"}";
     const cases = [_]struct {
@@ -3032,7 +3032,7 @@ test "Gemini reads local media anew for each GenerateContent request" {
 test "Gemini replays structured tool results and media with continuation over HTTP" {
     const Fixture = struct {
         fn serve(io: std.Io, listener: *std.Io.net.Server, streaming: bool) !void {
-            // Both DSPy 3.5.0 generation modes project refusal history as plain text.
+            // Both DSPy 3.5.1 generation modes project refusal history as plain text.
             const expected = "{\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"Find the count\"}," ++
                 "{\"inlineData\":{\"mimeType\":\"image/png\",\"data\":\"aW1hZ2U=\"}}]}," ++
                 "{\"role\":\"model\",\"parts\":[{\"text\":\"\",\"thought\":true,\"thoughtSignature\":9007199254740993}," ++
@@ -4052,7 +4052,7 @@ test "Gemini Live sends Unicode strings in valid WebSocket text frames" {
         .model = model,
         .timeout_ns = 30 * std.time.ns_per_s,
     };
-    // DSPy 3.5.0 emits JSON escapes in both the setup and the turn.
+    // DSPy 3.5.1 emits JSON escapes in both the setup and the turn.
     // Test ordinary Unicode first, then Python's WTF-8 lone-surrogate form.
     inline for (.{ false, true }) |surrogate| {
         const text_input = "雪 😀" ++ (if (surrogate) " \xed\xa0\x80" else "");
@@ -4166,7 +4166,7 @@ test "Gemini Live sends local media over the WebSocket" {
         .messages = &.{.{ .role = .user, .parts = parts }},
     });
     defer request.release();
-    // Compact JSON from locked DSPy 3.5.0 with the same file-backed parts.
+    // Compact JSON from locked DSPy 3.5.1 with the same file-backed parts.
     const expected: []const []const u8 = &.{
         "{\"realtimeInput\":{\"activityStart\":{}}}",
         "{\"clientContent\":{\"turns\":[{\"role\":\"user\",\"parts\":[{\"inlineData\":{\"mimeType\":\"image/png\",\"data\":\"aW1hZ2U=\"}}]}],\"turnComplete\":false}}",
@@ -4673,7 +4673,7 @@ test "Gemini Live sends local media over the WebSocket" {
         try std.testing.expectEqual(.exhausted, try outcome);
         try std.testing.expect(found);
     }
-    // Locked DSPy 3.5.0 stream() defaults a missing modality to TEXT,
+    // Locked DSPy 3.5.1 stream() defaults a missing modality to TEXT,
     // but preserves a present key (even null) unless audio/image is selected.
     const modality_cases = [_]struct { extensions: []const u8, setup: []const u8 }{
         .{
@@ -4713,7 +4713,7 @@ test "Gemini Live sends local media over the WebSocket" {
         try std.testing.expectEqual(.exhausted, try outcome);
         try std.testing.expect(found);
     }
-    // Locked DSPy 3.5.0 distinguishes an omitted system prompt from a
+    // Locked DSPy 3.5.1 distinguishes an omitted system prompt from a
     // nonempty part sequence whose text projection is empty.
     const empty_system: sdk.SystemContent = .{ .parts = &.{.{ .text = .{ .text = "" } }} };
     const empty_setup =

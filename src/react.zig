@@ -5,7 +5,7 @@
 //! remain native Zig callbacks. Async execution, JSON repair, and Python
 //! traceback text are not supported.
 //!
-//! Upstream (DSPy 3.5.0): dspy/predict/react.py
+//! Upstream (DSPy 3.5.1): dspy/predict/react.py
 
 const std = @import("std");
 const assert = std.debug.assert;

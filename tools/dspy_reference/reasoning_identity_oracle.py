@@ -238,7 +238,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    assert dspy.__version__ == "3.5.0", dspy.__version__
+    assert dspy.__version__ == "3.5.1", dspy.__version__
     receipt = {
         "format_version": 1,
         "dspy": dspy.__version__,

@@ -1,9 +1,9 @@
-//! Native DSPy 3.5.0 `Flex(Sig)` module: code-as-parameter module whose full
+//! Native DSPy 3.5.1 `Flex(Sig)` module: code-as-parameter module whose full
 //! Zig `module_src` is executed in a fresh `CodeInterpreter` (defaulting to the
 //! zero-dependency Linux `ZigInterpreter`) per `forward()` call and can be
 //! evolved end-to-end by `GEPA`.
 //!
-//! Upstream (DSPy 3.5.0):
+//! Upstream (DSPy 3.5.1):
 //!   - dspy/predict/flex/flex.py
 //!   - dspy/predict/flex/bridge.py
 //!   - dspy/predict/flex/ctx.py

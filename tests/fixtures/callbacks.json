@@ -601,14 +601,14 @@
         "exception": null
       },
       {
-        "callback": "settings",
+        "callback": "instance",
         "handler": "on_module_end",
         "call": 0,
         "parent": null,
         "exception": null
       },
       {
-        "callback": "instance",
+        "callback": "settings",
         "handler": "on_module_end",
         "call": 0,
         "parent": null,

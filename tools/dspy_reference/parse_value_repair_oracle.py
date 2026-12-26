@@ -18,8 +18,8 @@ import dspy
 from dspy.adapters import utils
 import tool_argument_repair_oracle as repair_oracle
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This oracle requires DSPy 3.5.1")
 
 
 class Color(enum.Enum):

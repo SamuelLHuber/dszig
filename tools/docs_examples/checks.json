@@ -106,7 +106,7 @@
       "path": "zig-out/docs_getting_started.json",
       "keys": [
         "predict",
-        "metadata.dependency_versions.dspy=3.5.0"
+        "metadata.dependency_versions.dspy=3.5.1"
       ],
       "contains": "subject"
     }

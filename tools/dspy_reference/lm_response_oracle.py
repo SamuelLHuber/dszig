@@ -9,8 +9,8 @@ import json,sys,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 sys.path.insert(0,"tools/dspy_reference")
 import dspy,file_oracle as fo
-if dspy.__version__ != "3.5.0":
- raise RuntimeError("This oracle requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+ raise RuntimeError("This oracle requires DSPy 3.5.1")
 base={"id":"response-probe","model":"gpt-4o","output":[{"type":"message","content":[{"type":"output_text","text":"answer"}]}]}
 cases=[]
 def add(name,**changes):

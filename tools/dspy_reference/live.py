@@ -1,4 +1,4 @@
-"""Run the live suite against a real model with DSPy 3.5.0 and write the
+"""Run the live suite against a real model with DSPy 3.5.1 and write the
 transcript (every request and real completion) for DSZig to replay.
 
     OPENAI_API_KEY=... uv run --locked live.py [out.json] [model]"""
@@ -12,7 +12,7 @@ import dspy
 
 import live_suite
 
-DEFAULT_OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "live" / "dspy_3.5.0_gpt-4o-mini.json"
+DEFAULT_OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "live" / "dspy_3.5.1_gpt-4o-mini.json"
 
 
 def main():

@@ -1,4 +1,4 @@
-//! Native `dspy.teleprompt.infer_rules` (DSPy 3.5.0).
+//! Native `dspy.teleprompt.infer_rules` (DSPy 3.5.1).
 //!
 //! Programs follow optimize.zig's value-program convention: `Input`, `Output`,
 //! `compiled` and `forward(*const P, Context, Input) !Output`. Returned reachable
@@ -18,7 +18,7 @@
 //! therefore require an explicit classifier backed by the provider's real error
 //! metadata; an opaque LMFailure is never assumed to be a context-window error.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/infer_rules.py
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/infer_rules.py
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;

@@ -244,7 +244,7 @@ def optimizer_probe(seed=9, val_kind="explicit", max_demos=3, max_rounds=1,
 
 
 def main():
-    assert dspy.__version__ == "3.5.0", dspy.__version__
+    assert dspy.__version__ == "3.5.1", dspy.__version__
     assert optuna.__version__ == "4.5.0", optuna.__version__
     # Capture DSPy's informational output/progress, keeping stdout pure JSON.
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), \

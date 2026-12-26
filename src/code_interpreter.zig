@@ -1,7 +1,7 @@
 //! Abstract CodeInterpreter protocol and host-side SandboxSession facade for
 //! RLM and Flex code execution.
 //!
-//! Upstream (DSPy 3.5.0):
+//! Upstream (DSPy 3.5.1):
 //!   - dspy/primitives/code_interpreter.py
 //!   - dspy/primitives/facade.py
 const std = @import("std");

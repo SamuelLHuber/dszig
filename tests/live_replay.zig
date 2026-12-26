@@ -1,4 +1,4 @@
-//! Replays the full deterministic suite recorded independently by DSPy 3.5.0
+//! Replays the full deterministic suite recorded independently by DSPy 3.5.1
 //! (tools/dspy_reference/gen_suite_replay.py). This is mock-provider parity,
 //! not live-model evidence. Every request must byte-match DSPy's recording,
 //! every call must be consumed, and outputs, scores and artifacts must agree.
@@ -10,7 +10,7 @@ const suite = @import("live_suite");
 const testing = std.testing;
 const Value = dszig.Value;
 
-const transcript_json = @embedFile("fixtures/dspy_3_5_0_mock_suite.json");
+const transcript_json = @embedFile("fixtures/dspy_3_5_1_mock_suite.json");
 
 fn compact(arena: std.mem.Allocator, v: Value) ![]const u8 {
     var aw: std.Io.Writer.Allocating = .init(arena);
@@ -18,13 +18,13 @@ fn compact(arena: std.mem.Allocator, v: Value) ![]const u8 {
     return aw.written();
 }
 
-test "DSZig reproduces DSPy 3.5.0's independently recorded deterministic suite" {
+test "DSZig reproduces DSPy 3.5.1's independently recorded deterministic suite" {
     var arena_state: std.heap.ArenaAllocator = .init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();
     const transcript = try std.json.parseFromSliceLeaky(Value, arena, transcript_json, .{});
-    try testing.expectEqualStrings("3.5.0", transcript.object.get("target_dspy").?.string);
-    try testing.expectEqualStrings("dspy 3.5.0 deterministic mock", transcript.object.get("runtime").?.string);
+    try testing.expectEqualStrings("3.5.1", transcript.object.get("target_dspy").?.string);
+    try testing.expectEqualStrings("dspy 3.5.1 deterministic mock", transcript.object.get("runtime").?.string);
     const supports_reasoning = transcript.object.get("supports_reasoning").?.bool;
     const calls = try suite.parseCalls(arena, transcript);
     try testing.expect(transcript.object.get("records_tool_result_names").?.bool);

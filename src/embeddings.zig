@@ -29,11 +29,13 @@
 //! bound is retained. Unsupported FAISS construction or indexed saves return
 //! UnsupportedFaiss, never silently substitute an approximate or brute index.
 //!
-//! Upstream (DSPy 3.5.0): dspy/retrievers/embeddings.py
+//! Upstream (DSPy 3.5.1): dspy/retrievers/embeddings.py
 
 const std = @import("std");
 const builtin = @import("builtin");
+const callback = @import("callback.zig");
 const embedding = @import("embedder.zig");
+const stream_status = @import("stream_status.zig");
 const ranking = @import("knn.zig");
 const Allocator = std.mem.Allocator;
 const assert = std.debug.assert;
@@ -46,6 +48,9 @@ pub const Options = struct {
     cache: bool = false,
     brute_force_threshold: isize = 20_000,
     normalize: bool = true,
+    /// Instance callbacks (`on_module_start/end` in DSPy 3.5.1), invoked
+    /// synchronously around each `forward` query call.
+    callbacks: []const callback.Callback = &.{},
     /// Per-call query embedding and ranking scratch, reserved at init.
     scratch_bytes_max: usize = 8 * 1024 * 1024,
     /// Corpus passages loaded from a saved config, reserved at init.
@@ -135,7 +140,31 @@ fn QueryBatcher(comptime RetrieverType: type) type {
 
         /// Caller memory is only used on the calling thread. Once admitted,
         /// wait until the worker has released its reference to this request.
+        /// DSPy fires the module callbacks inside `__call__`, ahead of the
+        /// unbatched path, so they wrap the coalesced wait rather than the
+        /// worker's batch embed.
         pub fn forward(self: *Self, out: Allocator, query: []const u8) anyerror!RetrieverType.Output {
+            const callbacks = self.retriever.callbacks;
+            if (callbacks.len == 0) return self.forwardInner(out, query);
+            var inputs: Record = .empty;
+            try inputs.put(out, "query", .{ .string = query });
+            const class_name = if (RetrieverType.Output == ScoredPrediction) "EmbeddingsWithScores" else "Embeddings";
+            const started = callback.start(&.{}, callbacks, null, .{ .module = .{
+                .instance = stream_status.View.borrow(RetrieverType, self.retriever),
+                .inputs = stream_status.View.borrow(Record, &inputs),
+                .name = class_name,
+                .class_name = class_name,
+            } }) orelse return self.forwardInner(out, query);
+            const result = self.forwardInner(out, query);
+            if (result) |*output| {
+                started.end(.{ .module = .{ .output = stream_status.View.borrow(RetrieverType.Output, output) } });
+            } else |failure| {
+                started.end(.{ .module = .{ .failure = failure } });
+            }
+            return result;
+        }
+
+        fn forwardInner(self: *Self, out: Allocator, query: []const u8) anyerror!RetrieverType.Output {
             var request: Request = .{ .query = query };
             self.mutex.lockUncancelable(self.io);
             const result = self.enqueue(&request);
@@ -249,6 +278,7 @@ fn Retriever(comptime with_scores: bool) type {
         corpus_rank: ArrayRank = .matrix,
         corpus_byte_order: std.builtin.Endian = native_endian,
         corpus_fortran_order: bool = false,
+        callbacks: []const callback.Callback = &.{},
 
         pub fn init(allocator: Allocator, corpus: []const []const u8, embedder: *embedding.Embedder, options: Options) anyerror!Self {
             if (options.cache) return error.UnsupportedCache;
@@ -279,6 +309,7 @@ fn Retriever(comptime with_scores: bool) type {
                 .corpus = corpus,
                 .corpus_embeddings = matrix,
                 .corpus_rank = if (matrix.rows == 0) .vector else .matrix,
+                .callbacks = options.callbacks,
             };
         }
 
@@ -287,7 +318,30 @@ fn Retriever(comptime with_scores: bool) type {
             self.* = undefined;
         }
 
+        /// DSPy 3.5.1 decorates `__call__` with `with_callbacks`: module
+        /// start/end fire per query with the raw call inputs, before the
+        /// batched path is entered.
         pub fn forward(self: *Self, out: Allocator, query: []const u8) anyerror!Output {
+            if (self.callbacks.len == 0) return self.forwardInner(out, query);
+            var inputs: Record = .empty;
+            try inputs.put(out, "query", .{ .string = query });
+            const class_name = if (with_scores) "EmbeddingsWithScores" else "Embeddings";
+            const started = callback.start(&.{}, self.callbacks, null, .{ .module = .{
+                .instance = stream_status.View.borrow(Self, self),
+                .inputs = stream_status.View.borrow(Record, &inputs),
+                .name = class_name,
+                .class_name = class_name,
+            } }) orelse return self.forwardInner(out, query);
+            const result = self.forwardInner(out, query);
+            if (result) |*output| {
+                started.end(.{ .module = .{ .output = stream_status.View.borrow(Output, output) } });
+            } else |failure| {
+                started.end(.{ .module = .{ .failure = failure } });
+            }
+            return result;
+        }
+
+        fn forwardInner(self: *Self, out: Allocator, query: []const u8) anyerror!Output {
             const results = try self.batchForward(out, &.{query});
             if (results.len == 0) return error.MissingQueryEmbedding;
             const result = results[0];
@@ -1647,4 +1701,88 @@ test "Embeddings load over the vector budget keeps the previous corpus and vecto
     try testing.expectEqual(@as(usize, 1), small.corpus.len);
     try testing.expectEqualStrings("only", small.corpus[0]);
     try testing.expectEqual(@as(usize, 1), small.corpus_embeddings.rows);
+}
+
+test "Embeddings fires module start and end callbacks per query with raw inputs" {
+    var memory: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer memory.deinit();
+    const arena = memory.allocator();
+    const Log = struct {
+        events: [8]enum { none, start, end_ok, end_fail } = @splat(.none),
+        len: usize = 0,
+        query: []const u8 = "",
+        names: [8][]const u8 = undefined,
+        fn record(self: *@This(), event: *const callback.Event) void {
+            switch (event.phase) {
+                .start => |begin| switch (begin) {
+                    .module => |payload| {
+                        self.events[self.len] = .start;
+                        self.names[self.len] = payload.name;
+                        const inputs = payload.inputs.as(Record).?;
+                        self.query = inputs.get("query").?.string;
+                    },
+                    else => return,
+                },
+                .end => |finish| switch (finish) {
+                    .module => |outcome| switch (outcome) {
+                        .output => self.events[self.len] = .end_ok,
+                        .failure => self.events[self.len] = .end_fail,
+                    },
+                    else => return,
+                },
+            }
+            self.len += 1;
+        }
+        fn onEvent(context: *anyopaque, event: *const callback.Event) void {
+            record(@ptrCast(@alignCast(context)), event);
+        }
+    };
+    var log: Log = .{};
+    const callbacks = [_]callback.Callback{.{ .context = &log, .on_event = Log.onEvent }};
+    var backend: TestBackend = .{
+        .arena = arena,
+        .corpus = .{ .values = &.{ 3, 0, 0, 4, 0, 0, -3, 0 }, .rows = 4, .columns = 2 },
+        .query = .{ .values = &.{ 3, 4 }, .rows = 1, .columns = 2 },
+    };
+    var model = try backend.model();
+    defer model.deinit();
+    var retriever = try Embeddings.init(testing.allocator, &.{ "east", "north", "zero", "west" }, &model, .{ .callbacks = &callbacks });
+    defer retriever.deinit();
+    const single = try retriever.forward(arena, "again");
+    try testing.expectEqualSlices(usize, &.{ 1, 0, 2, 3 }, single.indices);
+    // Exactly one start/end pair per query call, in order, with the raw query.
+    try testing.expectEqual(@as(usize, 2), log.len);
+    try testing.expectEqual(.start, log.events[0]);
+    try testing.expectEqual(.end_ok, log.events[1]);
+    try testing.expectEqualStrings("again", log.query);
+    try testing.expectEqualStrings("Embeddings", log.names[0]);
+
+    // Without callbacks wired, nothing fires: the wrapper must not be vacuous.
+    var plain = try Embeddings.init(testing.allocator, &.{ "east", "north", "zero", "west" }, &model, .{});
+    defer plain.deinit();
+    log.len = 0;
+    log.events = @splat(.none);
+    _ = try plain.forward(arena, "quiet");
+    try testing.expectEqual(@as(usize, 0), log.len);
+
+    // EmbeddingsWithScores reports its own class name.
+    var scored = try EmbeddingsWithScores.init(testing.allocator, &.{ "east", "north", "zero", "west" }, &model, .{ .callbacks = &callbacks });
+    defer scored.deinit();
+    log.len = 0;
+    log.events = @splat(.none);
+    _ = try scored.forward(arena, "scored");
+    try testing.expectEqual(@as(usize, 2), log.len);
+    try testing.expectEqualStrings("EmbeddingsWithScores", log.names[0]);
+
+    // The batcher path fires the same per-query pair on the calling thread.
+    var batcher: Embeddings.Batcher = undefined;
+    try batcher.init(testing.io, &retriever, .{ .batch_size = 1 });
+    defer batcher.close();
+    log.len = 0;
+    log.events = @splat(.none);
+    _ = try batcher.forward(arena, "batched");
+    try testing.expectEqual(@as(usize, 2), log.len);
+    try testing.expectEqual(.start, log.events[0]);
+    try testing.expectEqual(.end_ok, log.events[1]);
+    try testing.expectEqualStrings("batched", log.query);
 }

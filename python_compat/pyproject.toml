@@ -3,9 +3,9 @@ name = "dszig-python-compat"
 version = "3.5.0"
 requires-python = "==3.11.17"
 dependencies = [
-    "dspy[deno,optuna]==3.5.0",
+    "dspy[deno,optuna]==3.5.1",
     "gepa==0.1.4",
-    "deno==2.5.6",
+    "deno==2.9.9",
     "psutil==7.2.2",
     "numpy==2.4.6",
     "pillow==12.3.0",

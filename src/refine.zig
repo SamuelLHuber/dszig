@@ -13,7 +13,7 @@
 //! Trace rows remain snapshots, and tolerated failures affect the budget
 //! without printing DSPy's stdout diagnostics.
 //!
-//! Upstream (DSPy 3.5.0): dspy/predict/refine.py
+//! Upstream (DSPy 3.5.1): dspy/predict/refine.py
 
 const std = @import("std");
 const predict = @import("predict.zig");

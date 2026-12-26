@@ -14,7 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    assert dspy.__version__ == '3.5.0', dspy.__version__
+    assert dspy.__version__ == '3.5.1', dspy.__version__
     box_type = dspy.BoundingBox
     adapter = TypeAdapter(box_type)
     ordinary = {'top': 0.125, 'bottom': 0.875, 'left': 0.25, 'right': 0.75}

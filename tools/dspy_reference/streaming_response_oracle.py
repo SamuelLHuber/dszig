@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `streaming_response` against DSZig.
+"""Differential oracle for DSPy 3.5.1 `streaming_response` against DSZig.
 
 DSPy executes the real async streamify path without listeners, so raw canonical
 chunks become EngineChunk objects and are serialized by streaming_response.
@@ -202,7 +202,7 @@ def main():
             print(f"case {name}: final expected {want_final!r} got {got_final!r}")
             print("".join(difflib.unified_diff(want.splitlines(True), got.splitlines(True), fromfile="dspy", tofile="dszig")))
         raise SystemExit(1)
-    print(f"ok: DSPy 3.5.0 streaming_response oracle matched ({len(cases)} cases)")
+    print(f"ok: DSPy 3.5.1 streaming_response oracle matched ({len(cases)} cases)")
 
 
 if __name__ == "__main__":

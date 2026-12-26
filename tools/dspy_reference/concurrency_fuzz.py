@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seeded concurrent-evaluation differential fuzzing against real DSPy 3.5.0.
+"""Seeded concurrent-evaluation differential fuzzing against real DSPy 3.5.1.
 
 The deterministic arithmetic module uses no LM. Parallel cases keep max_errors
 above the number of examples so every scheduled row finishes; serial cases also
@@ -18,8 +18,8 @@ sys.path.insert(0, "tools/dspy_reference")
 import dspy  # noqa: E402
 import module_fuzz as mf  # noqa: E402
 
-if dspy.__version__ != "3.5.0":
-    raise RuntimeError("This fuzzer requires DSPy 3.5.0")
+if dspy.__version__ != "3.5.1":
+    raise RuntimeError("This fuzzer requires DSPy 3.5.1")
 ROOT = Path(__file__).resolve().parents[2]
 
 

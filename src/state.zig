@@ -1,7 +1,7 @@
 //! DSPy-compatible program state: `program.save("x.json")` /
 //! `program.load("x.json")` with `save_program=False`.
 //!
-//! Upstream (DSPy 3.5.0): dspy/utils/saving.py
+//! Upstream (DSPy 3.5.1): dspy/utils/saving.py
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
@@ -17,7 +17,7 @@ const Record = value.Record;
 /// Dependency versions DSZig targets; written as DSPy writes them.
 pub const dependency_versions = [_][2][]const u8{
     .{ "python", "3.11" },
-    .{ "dspy", "3.5.0" },
+    .{ "dspy", "3.5.1" },
     .{ "cloudpickle", "3.1" },
 };
 

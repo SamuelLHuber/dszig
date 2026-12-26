@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential oracle for DSPy 3.5.0 `dspy.BetterTogether` against DSZig.
+"""Differential oracle for DSPy 3.5.1 `dspy.BetterTogether` against DSZig.
 
 Drives scripted BetterTogether compiles through real DSPy with a launch/kill-stubbed
 DummyLM, projects candidate programs and winner selection to a canonical shape, then
@@ -113,7 +113,7 @@ def main():
             sys.stderr.write(proc.stdout[-4000:])
             sys.stderr.write(proc.stderr[-4000:])
             raise SystemExit(proc.returncode)
-        print(f"ok: DSPy 3.5.0 BetterTogether oracle matched ({len(scenarios)} scenarios)")
+        print(f"ok: DSPy 3.5.1 BetterTogether oracle matched ({len(scenarios)} scenarios)")
 
         bad = json.loads(oracle_path.read_text(encoding="utf-8"))
         for sc in bad["scenarios"]:

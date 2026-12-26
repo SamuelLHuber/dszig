@@ -1,10 +1,10 @@
-//! `dspy.COPRO` (DSPy 3.5.0): coordinate ascent over each predictor's
+//! `dspy.COPRO` (DSPy 3.5.1): coordinate ascent over each predictor's
 //! instruction and output prefix. Depth 0 scores `breadth - 1` proposals plus
 //! the current instruction; every later depth asks for `breadth` more given
 //! the best attempts so far, in increasing score order. COPRO draws no random
 //! numbers, so the same LM answers give the same program.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/copro_optimizer.py
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/copro_optimizer.py
 
 const std = @import("std");
 const assert = std.debug.assert;

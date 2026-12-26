@@ -1,6 +1,6 @@
 //! Runs examples/live_suite.zig against a real OpenAI-compatible model and
 //! writes the transcript of every request and real completion, so
-//! tools/dspy_reference/check_live.py can replay it through DSPy 3.5.0.
+//! tools/dspy_reference/check_live.py can replay it through DSPy 3.5.1.
 //!
 //!     OPENAI_API_KEY=... zig build live -- transcript.json
 //!

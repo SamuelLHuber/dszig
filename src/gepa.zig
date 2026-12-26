@@ -1,4 +1,4 @@
-//! `dspy.GEPA` (DSPy 3.5.0 on gepa 0.1.4): reflective prompt evolution.
+//! `dspy.GEPA` (DSPy 3.5.1 on gepa 0.1.4): reflective prompt evolution.
 //! Each iteration picks a parent with the configured selector, runs it
 //! on a minibatch with traces, asks a reflection LM (`ProposeInstruction`,
 //! JSONAdapter) for a better instruction from the metric's textual
@@ -17,7 +17,7 @@
 //! results in example order. Sparse merge subsamples use CPython's integer
 //! set intersection order, which is not necessarily ascending.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/gepa/gepa.py
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/gepa/gepa.py
 
 const Workspace = @import("workspace.zig").Workspace;
 const std = @import("std");

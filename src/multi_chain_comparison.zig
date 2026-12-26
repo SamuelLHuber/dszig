@@ -1,4 +1,4 @@
-//! Native `dspy.MultiChainComparison` (DSPy 3.5.0).
+//! Native `dspy.MultiChainComparison` (DSPy 3.5.1).
 //!
 //! ```zig
 //! const Compare = MultiChainComparison(QA, 2);
@@ -13,7 +13,7 @@
 //! The embedded `predict` is a normal typed predictor, visible to discovery,
 //! state serialization, demos, optimizer edits, and tracing.
 //!
-//! Upstream (DSPy 3.5.0): dspy/predict/multi_chain_comparison.py
+//! Upstream (DSPy 3.5.1): dspy/predict/multi_chain_comparison.py
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;

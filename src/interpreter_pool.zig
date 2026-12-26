@@ -1,6 +1,6 @@
 //! Fixed-capacity pre-warmed pool of `CodeInterpreter` instances.
 //!
-//! Upstream (DSPy 3.5.0): dspy/primitives/interpreter_pool.py
+//! Upstream (DSPy 3.5.1): dspy/primitives/interpreter_pool.py
 const std = @import("std");
 const assert = std.debug.assert;
 const ci = @import("code_interpreter.zig");

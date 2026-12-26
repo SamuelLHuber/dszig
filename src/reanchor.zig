@@ -1,4 +1,4 @@
-//! `dspy.experimental.ReAnchor` (DSPy 3.5.0 `teleprompt/reanchor`): fit every
+//! `dspy.experimental.ReAnchor` (DSPy 3.5.1 `teleprompt/reanchor`): fit every
 //! Noul threshold, Score cut, and Choice weight of a program's predictors
 //! against the metric, keeping a fitted setting only when it beats the
 //! original behavior under the same fold check.
@@ -922,7 +922,7 @@ test "numeric helpers match Source round, fsum, _tidy, _gaps, and _folds" {
     var memory: std.heap.ArenaAllocator = .init(testing.allocator);
     defer memory.deinit();
     const arena = memory.allocator();
-    // Oracles printed by the pinned DSPy 3.5.0 calibrate module.
+    // Oracles printed by the pinned DSPy 3.5.1 calibrate module.
     const rounds = [_]struct { f64, u4, f64 }{
         .{ 2.675, 2, 2.67 },     .{ 0.30000000000000004, 4, 0.3 },
         .{ 1e-300, 4, 0.0 },     .{ 0.125, 2, 0.12 },

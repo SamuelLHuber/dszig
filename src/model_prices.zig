@@ -36,9 +36,9 @@ pub const snapshot_json = @embedFile("model_prices_snapshot.json");
 /// The licence notice that must accompany the snapshot wherever it is shipped.
 pub const snapshot_license = @embedFile("model_prices_LICENSE");
 /// LiteLLM release the snapshot was taken from, as its provenance records.
-pub const snapshot_version = "1.108.3";
+pub const snapshot_version = "1.114.1";
 /// SHA-256 of snapshot_json, as the same provenance records.
-pub const snapshot_sha256 = "88c7b1aca7842e08f2e38b29b90b735c753c82b159ef946b1788066fd596eb49";
+pub const snapshot_sha256 = "fa45feda7d4c18e77581dac06b95e0e0b1e0fa5cbe0b044f0bbb85114a043792";
 /// The source refuses a fetched map above 32 MiB; init() applies it to any text.
 pub const catalogue_bytes_max = 32 * 1024 * 1024;
 

@@ -1,6 +1,6 @@
 {
  "format": "dszig-feature-map-v1",
- "dspy": "3.5.0",
+ "dspy": "3.5.1",
  "counts": {
   "native": 95,
   "partial": 38,
@@ -27,7 +27,7 @@
    "dszig": [
     "adapter.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json",
    "warning": "Only the built-in Chat, JSON, XML and TwoStep adapter kinds are available. Arbitrary Python Adapter subclasses and adapter instance callbacks are not supported; custom formatting or parsing behavior must be ported explicitly.",
    "upstream": "adapters/base.py",
    "improvement": {
@@ -222,7 +222,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, module_fuzz.py",
    "warning": "",
    "upstream": "predict/chain_of_thought.py",
    "improvement": {
@@ -238,7 +238,7 @@
    "dszig": [
     "adapter.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, adapter_fuzz.py",
    "warning": "",
    "upstream": "adapters/chat_adapter.py",
    "improvement": {
@@ -394,7 +394,7 @@
     "parallel.zig"
    ],
    "checks": "bootstrap_rag_eval scores, suite replay (serial); concurrency_fuzz.py; `parallel.Evaluator` devset-order sums vs serial in tests/parallel.zig",
-   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration.",
+   "warning": "Record-style native programs and metrics can be evaluated serially or through the bounded parallel evaluator with oracle-backed scores. Python-specific result objects, exception text/tracebacks, display objects and ambient settings behavior are represented natively rather than reproduced exactly; concurrency depends on explicit pool configuration; DSPy 3.5.1 straggler-timeout resubmission is absent.",
    "upstream": "evaluate/evaluate.py",
    "improvement": {
     "api": "Evaluation programs and metrics are typed native interfaces, and parallelism/capacity are explicit rather than ambient Python thread and settings state.",
@@ -542,7 +542,7 @@
     "adapter.zig",
     "json_repair.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, adapter_repair_oracle.py, adapter_fuzz.py",
    "warning": "",
    "upstream": "adapters/json_adapter.py",
    "improvement": {
@@ -940,7 +940,7 @@
    "dszig": [
     "predict.zig"
    ],
-   "checks": "format_cases.json, xml.json, dspy_3_5_0_mock_suite.json, module_fuzz.py",
+   "checks": "format_cases.json, xml.json, dspy_3_5_1_mock_suite.json, module_fuzz.py",
    "warning": "",
    "upstream": "predict/predict.py",
    "improvement": {
@@ -1557,7 +1557,7 @@
    ],
    "checks": "zig build test",
    "warning": "",
-   "upstream": "predict/retry.py",
+   "upstream": null,
    "improvement": {
     "api": "dspy.Assert(condition, msg) becomes dszig.assertions.assertTrue(ctx, condition, msg) inside a module forward, wrapped by assertions.Retry(P) with max_backtracking_attempts.",
     "benefit": "DSPy 3.5.0 removed assertions entirely (retry.py is commented out; upstream docs deprecate the feature), so the reference offers no backtracking at all. DSZig implements the documented semantics: bounded retry with violation feedback injected as a predictor input; exhausted hard failures halt with AssertionFailed.",
@@ -1573,7 +1573,7 @@
    ],
    "checks": "zig build test",
    "warning": "",
-   "upstream": "predict/retry.py",
+   "upstream": null,
    "improvement": {
     "api": "dspy.Suggest(condition, msg) becomes dszig.assertions.suggestTrue(ctx, condition, msg): violations are recorded without unwinding the module.",
     "benefit": "Same removal gap as Assert, with the documented soft semantics: retries while budget remains, then continues with the last output instead of halting.",
@@ -1611,7 +1611,7 @@
    ],
    "checks": "mcp_oracle.py",
    "warning": "",
-   "upstream": "utils/mcp.py",
+   "upstream": null,
    "improvement": {
     "api": "dspy.Tool.from_mcp_tool(session, tool) becomes a direct client call: connect with dszig.mcp.Client.connectStdio or connectHttp (no external SDK), then convertInputSchema gives the same argument metadata; DSPy instead requires the external mcp Python package and an async session object.",
     "benefit": "Zero external dependencies for the full MCP client: DSZig implements the JSON-RPC 2.0 transport natively over both stdio and streamable HTTP, while DSPy implements no transport at all and cannot use MCP tools without installing the mcp SDK. Conversion output is oracle-proven identical against the reference python client on a live server.",

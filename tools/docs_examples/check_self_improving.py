@@ -49,8 +49,8 @@ def validate_output(text: str) -> list[str]:
 
 def demos(path: pathlib.Path) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data["metadata"]["dependency_versions"]["dspy"] != "3.5.0":
-        raise ValueError(f"{path} does not carry DSPy 3.5.0 version metadata")
+    if data["metadata"]["dependency_versions"]["dspy"] != "3.5.1":
+        raise ValueError(f"{path} does not carry DSPy 3.5.1 version metadata")
     return data["classify"]["demos"]
 
 

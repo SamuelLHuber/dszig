@@ -1,4 +1,4 @@
-//! DSPy 3.5.0 BootstrapFewShotWithOptuna, with Optuna 4.5.0's default
+//! DSPy 3.5.1 BootstrapFewShotWithOptuna, with Optuna 4.5.0's default
 //! independent integer TPE (not categorical/multivariate search).
 //!
 //! `compile` requires explicit I/O. A null seed obtains real entropy lazily;
@@ -14,14 +14,14 @@
 //! every returned trial/program/demo and parameter name lives in it. Temporary
 //! bootstrap, history and TPE workspaces use `gpa` and never escape compile.
 //!
-//! Source: dspy/teleprompt/teleprompt_optuna.py, DSPy 3.5.0. The source's
+//! Source: dspy/teleprompt/teleprompt_optuna.py, DSPy 3.5.1. The source's
 //! constructor max_bootstrapped_demos is informational: compile's REQUIRED
 //! max_demos alone configures the one bootstrap pass. Every candidate then
 //! selects precisely ONE demo per predictor, regardless of that constructor
 //! value. Failed evaluation exceptions abort the study; NaN objectives instead
 //! mark trials failed and let optimization continue.
 //!
-//! Upstream (DSPy 3.5.0): dspy/teleprompt/teleprompt_optuna.py
+//! Upstream (DSPy 3.5.1): dspy/teleprompt/teleprompt_optuna.py
 
 // DSPy-derived portions: MIT License.
 // Copyright (c) 2023 Stanford Future Data Systems
@@ -97,7 +97,7 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher_in: ?P,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
@@ -114,7 +114,7 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher: anytype,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
@@ -130,10 +130,12 @@ pub const BootstrapFewShotWithOptuna = struct {
         ctx: predict.Context,
         student_in: P,
         teacher_in: ?T,
-        max_demos: usize,
+        max_demos: ?usize,
         trainset: []const Example,
         valset: ?[]const Example,
     ) !Result(P) {
+        // DSPy 3.5.1 (#11080): compile's max_demos defaults to the constructor value.
+        const resolved_max_demos = max_demos orelse self.max_bootstrapped_demos;
         // Bootstrap state outlives every trial, so it lives with the result.
         const arena = out;
         const student = try copyProgram(P, arena, arena, student_in, true);
@@ -141,7 +143,7 @@ pub const BootstrapFewShotWithOptuna = struct {
 
         var bootstrap: optimize.BootstrapFewShot = .{
             .metric = self.metric,
-            .max_bootstrapped_demos = max_demos,
+            .max_bootstrapped_demos = resolved_max_demos,
             .max_labeled_demos = self.max_labeled_demos,
             .max_rounds = self.max_rounds,
             .max_errors = self.max_errors,

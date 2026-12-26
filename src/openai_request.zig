@@ -1290,7 +1290,7 @@ test "OpenAI tool wire omits empty descriptions in both dialects" {
     var memory: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer memory.deinit();
     const arena = memory.allocator();
-    // DSPy 3.5.0's OpenAIChatLM and OpenAILM both use MAP-17
+    // DSPy 3.5.1's OpenAIChatLM and OpenAILM both use MAP-17
     // (providers/common.py:tool_description): omit None and "", not whitespace.
     const request = try sdk.Request.fromValue(arena, try std.json.parseFromSliceLeaky(runtime.Value, arena,
         \\{"model":"fixture","messages":[{"role":"user","parts":[{"type":"text","text":"next"}]}],"tools":[{"type":"function","name":"missing","parameters":{"type":"object"}},{"type":"function","name":"empty","description":"","parameters":{"type":"object"}},{"type":"function","name":"whitespace","description":" ","parameters":{"type":"object"}},{"type":"function","name":"described","description":"Lookup café.","parameters":{"type":"object"}}]}
