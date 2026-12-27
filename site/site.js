@@ -48,7 +48,7 @@ async function compatibility(){
   const legend=document.createElement('div');
   legend.className='compat-legend';
   legend.innerHTML=`<p class="compat-legend-title">How to read this matrix</p>
-    <div class="compat-legend-row"><span class="compat-chip native">compatible</span><span>Works like DSPy — proven against real DSPy 3.5.0 output, not just type-checked.</span></div>
+    <div class="compat-legend-row"><span class="compat-chip native">compatible</span><span>Works like DSPy — proven against real DSPy 3.5.1 output, not just type-checked.</span></div>
     <div class="compat-legend-row"><span class="compat-chip partial">partial</span><span>Works, but with documented limits — open the row to see exactly what differs before you rely on it.</span></div>
     <div class="compat-legend-row"><span class="compat-chip missing">missing</span><span>Not available in DSZig.</span></div>
     <div class="compat-legend-row"><span class="compat-chip improved">improved *</span><span>Better than DSPy itself — open the row for what changes in the API, what the benefit is, and the proof.</span></div>`;

@@ -68,8 +68,17 @@ def main():
     if scope != version:
         sys.exit(f"error: src/otel.zig scope_version {scope} differs from build.zig.zon {version}")
     install = f"--branch 'v{version}'"
-    if install not in read("README.md"):
-        sys.exit(f"error: README install command must use {install}")
+    for install_doc in ("README.md", "docs/howto-install.md"):
+        if install not in read(install_doc):
+            sys.exit(f"error: {install_doc} install command must use {install}")
+
+    # The site copy talks about the DSPy version DSZig targets. A versioned
+    # mention of any other DSPy release in the static copy is stale — the
+    # 3.5.0 strings survived the 3.5.1 upgrade until this check existed.
+    for page in ("site/index.html", "site/site.js", "site/evals.html"):
+        for mention in re.findall(r"DSPy (\d+\.\d+\.\d+)", read(page)):
+            if mention != core:
+                sys.exit(f"error: {page} mentions DSPy {mention}, but DSZig targets {core}")
 
     if args.tag:
         if args.tag != f"v{version}":
