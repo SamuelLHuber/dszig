@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DSZig — DSPy, but Zig</title>
-<meta name="description" content="DSPy 3.5.0 reimplemented in Zig: fast, predictable, no Python runtime. Compatibility proof, benchmarks, and release conformance.">
+<meta name="description" content="DSPy 3.5.1 reimplemented in Zig: fast, predictable, no Python runtime. Compatibility proof, benchmarks, and release conformance.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css?v=5">
 </head>
@@ -30,7 +30,7 @@
     <div><strong>6.75×</strong><span>smaller processes — more workers fit on the same machine</span></div>
     <div><strong>0</strong><span>runtime dependencies — one static binary, no interpreter, no GC</span></div>
   </div>
-  <p class="note">Measured in <a href="https://github.com/SamuelLHuber/dszig/pull/14">PR #14</a>: 687 real DSPy 3.5.0 calls replayed exactly, plus live-model transcript parity checks.</p>
+  <p class="note">Measured in <a href="https://github.com/SamuelLHuber/dszig/pull/14">PR #14</a>: 687 real DSPy calls replayed exactly, plus live-model transcript parity checks. The replay gate today runs against the DSPy version named in each release.</p>
   <div id="wireReference" class="note"></div>
 </section>
 
@@ -43,7 +43,7 @@
 
 <section class="panel compatibility-panel" id="compatibility">
   <div class="section-title"><p class="eyebrow">compatibility</p><h2>Can you use it? The feature map</h2></div>
-  <p class="lead">Every DSPy 3.5.0 API name. Green means it works and is proven against real DSPy output; amber means it works with documented limits — open the row before you rely on it; red means not available. A star means better than DSPy itself — open the row for what changes and why.</p>
+  <p class="lead">Every DSPy 3.5.1 API name. Green means it works and is proven against real DSPy output; amber means it works with documented limits — open the row before you rely on it; red means not available. A star means better than DSPy itself — open the row for what changes and why.</p>
   <p class="plain">Some rows stay amber on purpose: where DSPy uses runtime Python dynamism, DSZig uses compile-time types and explicit state — the behavior matches, the shape is deliberately Zig.</p>
   <div id="compatSummary" class="compat-summary"></div>
   <div class="compat-controls">
@@ -57,7 +57,7 @@
 
 <section class="panel wide docs-examples-panel" id="docs-examples">
   <div class="section-title"><p class="eyebrow">docs parity</p><h2>Every DSPy docs example, tracked</h2></div>
-  <p class="lead">Every code example in the DSPy 3.5.0 docs, one row each. Green means it runs in DSZig with proof; amber means there is a reason it is not a gap — open the row to read it; red means real missing work.</p>
+  <p class="lead">Every code example in the DSPy 3.5.1 docs, one row each. Green means it runs in DSZig with proof; amber means there is a reason it is not a gap — open the row to read it; red means real missing work.</p>
   <div id="docsSummary" class="compat-summary"></div>
   <div class="compat-controls">
     <label class="compat-search">Search <input id="docsSearch" type="search" placeholder="RAG, streaming, GEPA…" autocomplete="off"></label>
